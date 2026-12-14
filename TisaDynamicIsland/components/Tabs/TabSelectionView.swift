@@ -2,7 +2,6 @@
 //  TabSelectionView.swift
 //  TisaDynamicIsland
 //
-//  Created by Hugo Persson on 2024-08-25.
 //
 
 import Defaults
@@ -28,6 +27,7 @@ struct TabSelectionView: View {
     /// Read so the bar redraws when Edit Tabs changes the list.
     @Default(.notchTabs) private var notchTabs
     @ObservedObject private var tabEditor = TabBarEditor.shared
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Namespace var animation
 
     /// The bar's tabs, plus the page showing now when it was opened from elsewhere (a Home
@@ -35,7 +35,7 @@ struct TabSelectionView: View {
     private var shownTabs: [TabModel] {
         var bar = tabs
         if !bar.contains(where: { $0.view == coordinator.currentView }),
-           let extra = NotchTab.allCases.first(where: { $0.view == coordinator.currentView }) {
+           let extra = NotchTab.allCases.first(where: { $0.view == coordinator.currentView && $0.isAvailable }) {
             bar.append(TabModel(label: extra.title, icon: extra.icon, view: extra.view))
         }
         // On a very wide notch, drop tabs from the end rather than let one sit half under
@@ -62,8 +62,7 @@ struct TabSelectionView: View {
     var availableWidth: CGFloat?
 
     /// Spacing around each icon: roomy when there is space, down to 3 so every tab stays clear of the camera.
-    private var tabPadding: CGFloat {
-        let count = shownTabs.count
+    private func tabPadding(for count: Int) -> CGFloat {
         if let availableWidth {
             let n = CGFloat(count)
             let fit = (availableWidth - Self.margin - Self.barInset - Self.spacing * (n - 1) - Self.iconWidth * n) / (2 * n)
@@ -77,17 +76,22 @@ struct TabSelectionView: View {
     /// Picking a tab also leaves Edit Tabs, which otherwise covers the page.
     private func select(_ view: NotchViews) {
         if tabEditor.isEditing { tabEditor.setEditing(false) }
+        guard coordinator.currentView != view else { return }
         coordinator.currentView = view
     }
 
     var body: some View {
+        let items = shownTabs
+        let padding = tabPadding(for: items.count)
         Group {
             if glassStyle {
-                glassTabs
+                glassTabs(items, padding: padding)
             } else {
-                classicTabs
+                classicTabs(items, padding: padding)
             }
         }
+        // Animate the selection indicator locally so switching pages does not animate their layouts.
+        .animation(reduceMotion ? nil : .easeOut(duration: 0.16), value: coordinator.currentView)
         // Right-click the tab bar to choose and order the tabs. (A long press here used to
         // fire on slow clicks and jump into Edit Tabs by accident.)
         .contextMenu {
@@ -98,18 +102,18 @@ struct TabSelectionView: View {
         }
     }
 
-    // Glass bar: a frosted capsule with a lit, accent-tinted pill that slides to the selected tab.
-    private var glassTabs: some View {
+    // Glass bar: a glass capsule (following Text on glass over a picture) with a lit, accent-tinted
+    // pill that slides to the selected tab.
+    private func glassTabs(_ items: [TabModel], padding: CGFloat) -> some View {
         HStack(spacing: 2) {
-            ForEach(shownTabs) { tab in
+            ForEach(items) { tab in
                 let selected = coordinator.currentView == tab.view
-                TabButton(label: tab.label, icon: tab.icon, selected: selected, horizontalPadding: tabPadding) {
-                    withAnimation(.spring(response: 0.35, dampingFraction: 0.75)) {
-                        select(tab.view)
-                    }
+                TabButton(label: tab.label, icon: tab.icon, selected: selected, horizontalPadding: padding) {
+                    select(tab.view)
                 }
                 .frame(height: 24)
-                .foregroundStyle(selected ? HomeStyle.onAccent : Ink.colorIcons ? Ink.tab(tab.view) : Color.white.opacity(0.55))
+                .foregroundStyle(selected ? HomeStyle.onAccent : Ink.colorIcons ? NotchInk.readable(Ink.tab(tab.view)) : NotchInk.secondary)
+                .glassTextShadow()
                 .background {
                     if selected {
                         SelectedTabPill()
@@ -119,16 +123,14 @@ struct TabSelectionView: View {
             }
         }
         .padding(2)
-        .tisaGlass(in: Capsule())
+        .headerGlass(in: Capsule())
     }
 
-    private var classicTabs: some View {
+    private func classicTabs(_ items: [TabModel], padding: CGFloat) -> some View {
         HStack(spacing: 0) {
-            ForEach(shownTabs) { tab in
-                TabButton(label: tab.label, icon: tab.icon, selected: coordinator.currentView == tab.view, horizontalPadding: tabPadding) {
-                    withAnimation(.smooth) {
-                        select(tab.view)
-                    }
+            ForEach(items) { tab in
+                TabButton(label: tab.label, icon: tab.icon, selected: coordinator.currentView == tab.view, horizontalPadding: padding) {
+                    select(tab.view)
                 }
                 .frame(height: 26)
                 .foregroundStyle(tab.view == coordinator.currentView ? .white : .gray)

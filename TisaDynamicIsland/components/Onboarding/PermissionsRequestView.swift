@@ -2,7 +2,6 @@
 //  PermissionsRequestView.swift
 //  TisaDynamicIsland
 //
-//  Created by Alexander on 2025-06-23.
 //
 
 import SwiftUI

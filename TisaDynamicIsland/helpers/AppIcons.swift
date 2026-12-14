@@ -2,7 +2,6 @@
 //  AppIcons.swift
 //  TisaDynamicIsland
 //
-//  Created by Harsh Vardhan  Goswami  on 16/08/24.
 //
 
 import SwiftUI

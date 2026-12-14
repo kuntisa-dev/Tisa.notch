@@ -24,7 +24,7 @@ struct KeychainICloudDeviceIDStore: ICloudDeviceIDStoring {
 
     init(
         keychain: any KeychainAccessing = SecurityKeychainAccessor(),
-        bundleIdentifier: String = Bundle.main.bundleIdentifier ?? "com.robinebers.openusage"
+        bundleIdentifier: String = Bundle.main.bundleIdentifier ?? "com.kuntisa.tisadynamicisland"
     ) {
         self.keychain = keychain
         self.service = bundleIdentifier + Self.serviceSuffix
@@ -47,7 +47,7 @@ enum ICloudUsageSyncError: Error, LocalizedError {
     }
 }
 
-/// Coordinated access to the app-private data area of OpenUsage's iCloud Documents container.
+/// Coordinated access to the app-private data area of AI Usage's iCloud Documents container.
 actor ICloudUsageHistoryFileStore: UsageHistoryFileStoring {
     private let encoder: JSONEncoder
     private let decoder: JSONDecoder
@@ -151,8 +151,8 @@ actor ICloudUsageHistoryFileStore: UsageHistoryFileStoring {
 @MainActor
 @Observable
 final class ICloudUsageSyncStore {
-    private static let enabledKey = "openusage.icloudSync.enabled.v1"
-    private static let deviceIDKey = "openusage.icloudSync.deviceID.v1"
+    private static let enabledKey = "aiusage.icloudSync.enabled.v1"
+    private static let deviceIDKey = "aiusage.icloudSync.deviceID.v1"
 
     private let defaults: UserDefaults
     private let fileStore: any UsageHistoryFileStoring

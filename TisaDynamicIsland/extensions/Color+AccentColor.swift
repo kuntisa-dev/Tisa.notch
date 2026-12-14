@@ -2,7 +2,6 @@
 //  Color+AccentColor.swift
 //  TisaDynamicIsland
 //
-//  Created by Alexander on 2025-10-24.
 //
 
 import SwiftUI

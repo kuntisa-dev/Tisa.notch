@@ -28,6 +28,7 @@ struct CompactWidgetView: View {
             case .battery: CompactBattery(wide: wide)
             case .fans: CompactFans(wide: wide)
             case .aiUsage: CompactAIUsage(wide: wide)
+            case .healthMonitor: CompactHealthMonitor(wide: wide)
             case .dropZone: CompactDropZone(wide: wide)
             case .today, .mirror: CompactPlaceholder(widget: box.widget)
             }
@@ -60,11 +61,11 @@ private struct CompactReadout: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
             Label(title, systemImage: symbol)
-                .font(.system(size: 9.5, weight: .semibold))
+                .font(.notch(.label))
                 .lineLimit(1)
-                .ink(HomeStyle.secondary, Ink.cool)
+                .ink(NotchInk.label, NotchInk.label)
             Text(value)
-                .font(.system(size: 18, weight: .bold))
+                .font(.notchNumber(18))
                 .monospacedDigit()
                 .foregroundStyle(tint)
                 .lineLimit(1)
@@ -80,28 +81,34 @@ private struct CompactReadout: View {
 private struct CompactNowPlaying: View {
     let wide: Bool
     @ObservedObject private var music = MusicManager.shared
+    @Default(.enableLyrics) private var enableLyrics
 
     var body: some View {
         CompactCard {
             HStack(spacing: 8) {
-                Image(nsImage: music.albumArt)
-                    .resizable()
-                    .aspectRatio(contentMode: .fill)
-                    .frame(width: 42, height: 42)
-                    .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
-                    .onTapGesture { music.openMusicApp() }
-                    .help("Open the music app")
-                if wide {
-                    VStack(alignment: .leading, spacing: 1) {
-                        Text(music.songTitle.isEmpty ? "Nothing playing" : music.songTitle)
-                            .font(.system(size: 11.5, weight: .semibold))
-                            .ink(Ink.title)
-                        Text(music.artistName)
-                            .font(.system(size: 10, weight: Ink.active ? .semibold : .regular))
-                            .ink(HomeStyle.secondary, Ink.detail)
+                if enableLyrics && music.showsLyrics && music.bundleIdentifier != nil && !music.songTitle.isEmpty {
+                    LiveLyricsView(music: music, compact: !wide)
+                        .frame(height: 42)
+                } else {
+                    Image(nsImage: music.albumArt)
+                        .resizable()
+                        .aspectRatio(contentMode: .fill)
+                        .frame(width: 42, height: 42)
+                        .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+                        .onTapGesture { music.openMusicApp() }
+                        .help("Open the music app")
+                    if wide {
+                        VStack(alignment: .leading, spacing: 1) {
+                            Text(music.songTitle.isEmpty ? "Nothing playing" : music.songTitle)
+                                .font(.notch(.headline))
+                                .ink(Ink.title)
+                            Text(music.artistName)
+                                .font(.notch(.caption).weight(Ink.active ? .semibold : .medium))
+                                .ink(HomeStyle.secondary, Ink.detail)
+                        }
+                        .lineLimit(1)
+                        Spacer(minLength: 2)
                     }
-                    .lineLimit(1)
-                    Spacer(minLength: 2)
                 }
                 playButton
                 if wide {
@@ -146,15 +153,15 @@ private struct CompactUpNext: View {
                 } else if let next {
                     HStack(spacing: 6) {
                         VStack(alignment: .leading, spacing: 2) {
-                            Text(startsIn <= 0 ? "NOW" : "IN \(UpNextBox.relative(startsIn).uppercased())")
-                                .font(.system(size: 9.5, weight: .semibold))
-                                .ink(Color.effectiveAccent, Ink.detail)
+                            Text(startsIn <= 0 ? "Now" : "In \(UpNextBox.relative(startsIn))")
+                                .font(.notch(.label))
+                                .ink(NotchInk.label, NotchInk.label)
                             Text(next.title)
-                                .font(.system(size: 12, weight: .semibold))
+                                .font(.notch(.headline))
                                 .lineLimit(1)
                                 .ink(Ink.title)
                             Text(next.start.formatted(date: .omitted, time: .shortened))
-                                .font(.system(size: 10))
+                                .font(.notch(.caption).monospacedDigit())
                                 .ink(HomeStyle.secondary, Ink.reset)
                         }
                         Spacer(minLength: 2)
@@ -229,10 +236,10 @@ private struct CompactClipboard: View {
                 } label: {
                     VStack(alignment: .leading, spacing: 2) {
                         Label(copied ? "Copied" : "Last copy", systemImage: copied ? "checkmark" : "doc.on.doc")
-                            .font(.system(size: 9.5, weight: .semibold))
-                            .foregroundStyle(HomeStyle.secondary)
+                            .font(.notch(.label))
+                            .foregroundStyle(NotchInk.label)
                         Text(entry.previewText)
-                            .font(.system(size: 11.5))
+                            .font(.notch(.body, size: 12))
                             .lineLimit(2)
                             .frame(maxWidth: .infinity, alignment: .leading)
                             .inkPlate()
@@ -259,10 +266,10 @@ private struct CompactDownloads: View {
             if let active = downloads.downloads.first {
                 VStack(alignment: .leading, spacing: 4) {
                     Label("Downloading", systemImage: "arrow.down.circle")
-                        .font(.system(size: 9.5, weight: .semibold))
-                        .foregroundStyle(Color.effectiveAccent)
+                        .font(.notch(.label))
+                        .foregroundStyle(NotchInk.label)
                     Text(active.name)
-                        .font(.system(size: 11.5, weight: .medium))
+                        .font(.notch(.headline, size: 12))
                         .lineLimit(1)
                         .ink(Ink.title)
                     if let progress = active.progress {
@@ -277,17 +284,16 @@ private struct CompactDownloads: View {
                     NSWorkspace.shared.open(file.url)
                 } label: {
                     HStack(spacing: 8) {
-                        Image(nsImage: NSWorkspace.shared.icon(forFile: file.url.path))
-                            .resizable()
+                        DownloadFileIcon(url: file.url)
                             .frame(width: 30, height: 30)
                         VStack(alignment: .leading, spacing: 1) {
                             Text(file.name)
-                                .font(.system(size: 11.5, weight: .medium))
+                                .font(.notch(.headline, size: 12))
                                 .lineLimit(1)
                                 .truncationMode(.middle)
                                 .ink(Ink.title)
                             Text(file.added.formatted(.relative(presentation: .numeric, unitsStyle: .abbreviated)))
-                                .font(.system(size: 9.5))
+                                .font(.notch(.caption))
                                 .ink(HomeStyle.secondary, Ink.reset)
                         }
                         Spacer(minLength: 0)
@@ -320,7 +326,7 @@ private struct CompactBattery: View {
                 if wide {
                     Spacer(minLength: 2)
                     Text(battery.isCharging ? "Charging" : battery.isPluggedIn ? "Plugged in" : "On battery")
-                        .font(.system(size: 10.5))
+                        .font(.notch(.caption))
                         .ink(HomeStyle.secondary, Ink.detail)
                 }
             }
@@ -345,7 +351,7 @@ private struct CompactFans: View {
                     VStack(alignment: .trailing, spacing: 4) {
                         if let rpm = env.fastestFanRPM {
                             Text("\(Int(rpm.rounded())) rpm")
-                                .font(.system(size: 10.5, weight: .medium))
+                                .font(.notchNumber(11, weight: .medium))
                                 .monospacedDigit()
                                 .ink(HomeStyle.secondary, Ink.cool)
                         }
@@ -358,7 +364,33 @@ private struct CompactFans: View {
             }
         }
         .contentShape(Rectangle())
-        .onTapGesture { withAnimation(.smooth) { coordinator.currentView = .fans } }
+        .onTapGesture { coordinator.currentView = .fans }
+    }
+}
+
+// MARK: - Health Monitor
+
+/// Small: CPU. Wide: CPU, RAM and GPU side by side.
+private struct CompactHealthMonitor: View {
+    let wide: Bool
+    @ObservedObject private var monitor = SystemUsageMonitor.shared
+    @ObservedObject private var coordinator = TisaViewCoordinator.shared
+
+    var body: some View {
+        CompactCard(highlight: monitor.isUnderPressure ? HomeStyle.alert : nil) {
+            HStack(spacing: 8) {
+                ForEach(wide ? HealthMetric.allCases : [.cpu], id: \.self) { metric in
+                    CompactReadout(symbol: metric.symbol, title: metric.title,
+                                   value: SystemUsageFormat.percent(metric.fraction(monitor.latest)), tint: metric.tint)
+                    if metric != .gpu {
+                        Spacer(minLength: 2)
+                    }
+                }
+            }
+        }
+        .contentShape(Rectangle())
+        .onTapGesture { coordinator.currentView = .healthMonitor }
+        .watchesSystemUsage()
     }
 }
 
@@ -383,8 +415,8 @@ private struct CompactAIUsage: View {
             }
         }
         .contentShape(Rectangle())
-        .onTapGesture { withAnimation(.smooth) { coordinator.currentView = .aiUsage } }
-        .onAppear { center.start() }
+        .onTapGesture { coordinator.currentView = .aiUsage }
+        .modifier(AIUsageVisibility())
     }
 
     /// Name, when the 5-hour limit resets, and how much of it is left. When space runs out it
@@ -411,20 +443,20 @@ extension CompactAIUsage {
         HStack(spacing: 4) {
             AIProviderBadge(provider: provider, size: 11)
             Text(provider.name)
-                .font(.system(size: 10.5, weight: .semibold))
+                .font(.notch(.caption).weight(.semibold))
                 .lineLimit(1)
                 .ink(Ink.provider(provider.name))
             Spacer(minLength: 2)
             if reset, let text = AIUsageStyle.resetShort(meter?.resetsAt) {
                 Label(text, systemImage: "arrow.clockwise")
-                    .font(.system(size: 9))
+                    .font(.notch(.caption))
                     .lineLimit(1)
                     .fixedSize()
                     .ink(HomeStyle.secondary, Ink.reset)
                     .help(AIUsageStyle.resetText(meter?.resetsAt) ?? "")
             }
             Text(meter.map { $0.fraction == nil || !leftWord ? $0.leftText : "\($0.leftText) left" } ?? "—")
-                .font(.system(size: 10.5, weight: .bold))
+                .font(.notchNumber(11))
                 .monospacedDigit()
                 .lineLimit(1)
                 .fixedSize()
@@ -434,19 +466,20 @@ extension CompactAIUsage {
 }
 
 private struct CompactDropZone: View {
+    @Default(.tisaShelf) private var shelfEnabled
     let wide: Bool
     @ObservedObject private var coordinator = TisaViewCoordinator.shared
     @ObservedObject private var shelf = ShelfStateViewModel.shared
 
     var body: some View {
         Button {
-            withAnimation(.smooth) { coordinator.currentView = .shelf }
+            coordinator.currentView = .shelf
         } label: {
             HStack(spacing: 6) {
                 Image(systemName: "tray.and.arrow.down").font(.system(size: 15))
                 if wide {
-                    Text(shelf.isEmpty ? "Drop files here" : "\(shelf.items.count) on the Shelf")
-                        .font(.system(size: 11, weight: .medium))
+                    Text(!shelfEnabled ? "Shelf is off" : shelf.isEmpty ? "Drop files here" : "\(shelf.items.count) on the Shelf")
+                        .font(.notch(.caption).weight(.semibold))
                         .ink(Ink.title)
                 }
             }
@@ -459,7 +492,8 @@ private struct CompactDropZone: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .help("Drop files on the notch to put them on the Shelf. Click to open it")
+        .disabled(!shelfEnabled)
+        .help(shelfEnabled ? "Drop files on the notch to put them on the Shelf. Click to open it" : "Enable Shelf in Settings")
     }
 }
 

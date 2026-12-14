@@ -2,7 +2,6 @@
 //  SettingsWindowController.swift
 //  TisaDynamicIsland
 //
-//  Created by Alexander on 2025-06-14.
 //
 
 import AppKit
@@ -58,9 +57,11 @@ class SettingsWindowController: NSWindowController {
         // Configure window to be a standard document-style window
         window.isRestorable = true
         window.identifier = NSUserInterfaceItemIdentifier("TisaDynamicIslandSettingsWindow")
-        
-        installContent()
-        
+
+        // The views are built when the window opens (`showWindow`): built here at launch,
+        // they redrew fan readings and AI usage in the hidden window until it was first closed.
+        if hasContent || window.isVisible { installContent() }
+
         // Handle window closing
         window.delegate = self
     }
@@ -80,14 +81,33 @@ class SettingsWindowController: NSWindowController {
         guard hasContent, window?.isVisible != true else { return }
         window?.contentView = NSView()
         hasContent = false
-        MainActor.assumeIsolated { FanStudio.shared.environment.setWatching("settings", false) }
+        MainActor.assumeIsolated {
+            FanStudio.shared.environment.setWatching("settings", false)
+            SystemUsageMonitor.shared.setVisible(false, place: "settings")
+        }
+    }
+
+    /// Settings show temperatures and fan speeds, which keeps the sensors read every second,
+    /// and CPU, memory and GPU use, which keeps those read every 2 seconds.
+    /// That is only needed while some of the window can be seen: not while it is minimised,
+    /// behind other windows, on another Space, hidden with the app or the screen is locked.
+    private func updateWatching() {
+        guard let window else { return }
+        let seen = hasContent && window.isVisible && !window.isMiniaturized && window.occlusionState.contains(.visible)
+        MainActor.assumeIsolated {
+            FanStudio.shared.environment.setWatching("settings", seen)
+            SystemUsageMonitor.shared.setVisible(seen, place: "settings")
+        }
     }
     
     func showWindow() {
         // Set app to regular mode first
         NSApp.setActivationPolicy(.regular)
         if !hasContent { installContent() }
-        MainActor.assumeIsolated { FanStudio.shared.environment.setWatching("settings", true) }
+        MainActor.assumeIsolated {
+            FanStudio.shared.environment.setWatching("settings", true)
+            SystemUsageMonitor.shared.setVisible(true, place: "settings")
+        }
         
         // If window is already visible, bring it to front properly
         if window?.isVisible == true {
@@ -137,9 +157,25 @@ extension SettingsWindowController: NSWindowDelegate {
     func windowDidBecomeKey(_ notification: Notification) {
         // Ensure app is in regular mode when window becomes key
         NSApp.setActivationPolicy(.regular)
+        // In case the window was shown some other way than `showWindow`.
+        if !hasContent {
+            installContent()
+            updateWatching()
+        }
     }
-    
+
     func windowDidResignKey(_ notification: Notification) {
     }
-    
+
+    func windowDidChangeOcclusionState(_ notification: Notification) {
+        updateWatching()
+    }
+
+    func windowDidMiniaturize(_ notification: Notification) {
+        updateWatching()
+    }
+
+    func windowDidDeminiaturize(_ notification: Notification) {
+        updateWatching()
+    }
 }

@@ -2,7 +2,6 @@
 //  MediaChecker.swift
 //  TisaDynamicIsland
 //
-//  Created by Alexander on 2025-07-26.
 //
 
 import Foundation

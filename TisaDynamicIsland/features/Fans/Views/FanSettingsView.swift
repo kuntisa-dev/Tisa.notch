@@ -53,8 +53,10 @@ struct FanSettingsView: View {
                         Text(interval.displayName).tag(interval.rawValue)
                     }
                 }
-                Text("The full sensor sweep runs at launch and on demand; each tick refreshes the "
-                     + "sensors a curve tracks plus every fan, which keeps idle CPU use around 1 %.")
+                Text("How often temperatures and fans are read while the notch, Settings or Fan Studio "
+                     + "shows them, or while a fan follows a temperature curve. With fans held at a fixed "
+                     + "speed, such as Full Blast, the safety check reads them every 5 s; on Automatic with "
+                     + "nothing showing them, they aren't read at all.")
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
@@ -131,28 +133,11 @@ struct FanSettingsView: View {
                 LabeledContent("Unlock style") {
                     Text(env.fans.snapshot.unlockStyle.rawValue)
                 }
-                LabeledContent("Source") {
-                    Button {
-                        _ = NSWorkspace.shared.open(FanStudioLinks.repository)
-                    } label: {
-                        Label("AutoFansMac on GitHub", systemImage: "arrow.up.right.square")
-                    }
-                    .help("Open \(FanStudioLinks.repository.absoluteString) in the browser")
-                }
             }
 
             Section("Privacy") {
                 Text("Monitoring and fan control work locally. Diagnostics are saved only when you export them.")
                     .font(.callout)
-            }
-
-            Section("Credits") {
-                Text("Built on AutoFansMac by Gary Hooi and the Stats sensor catalog by Serhiy Mytrovtsiy (MIT).")
-                    .font(.callout)
-                Text("Fan-control behaviour is based on public reverse-engineering research "
-                     + "(macos-smc-fan) and the documented AppleSMC interface.")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
             }
 
             Section("Files") {

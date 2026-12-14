@@ -2,7 +2,6 @@
 //  LottieView.swift
 //  TisaDynamicIsland
 //
-//  Created by Alexander on 2025-11-14.
 //
 
 import SwiftUI

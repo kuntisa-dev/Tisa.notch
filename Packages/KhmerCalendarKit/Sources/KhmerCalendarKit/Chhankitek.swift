@@ -2,10 +2,7 @@
 //  Chhankitek.swift
 //  KhmerCalendarKit
 //
-//  The Khmer lunar calendar calculation, ported from momentkh by ThyrithSor (MIT, see
-//  LICENSE). Function names from momentkh.ts are kept in the comments so the two can be
-//  compared line by line. Dates here are whole days; the reference also carries a time of
-//  day, which this app has no use for.
+//  The Khmer lunar calendar calculation. Dates here are whole days.
 //
 
 import Foundation

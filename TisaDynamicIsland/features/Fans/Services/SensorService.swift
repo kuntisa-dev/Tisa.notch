@@ -99,7 +99,8 @@ final class SensorService: ObservableObject {
     private func restartTimer() {
         timer?.cancel()
         let timer = DispatchSource.makeTimerSource(queue: queue)
-        timer.schedule(deadline: .now() + pollInterval, repeating: pollInterval)
+        // Read right away: polling also restarts after a pause, when the samples are old.
+        timer.schedule(deadline: .now(), repeating: pollInterval, leeway: .milliseconds(Int(pollInterval * 100)))
         timer.setEventHandler { [weak self] in
             self?.tick()
         }

@@ -87,7 +87,7 @@ final class CodexProvider: ProviderRuntime {
         }
         let keychain = await loadOffMainActor { [authStore] in authStore.loadKeychainAuth() }
         if let keychain { return keychain.hasUsableAccessToken }
-        // A Keychain login macOS hasn't let OpenUsage read yet is still a login on this Mac. An account
+        // A Keychain login macOS hasn't let AI Usage read yet is still a login on this Mac. An account
         // card can't tell whose login it is without reading it.
         guard authStore.expectedIdentity == nil else { return false }
         return await loadOffMainActor { [authStore] in
@@ -360,7 +360,7 @@ final class CodexProvider: ProviderRuntime {
         if let idToken = response.idToken {
             rotated.auth.tokens?.idToken = idToken
         }
-        rotated.auth.lastRefresh = OpenUsageISO8601.string(from: now())
+        rotated.auth.lastRefresh = AIUsageISO8601.string(from: now())
         // Fail loudly: a swallowed save strands the rotated token on disk (next launch re-refreshes /
         // can surface a false "token expired"). The refreshed token works for this session, so log and
         // continue. This is also the only call site of authStore.save, so a genuinely undecodable

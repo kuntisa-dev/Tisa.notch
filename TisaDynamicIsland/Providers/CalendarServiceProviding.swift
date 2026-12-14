@@ -2,8 +2,6 @@
 //  CalendarServiceProvider.swift
 //  Calendr
 //
-//  Created by Paker on 31/12/20.
-//  Original source: Original source: https://github.com/pakerwreah/Calendr
 //  Modified by Alexander on 08/06/25
 //
 
@@ -13,7 +11,7 @@ import Foundation
 protocol CalendarServiceProviding {
     func requestAccess(to type: EKEntityType) async throws -> Bool
     func calendars() async -> [CalendarModel]
-    func events(from start: Date, to end: Date, calendars: [String]) async -> [EventModel]
+    func events(from start: Date, to end: Date, calendars: [String], includeReminders: Bool) async -> [EventModel]
 }
 
 class CalendarService: CalendarServiceProviding {
@@ -54,30 +52,27 @@ class CalendarService: CalendarServiceProviding {
         return calendars.map { CalendarModel(from: $0) }
     }
     
-    func events(from start: Date, to end: Date, calendars ids: [String]) async -> [EventModel] {
-        let allCalendars = await self.calendars()
-        let filteredCalendars = allCalendars.filter { ids.isEmpty || ids.contains($0.id) }
-        let ekCalendars = filteredCalendars.compactMap { calendarModel in
-            store.calendars(for: .event).first { $0.calendarIdentifier == calendarModel.id } ??
-            store.calendars(for: .reminder).first { $0.calendarIdentifier == calendarModel.id }
+    func events(from start: Date, to end: Date, calendars ids: [String], includeReminders: Bool = true) async -> [EventModel] {
+        guard !ids.isEmpty else { return [] }
+        let selected = Set(ids)
+        func calendars(for type: EKEntityType) -> [EKCalendar] {
+            store.calendars(for: type).filter { selected.contains($0.calendarIdentifier) }
         }
-        
+
         var events: [EventModel] = []
-        
-        // Fetch regular events
         if hasAccess(to: .event) {
-            let eventCalendars = ekCalendars.filter { store.calendars(for: .event).contains($0) }
-            let predicate = store.predicateForEvents(withStart: start, end: end, calendars: eventCalendars)
-            let ekEvents = store.events(matching: predicate)
-            events.append(contentsOf: ekEvents.compactMap { EventModel(from: $0) })
+            let sources = calendars(for: .event)
+            if !sources.isEmpty {
+                let predicate = store.predicateForEvents(withStart: start, end: end, calendars: sources)
+                events = store.events(matching: predicate).compactMap { EventModel(from: $0) }
+            }
         }
-        
-        // Fetch reminders
-        if hasAccess(to: .reminder) {
-            let reminderCalendars = ekCalendars.filter { store.calendars(for: .reminder).contains($0) }
-            events.append(contentsOf: await fetchReminders(from: start, to: end, calendars: reminderCalendars))
+        if includeReminders && hasAccess(to: .reminder) {
+            let sources = calendars(for: .reminder)
+            if !sources.isEmpty {
+                events += await fetchReminders(from: start, to: end, calendars: sources)
+            }
         }
-        
         return events.sorted { $0.start < $1.start }
     }
     
@@ -94,7 +89,7 @@ class CalendarService: CalendarServiceProviding {
                         return false
                     }
                     
-                    return dueDate >= start && dueDate <= end
+                    return dueDate >= start && dueDate < end
                 }
                 
                 // Convert to EventModel

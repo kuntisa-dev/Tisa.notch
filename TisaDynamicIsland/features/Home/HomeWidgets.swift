@@ -39,6 +39,7 @@ struct HomeWidgetView: View {
         case .battery: BatteryBox()
         case .fans: FansBox(size: box.size)
         case .aiUsage: AIUsageBox(size: box.size)
+        case .healthMonitor: HealthMonitorBox(size: box.size)
         case .dropZone: DropZoneBox()
         case .mirror: MirrorBox()
         }
@@ -50,6 +51,7 @@ struct HomeWidgetView: View {
 private struct NowPlayingBox: View {
     let size: HomeBoxSize
     @ObservedObject private var music = MusicManager.shared
+    @Default(.enableLyrics) private var enableLyrics
     @Default(.largeNotch) private var largeNotch
     @Default(.notchTheme) private var theme
     @Default(.themeGlowTiles) private var glowTiles
@@ -90,22 +92,27 @@ private struct NowPlayingBox: View {
 
     private var player: some View {
         VStack(alignment: .leading, spacing: 0) {
-            HStack(spacing: 10) {
-                art
-                    .onTapGesture { music.openMusicApp() }
-                    .help("Open the music app")
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(title)
-                        .font(.system(size: 13, weight: .semibold))
-                        .ink(Ink.title)
-                    Text(subtitle)
-                        .font(.system(size: 11, weight: Ink.active ? .semibold : .regular))
-                        .ink(HomeStyle.secondary, Ink.detail)
-                    MusicWaveform(playing: music.isPlaying)
-                        .frame(height: 14)
-                        .padding(.top, 3)
+            if enableLyrics && music.showsLyrics && hasLastSong {
+                LiveLyricsView(music: music)
+                    .frame(height: artSize)
+            } else {
+                HStack(spacing: 10) {
+                    art
+                        .onTapGesture { music.openMusicApp() }
+                        .help("Open the music app")
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(title)
+                            .font(.notch(.headline, size: 13.5))
+                            .ink(Ink.title)
+                        Text(subtitle)
+                            .font(.notch(.caption).weight(Ink.active ? .semibold : .medium))
+                            .ink(HomeStyle.secondary, Ink.detail)
+                        MusicWaveform(playing: music.isPlaying)
+                            .frame(height: 14)
+                            .padding(.top, 3)
+                    }
+                    .lineLimit(1)
                 }
-                .lineLimit(1)
             }
             Spacer(minLength: 6)
             MusicProgress(showTimes: true)
@@ -163,6 +170,18 @@ private struct NowPlayingBox: View {
             Spacer(minLength: 0)
             controlButton("forward.fill", size: 15, help: "Next") { music.nextTrack() }
             Spacer(minLength: 0)
+            Button { enableLyrics.toggle() } label: {
+                let accent = Defaults[.themeColorIcons] ? NotchInk.label : Ink.control
+                Image(systemName: enableLyrics ? "quote.bubble.fill" : "quote.bubble")
+                    .font(.system(size: 14, weight: .semibold))
+                    .foregroundStyle(enableLyrics ? accent : Ink.control)
+                    .frame(width: 28, height: 28)
+                    .background(Circle().fill(accent.opacity(enableLyrics ? 0.15 : 0)))
+            }
+            .buttonStyle(GlassPressStyle())
+            .accessibilityLabel(enableLyrics ? "Hide live lyrics" : "Show live lyrics")
+            .help(enableLyrics ? "Hide live lyrics" : "Show synced lyrics")
+            Spacer(minLength: 0)
             controlButton("arrow.up.forward.app", size: 13, help: "Open the music app") { music.openMusicApp() }
         }
         .padding(.horizontal, glassControls ? 8 : 2)
@@ -189,57 +208,14 @@ private struct NowPlayingBox: View {
     }
 }
 
-/// Bars that dance while music plays, tallest in the middle; still and faint when paused.
-/// It's a lively pattern rather than the real sound, so it needs no permissions.
-struct MusicWaveform: View {
-    let playing: Bool
-    var bars = 22
-
-    var body: some View {
-        TimelineView(.animation(minimumInterval: 1 / 30, paused: !playing)) { context in
-            let time = context.date.timeIntervalSinceReferenceDate
-            GeometryReader { geometry in
-                let gap: CGFloat = 2
-                let width = max(1.5, (geometry.size.width - gap * CGFloat(bars - 1)) / CGFloat(bars))
-                HStack(alignment: .center, spacing: gap) {
-                    ForEach(0..<bars, id: \.self) { index in
-                        bar(index, time: time, width: width, maxHeight: geometry.size.height)
-                    }
-                }
-                .frame(width: geometry.size.width, height: geometry.size.height)
-            }
-        }
-    }
-
-    private func bar(_ index: Int, time: TimeInterval, width: CGFloat, maxHeight: CGFloat) -> some View {
-        Capsule()
-            .fill(color(index))
-            .frame(width: width, height: max(width, maxHeight * CGFloat(level(index, time: time))))
-    }
-
-    /// 0…1: taller toward the middle, moving while it plays.
-    private func level(_ index: Int, time: TimeInterval) -> Double {
-        let position = Double(index) / Double(bars - 1) * 2 - 1
-        let envelope = 0.25 + 0.75 * (1 - abs(position))
-        guard playing else { return envelope * 0.3 }
-        let speed = 3.1 + Double(index % 5) * 0.9
-        let wobble = abs(sin(time * speed + Double(index) * 1.7))
-        return envelope * (0.35 + 0.65 * wobble)
-    }
-
-    private func color(_ index: Int) -> Color {
-        let opacity = playing ? 0.95 : 0.4
-        return abs(index - bars / 2) <= 2 ? Color.white.opacity(opacity) : Color.effectiveAccent.opacity(opacity)
-    }
-}
-
 private struct MusicProgress: View {
     let showTimes: Bool
     @ObservedObject private var music = MusicManager.shared
     @State private var dragFraction: Double?
 
     var body: some View {
-        TimelineView(.periodic(from: .now, by: 0.5)) { context in
+        let fill = Defaults[.notchTheme] == .classic ? Color.white : Color.effectiveAccent
+        return TimelineView(.playbackProgress(music, dragging: dragFraction != nil)) { context in
             let duration = max(music.songDuration, 0)
             let position = min(duration, music.estimatedPlaybackPosition(at: context.date))
             let fraction = dragFraction ?? (duration > 0 ? position / duration : 0)
@@ -251,7 +227,7 @@ private struct MusicProgress: View {
                 GeometryReader { geometry in
                     ZStack(alignment: .leading) {
                         Capsule().fill(Color.white.opacity(0.14))
-                        Capsule().fill(Defaults[.notchTheme] == .classic ? Color.white : Color.effectiveAccent)
+                        Capsule().fill(fill)
                             .frame(width: max(4, geometry.size.width * fraction))
                     }
                     .frame(height: dragFraction == nil ? 4 : 6)
@@ -276,7 +252,7 @@ private struct MusicProgress: View {
                         .ink(Ink.time)
                 }
             }
-            .font(.system(size: 10, weight: .medium))
+            .font(.notch(.caption))
             .monospacedDigit()
             .foregroundStyle(HomeStyle.secondary)
         }
@@ -321,18 +297,18 @@ struct UpNextBox: View {
                           trailing: live ? "until \(next.end.formatted(date: .omitted, time: .shortened))" : Self.relative(startsIn))
                 if soon {
                     Text(Self.countdown(startsIn))
-                        .font(.system(size: 24, weight: .bold))
+                        .font(.notchNumber(24))
                         .monospacedDigit()
                         .ink(Ink.reset)
                         .padding(.top, 1)
                 }
                 Text(next.title)
-                    .font(.system(size: soon ? 13 : 14, weight: .semibold))
+                    .font(.notch(.title, size: soon ? 14 : 15))
                     .lineLimit(1)
                     .ink(Ink.title)
                     .padding(.top, soon ? 0 : 5)
                 Text(Self.details(next))
-                    .font(.system(size: 11))
+                    .font(.notch(.caption))
                     .lineLimit(1)
                     .ink(HomeStyle.secondary, Ink.detail)
                     .padding(.top, 2)
@@ -356,9 +332,9 @@ struct UpNextBox: View {
                     .font(.system(size: 20))
                     .foregroundStyle(HomeStyle.secondary)
                 Text("Nothing else today")
-                    .font(.system(size: 12, weight: .semibold))
+                    .font(.notch(.headline))
                 Text("Your calendar is clear until tomorrow.")
-                    .font(.system(size: 10))
+                    .font(.notch(.caption))
                     .foregroundStyle(HomeStyle.secondary)
                 Spacer(minLength: 0)
             }
@@ -403,7 +379,7 @@ struct UpNextBox: View {
                         .fontWeight(.medium)
                         .lineLimit(1)
                 }
-                .font(.system(size: 11))
+                .font(.notch(.body, size: 11.5))
                 .inkPlate()
             }
         }
@@ -447,9 +423,9 @@ private struct CalendarAccessPrompt: View {
         VStack(alignment: .leading, spacing: 6) {
             HomeLabel(title: "Up next")
             Text("See your next meeting here")
-                .font(.system(size: 12, weight: .semibold))
+                .font(.notch(.headline))
             Text("Allow calendar access to show events and a Join button.")
-                .font(.system(size: 10))
+                .font(.notch(.caption))
                 .foregroundStyle(HomeStyle.secondary)
                 .fixedSize(horizontal: false, vertical: true)
             Button("Allow") { TodayFeed.shared.requestAccess() }
@@ -471,7 +447,7 @@ struct TodayBox: View {
             } else if feed.today.isEmpty && feed.reminders.isEmpty {
                 Spacer(minLength: 0)
                 Text("Nothing on today")
-                    .font(.system(size: 12, weight: .semibold))
+                    .font(.notch(.headline))
                     .foregroundStyle(HomeStyle.secondary)
                     .frame(maxWidth: .infinity)
                 Spacer(minLength: 0)
@@ -492,7 +468,7 @@ struct TodayBox: View {
                                         .fontWeight(.medium)
                                         .lineLimit(1)
                                 }
-                                .font(.system(size: 11))
+                                .font(.notch(.body, size: 11.5))
                                 .opacity(event.end < Date() ? 0.45 : 1)
                                 .contentShape(Rectangle())
                             }
@@ -512,7 +488,7 @@ struct TodayBox: View {
                                     Text(reminder.title)
                                         .lineLimit(1)
                                 }
-                                .font(.system(size: 11))
+                                .font(.notch(.body, size: 11.5))
                                 .contentShape(Rectangle())
                             }
                             .buttonStyle(.plain)
@@ -574,9 +550,9 @@ struct AppIconButton: View {
                     .scaleEffect(hovering ? 1.08 : 1)
                 if showsName {
                     Text(app.name)
-                        .font(.system(size: 9))
+                        .font(.notch(.caption))
                         .lineLimit(1)
-                        .ink(Color(white: 0.85), Ink.title)
+                        .ink(NotchInk.secondary, Ink.title)
                 }
             }
             .frame(maxWidth: .infinity)
@@ -645,6 +621,12 @@ private struct QuickBox: View {
 
 struct QuickTileButton: View {
     let tile: HomeQuickTile
+    @Default(.tisaShelf) private var shelfEnabled
+    @Default(.enablePhotoBooth) private var boothEnabled
+    private var available: Bool {
+        (tile != .shelf || shelfEnabled) && (tile != .photoBooth || boothEnabled)
+    }
+
     /// Icon only, filling the space it is given (compact Quick tiles).
     var compact = false
     @EnvironmentObject private var vm: TisaViewModel
@@ -665,7 +647,7 @@ struct QuickTileButton: View {
                             .font(.system(size: 14, weight: .semibold))
                         Spacer(minLength: 2)
                         Text(label)
-                            .font(.system(size: 10, weight: .medium))
+                            .font(.notch(.caption))
                             .lineLimit(1)
                     }
                     .padding(.horizontal, 9)
@@ -681,9 +663,9 @@ struct QuickTileButton: View {
                     .overlay(shape.strokeBorder(active ? activeColor.opacity(0.55) : Color.white.opacity(0.07), lineWidth: 1))
             }
             .overlay(alignment: .topTrailing) {
-                if tile == .shelf && !shelf.isEmpty {
+                if tile == .shelf && shelfEnabled && !shelf.isEmpty {
                     Text("\(shelf.items.count)")
-                        .font(.system(size: 9, weight: .bold))
+                        .font(.notchNumber(11))
                         .padding(.horizontal, 5)
                         .frame(height: 15)
                         .background(Capsule().fill(Color.white.opacity(0.16)))
@@ -693,7 +675,8 @@ struct QuickTileButton: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(GlassPressStyle())
-        .help(help)
+        .disabled(!available)
+        .help(available ? help : "Enable this feature in Settings")
         .task(id: tile) {
             // The mic can also be muted with ⌃⌥M or elsewhere; keep the tile in step.
             guard tile == .mic else { return }
@@ -747,9 +730,9 @@ struct QuickTileButton: View {
         case .mirror:
             vm.toggleCameraPreview()
         case .photoBooth:
-            withAnimation(.smooth) { coordinator.currentView = .photoBooth }
+            coordinator.currentView = .photoBooth
         case .shelf:
-            withAnimation(.smooth) { coordinator.currentView = .shelf }
+            coordinator.currentView = .shelf
         }
     }
 }
@@ -805,10 +788,10 @@ private struct LiveBar: View {
                     .frame(width: 16)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(caption)
-                        .font(.system(size: 9))
+                        .font(.notch(.caption))
                         .ink(HomeStyle.tertiary, Ink.detail)
                     Text(title)
-                        .font(.system(size: 11, weight: .medium))
+                        .font(.notch(.headline, size: 12))
                         .lineLimit(1)
                         .ink(Ink.title)
                     if let progress {
@@ -840,11 +823,11 @@ private struct ClipboardBox: View {
             HomeLabel(title: "Recent copies", trailing: copiedID == nil ? "Click to copy" : "Copied")
             if !Defaults[.enableClipboardHistory] {
                 Text("Clipboard history is off. Turn it on in Settings › Clipboard.")
-                    .font(.system(size: 10))
+                    .font(.notch(.caption))
                     .foregroundStyle(HomeStyle.secondary)
             } else if clipboard.entries.isEmpty {
                 Text("Things you copy show up here.")
-                    .font(.system(size: 10))
+                    .font(.notch(.caption))
                     .foregroundStyle(HomeStyle.secondary)
             } else {
                 ScrollView(.vertical, showsIndicators: false) {
@@ -860,11 +843,11 @@ private struct ClipboardBox: View {
                             } label: {
                                 HStack(spacing: 7) {
                                     Image(systemName: copiedID == entry.id ? "checkmark" : symbol(entry))
-                                        .font(.system(size: 10, weight: .semibold))
+                                        .font(.system(size: NotchIcon.row, weight: .semibold))
                                         .foregroundStyle(HomeStyle.secondary)
                                         .frame(width: 12)
                                     Text(entry.previewText)
-                                        .font(.system(size: 11))
+                                        .font(.notch(.body, size: 11.5))
                                         .lineLimit(1)
                                     Spacer(minLength: 0)
                                 }
@@ -905,10 +888,10 @@ private struct DownloadsBox: View {
                     ForEach(downloads.downloads) { download in
                         HStack(spacing: 7) {
                             Image(systemName: "arrow.down")
-                                .font(.system(size: 10, weight: .bold))
-                                .foregroundStyle(Color.effectiveAccent)
+                                .font(.system(size: NotchIcon.row, weight: .bold))
+                                .foregroundStyle(NotchInk.label)
                             VStack(alignment: .leading, spacing: 2) {
-                                Text(download.name).font(.system(size: 11, weight: .medium)).lineLimit(1).ink(Ink.title)
+                                Text(download.name).font(.notch(.headline, size: 12)).lineLimit(1).ink(Ink.title)
                                 if let progress = download.progress {
                                     ProgressView(value: progress).progressViewStyle(.linear).controlSize(.mini).tint(Color.effectiveAccent)
                                 }
@@ -921,7 +904,7 @@ private struct DownloadsBox: View {
                     }
                     if feed.files.isEmpty && !downloads.isActive {
                         Text("New downloads show up here.")
-                            .font(.system(size: 10))
+                            .font(.notch(.caption))
                             .foregroundStyle(HomeStyle.secondary)
                             .frame(maxWidth: .infinity, alignment: .leading)
                     }
@@ -948,16 +931,15 @@ struct DownloadedFileRow: View {
             NSWorkspace.shared.open(file.url)
         } label: {
             HStack(spacing: 7) {
-                Image(nsImage: NSWorkspace.shared.icon(forFile: file.url.path))
-                    .resizable()
+                DownloadFileIcon(url: file.url)
                     .frame(width: 18, height: 18)
                 Text(file.name)
-                    .font(.system(size: 11))
+                    .font(.notch(.body, size: 11.5))
                     .lineLimit(1)
                     .truncationMode(.middle)
                 Spacer(minLength: 4)
                 Text(file.added.formatted(.relative(presentation: .numeric, unitsStyle: .abbreviated)))
-                    .font(.system(size: 9.5))
+                    .font(.notch(.caption))
                     .inkColor(HomeStyle.tertiary, Ink.reset)
             }
             .contentShape(Rectangle())
@@ -985,7 +967,7 @@ private struct BatteryBox: View {
             Spacer(minLength: 0)
             HStack(alignment: .firstTextBaseline, spacing: 6) {
                 Text("\(Int(battery.levelBattery))%")
-                    .font(.system(size: 26, weight: .bold))
+                    .font(.notchNumber(26))
                     .monospacedDigit()
                     .ink(low ? HomeStyle.alert : Ink.good)
                 if battery.isCharging {
@@ -996,7 +978,7 @@ private struct BatteryBox: View {
                 .progressViewStyle(.linear)
                 .tint(tint)
             Text(status)
-                .font(.system(size: 10.5))
+                .font(.notch(.caption))
                 .lineLimit(1)
                 .ink(HomeStyle.secondary, Ink.detail)
             Spacer(minLength: 0)
@@ -1021,22 +1003,23 @@ private struct BatteryBox: View {
 // MARK: - Drop zone
 
 struct DropZoneBox: View {
+    @Default(.tisaShelf) private var shelfEnabled
     @ObservedObject private var coordinator = TisaViewCoordinator.shared
     @ObservedObject private var shelf = ShelfStateViewModel.shared
 
     var body: some View {
         Button {
-            withAnimation(.smooth) { coordinator.currentView = .shelf }
+            coordinator.currentView = .shelf
         } label: {
             VStack(spacing: 5) {
                 Image(systemName: "tray.and.arrow.down")
                     .font(.system(size: 17))
-                Text("Drop files to keep or AirDrop")
-                    .font(.system(size: 11, weight: .medium))
+                Text(shelfEnabled ? "Drop files to keep or AirDrop" : "Shelf is off")
+                    .font(.notch(.caption).weight(.semibold))
                     .multilineTextAlignment(.center)
-                if !shelf.isEmpty {
+                if shelfEnabled && !shelf.isEmpty {
                     Text("\(shelf.items.count) on the Shelf")
-                        .font(.system(size: 9.5))
+                        .font(.notch(.caption))
                         .foregroundStyle(HomeStyle.tertiary)
                 }
             }
@@ -1050,7 +1033,8 @@ struct DropZoneBox: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .help("Drop files on the notch to put them on the Shelf. Click to open it")
+        .disabled(!shelfEnabled)
+        .help(shelfEnabled ? "Drop files on the notch to put them on the Shelf. Click to open it" : "Enable Shelf in Settings")
     }
 }
 
@@ -1070,7 +1054,7 @@ struct MirrorBox: View {
                     Image(systemName: "web.camera")
                         .font(.system(size: 18))
                     Text("Show mirror")
-                        .font(.system(size: 11, weight: .medium))
+                        .font(.notch(.caption).weight(.semibold))
                 }
                 .foregroundStyle(HomeStyle.secondary)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)

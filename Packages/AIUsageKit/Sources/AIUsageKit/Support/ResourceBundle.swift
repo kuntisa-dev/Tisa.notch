@@ -1,7 +1,7 @@
 import Foundation
 
 extension Bundle {
-    /// The bundle carrying OpenUsage's copied resources (provider SVGs, pricing supplement + snapshots).
+    /// The bundle carrying AI Usage's copied resources (provider SVGs, pricing supplement + snapshots).
     ///
     /// SwiftPM generates `Bundle.module` for an executable target that only looks two places: next to
     /// `Bundle.main.bundleURL` (which, for a packaged `.app`, is the app root) and a path into the build
@@ -12,7 +12,7 @@ extension Bundle {
     ///
     /// This accessor looks where the resource bundle actually ships first, and only falls back to
     /// `Bundle.module` for `swift run` / `swift test`, where the build path is valid.
-    static let openUsageResources: Bundle = {
+    static let aiUsageResources: Bundle = {
         let bundleName = "AIUsageKit_AIUsageKit.bundle"
         let containingAppResources = Bundle.main.executableURL
             .flatMap(ContainingAppBundle.url(for:))?
@@ -26,7 +26,7 @@ extension Bundle {
         ]
         for case let base? in searchBases {
             guard let bundle = Bundle(url: base.appendingPathComponent(bundleName)) else { continue }
-            if isValidOpenUsageResourceBundle(bundle) {
+            if isValidAIUsageResourceBundle(bundle) {
                 return bundle
             }
             // `Bundle(url:)` succeeds for ANY directory at the path, not only a real resources bundle.
@@ -39,10 +39,10 @@ extension Bundle {
     }()
 }
 
-/// Sentinel check: a valid OpenUsage resource bundle carries the bundled pricing supplement at its
+/// Sentinel check: a valid AI Usage resource bundle carries the bundled pricing supplement at its
 /// root (`.copy("Resources/pricing_supplement.json")`). Uses the same lookup the pricing store relies
 /// on, so it can never reject the real shipped bundle.
-private func isValidOpenUsageResourceBundle(_ bundle: Bundle) -> Bool {
+private func isValidAIUsageResourceBundle(_ bundle: Bundle) -> Bool {
     bundle.url(forResource: "pricing_supplement", withExtension: "json") != nil
 }
 

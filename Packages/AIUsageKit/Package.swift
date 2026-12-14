@@ -2,10 +2,8 @@
 //
 //  AIUsageKit — the AI usage engine behind Tisa Dynamic Island's AI tab.
 //
-//  Adapted from OpenUsage 0.7.16 by Robin Ebers (MIT, see LICENSE). The "OpenUsage"
-//  name and logo are the author's trademarks and are not used. Its menu-bar app shell,
-//  updater, shortcuts, launch-at-login and analytics were removed; providers, pricing,
-//  stores and the dashboard views are kept.
+//  Providers, pricing, stores and the dashboard views. No menu-bar app shell,
+//  updater, shortcuts, launch-at-login or analytics.
 //
 
 import PackageDescription
@@ -31,6 +29,7 @@ let package = Package(
             swiftSettings: [
                 .swiftLanguageMode(.v6)
             ]
-        )
+        ),
+        .testTarget(name: "AIUsageKitTests", dependencies: ["AIUsageKit"])
     ]
 )

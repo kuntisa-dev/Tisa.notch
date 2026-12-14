@@ -2,7 +2,6 @@
 //  ShelfItemView.swift
 //  TisaDynamicIsland
 //
-//  Created by Alexander on 2025-09-24.
 //
 
 import AppKit
@@ -105,7 +104,7 @@ struct ShelfItemView: View {
 
     private var textView: some View {
         Text(item.displayName)
-            .font(.system(size: 12, weight: .medium))
+            .font(.notch(.body, size: 12))
             .foregroundStyle(.primary)
             .lineLimit(2)
             .truncationMode(.middle)

@@ -2,7 +2,6 @@
 //  ShelfItemView.swift
 //  TisaDynamicIsland
 //
-//  Created by Alexander on 2025-09-24.
 //
 
 import SwiftUI
@@ -70,6 +69,7 @@ struct ShelfView: View {
                 content
                     .padding()
             }
+            .decorationCard()
             .transaction { transaction in
                 transaction.animation = vm.animation
             }
@@ -88,8 +88,8 @@ struct ShelfView: View {
                         .imageScale(.large)
                     
                     Text("Drop files here")
-                        .foregroundStyle(.gray)
-                        .font(.system(.title3, design: .rounded))
+                        .foregroundStyle(NotchInk.secondary)
+                        .font(.notch(.title))
                         .fontWeight(.medium)
                 }
             } else {

@@ -1,12 +1,8 @@
 import Foundation
 
-/// Single source of truth for the background refresh cadence.
-///
-/// The periodic refresh loop and the snapshot-cache TTL both read the cadence through here so they can
-/// never disagree: the cache treats a snapshot as fresh for exactly one refresh interval, and the loop
-/// re-fetches when that window elapses. The cadence is fixed — there's no user-facing control — so the
-/// two always line up.
+/// The refresh loop and cache use the shorter interval while an AI Usage view is visible.
 enum RefreshSetting {
+    static let visibleInterval: TimeInterval = 60
     static let defaultMinutes = 5
     static let interval = TimeInterval(defaultMinutes * 60)
 }

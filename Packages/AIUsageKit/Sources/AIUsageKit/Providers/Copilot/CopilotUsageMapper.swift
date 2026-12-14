@@ -189,18 +189,18 @@ enum CopilotUsageMapper {
     }
 
     /// Parse a reset timestamp. Paid tier sends an ISO-8601 datetime (`quota_reset_date`, sometimes with
-    /// fractional seconds), handled by the shared `OpenUsageISO8601` normalizer; free tier sends a bare
+    /// fractional seconds), handled by the shared `AIUsageISO8601` normalizer; free tier sends a bare
     /// `yyyy-MM-dd` date (`limited_user_reset_date`), the only Copilot-specific fallback kept here.
     private static func parseResetDate(_ value: Any?) -> Date? {
         guard let raw = (value as? String)?.trimmingCharacters(in: .whitespacesAndNewlines), !raw.isEmpty else {
             return nil
         }
-        if let date = OpenUsageISO8601.date(from: raw) { return date }
+        if let date = AIUsageISO8601.date(from: raw) { return date }
         return dayOnlyFormatter.date(from: raw)
     }
 
     /// `nonisolated(unsafe)` is sound: `DateFormatter` is documented thread-safe on macOS 10.9+, and the
-    /// formatter is never mutated after creation (same pattern as `OpenUsageISO8601`).
+    /// formatter is never mutated after creation (same pattern as `AIUsageISO8601`).
     private nonisolated(unsafe) static let dayOnlyFormatter: DateFormatter = {
         let formatter = DateFormatter()
         formatter.calendar = Calendar(identifier: .gregorian)

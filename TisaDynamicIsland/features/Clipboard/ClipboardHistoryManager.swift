@@ -10,6 +10,7 @@
 import AppKit
 import Combine
 import Defaults
+import ImageIO
 
 struct ClipboardEntry: Identifiable, Equatable {
     enum Content: Equatable {
@@ -20,26 +21,50 @@ struct ClipboardEntry: Identifiable, Equatable {
     let id: UUID
     let content: Content
     let date: Date
-    let sourceBundleID: String?
+    let sourceIcon: NSImage?
+    let previewText: String
+    let imagePreview: ClipboardImagePreview?
 
-    init(content: Content, date: Date = Date(), sourceBundleID: String?) {
+    init(content: Content, date: Date = Date(), sourceIcon: NSImage?) {
         self.id = UUID()
         self.content = content
         self.date = date
-        self.sourceBundleID = sourceBundleID
-    }
-
-    var previewText: String {
+        self.sourceIcon = sourceIcon
         switch content {
         case .text(let string):
-            return string.trimmingCharacters(in: .whitespacesAndNewlines)
-        case .image:
-            return "Image"
+            previewText = String(string.drop(while: { $0.isWhitespace }).prefix(512))
+                .trimmingCharacters(in: .whitespacesAndNewlines)
+            imagePreview = nil
+        case .image(let data, _):
+            previewText = "Image"
+            imagePreview = ClipboardImagePreview(data: data)
         }
     }
 
     static func == (lhs: ClipboardEntry, rhs: ClipboardEntry) -> Bool {
         lhs.id == rhs.id
+    }
+}
+
+/// Decode only on demand, off the UI thread. The thumbnail lives as long as its history entry.
+actor ClipboardImagePreview {
+    private let data: Data
+    private var thumbnail: CGImage?
+
+    init(data: Data) { self.data = data }
+
+    func image() -> CGImage? {
+        if let thumbnail { return thumbnail }
+        guard !Task.isCancelled,
+              let source = CGImageSourceCreateWithData(data as CFData, nil) else { return nil }
+        let options: [CFString: Any] = [
+            kCGImageSourceCreateThumbnailFromImageAlways: true,
+            kCGImageSourceCreateThumbnailWithTransform: true,
+            kCGImageSourceShouldCacheImmediately: true,
+            kCGImageSourceThumbnailMaxPixelSize: 256,
+        ]
+        thumbnail = CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary)
+        return thumbnail
     }
 }
 
@@ -97,6 +122,8 @@ final class ClipboardHistoryManager: ObservableObject {
         let timer = Timer(timeInterval: 0.5, repeats: true) { [weak self] _ in
             Task { @MainActor in self?.poll() }
         }
+        // Lets macOS fold these checks into wakeups it is doing anyway.
+        timer.tolerance = 0.25
         RunLoop.main.add(timer, forMode: .common)
         self.timer = timer
     }
@@ -117,19 +144,19 @@ final class ClipboardHistoryManager: ObservableObject {
         let types = pasteboard.types ?? []
         if types.contains(where: { Self.ignoredTypes.contains($0.rawValue) }) { return }
 
-        let source = NSWorkspace.shared.frontmostApplication?.bundleIdentifier
+        let source = NSWorkspace.shared.frontmostApplication
 
         // Prefer text: most copies (including from rich-text apps) carry a plain string.
         if let string = pasteboard.string(forType: .string),
-           !string.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-            insert(ClipboardEntry(content: .text(string), sourceBundleID: source))
+           string.contains(where: { !$0.isWhitespace }) {
+            insert(ClipboardEntry(content: .text(string), sourceIcon: source?.icon))
             return
         }
 
         guard Defaults[.clipboardIncludeImages] else { return }
         for type in [NSPasteboard.PasteboardType.png, .tiff] {
             if let data = pasteboard.data(forType: type), data.count <= maxImageBytes {
-                insert(ClipboardEntry(content: .image(data, type), sourceBundleID: source))
+                insert(ClipboardEntry(content: .image(data, type), sourceIcon: source?.icon))
                 return
             }
         }

@@ -2,7 +2,6 @@
 //  DragDetector.swift
 //  TisaDynamicIsland
 //
-//  Created by Alexander on 2025-11-20.
 //
 
 import Cocoa

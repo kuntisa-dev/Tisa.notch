@@ -57,7 +57,7 @@ class BatteryStatusViewModel: ObservableObject {
             withAnimation {
                 self.isPluggedIn = isPluggedIn
                 self.statusText = isPluggedIn ? "Plugged In" : "Unplugged"
-                self.notifyImportanChangeStatus()
+                if !isPluggedIn { self.notifyImportanChangeStatus() }
             }
 
         case .batteryLevelChanged(let level):
@@ -78,7 +78,7 @@ class BatteryStatusViewModel: ObservableObject {
             print("🔌 Charging: \(isCharging ? "Yes" : "No")")
             print("maxCapacity: \(self.maxCapacity)")
             print("levelBattery: \(self.levelBattery)")
-            self.notifyImportanChangeStatus()
+            if !isPluggedIn { self.notifyImportanChangeStatus() }
             withAnimation {
                 self.isCharging = isCharging
                 self.statusText =

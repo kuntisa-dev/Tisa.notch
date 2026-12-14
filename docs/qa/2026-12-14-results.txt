@@ -1,0 +1,115 @@
+Tisa 2.7.3 (271) QA · 2026-12-14
+Build and suite exit codes (0 = success)
+test-decorations.sh 0
+test-health-monitor.sh 0
+test-huds.sh 0
+test-lyrics.sh 0
+test-readability.sh 0
+check-readability.sh 0
+KhmerCalendarKit 0
+SMCKit 0
+AIUsageKit 0
+DebugBuild 0
+All decoration logic tests passed.
+All decoration logic tests passed.
+Health Monitor tests passed
+All HUD tests passed.
+Passed timing offsets, Spotify highlight detection, synced-only matching, browser metadata, pause, resume, rate, seek and source switch tests.
+All readability tests passed
+pass  Frosted on a busy picture: 60 pieces of text
+pass  Frosted on a bright sky: 60 pieces of text
+pass  Strong letters on a busy picture: 60 pieces of text
+pass  Strong letters on a bright sky: 60 pieces of text
+pass  Dark pills on a busy picture: 60 pieces of text
+pass  Dark pills on a bright sky: 60 pieces of text
+pass  Dark glow on a busy picture: 60 pieces of text
+pass  Dark glow on a bright sky: 60 pieces of text
+All 4 glass choices pass on 2 bright pictures for every theme
+KhmerCalendarKit
+	 Executed 84 tests, with 0 failures (0 unexpected) in 16.225 (16.232) seconds
+SMCKit
+	 Executed 59 tests, with 0 failures (0 unexpected) in 0.014 (0.019) seconds
+AIUsageKit
+✔ Test run with 4 tests in 1 suite passed after 0.011 seconds.
+
+Search, symbols and Home layout (isolated source methods)
+page counts 20 20
+live lyrics => ["Music"]
+volume => ["HUDs"]
+Caps Lock => []
+headphones => []
+charger => []
+AirPods => []
+preset => []
+step size => []
+microphone => []
+scroll => []
+hud => ["HUDs"]
+focus => []
+Halloween => []
+Christmas => []
+Avengers => []
+hidden apps => []
+reset => ["AI Usage", "Advanced"]
+notch size => ["General", "Home & Tabs"]
+photo booth => ["Photo Booth"]
+low power => ["Battery"]
+login => ["General"]
+Spotify => ["Music"]
+Dark glow => []
+hide title bar => []
+screen recording => []
+missing symbols: []
+Home default, columns 5 overflow [probe.HomeWidget.quick]
+Home default, columns 6 overflow []
+stack and persistence cases 490
+Compiled resources and isolated SwiftUI layout
+Verified 20 full-color logos from app bundle and 40 unique PNGs with alpha and correct dimensions.
+Rendered 40 header/sidebar layouts and 38 cards offscreen
+
+Private named pasteboard, isolated preferences and temporary download fixtures
+Clipboard order, dedup, blank ["first", "second"]
+Concealed sample skipped true
+Trim after limit change 1
+Clear on disable 0
+Initial tabs [fixtures.NotchTab.apps, fixtures.NotchTab.shelf, fixtures.NotchTab.clipboard, fixtures.NotchTab.aiUsage, fixtures.NotchTab.fans, fixtures.NotchTab.photoBooth]
+Standard tabs [fixtures.NotchTab.apps, fixtures.NotchTab.shelf, fixtures.NotchTab.clipboard, fixtures.NotchTab.aiUsage, fixtures.NotchTab.fans]
+After removing Apps [fixtures.NotchTab.shelf, fixtures.NotchTab.clipboard, fixtures.NotchTab.aiUsage, fixtures.NotchTab.fans, fixtures.NotchTab.photoBooth] can add Calendar? false
+Filtered tabs [fixtures.NotchTab.clipboard, fixtures.NotchTab.aiUsage, fixtures.NotchTab.fans]
+Excluded Safari initially 0
+After enabling Safari, existing active download count 0
+After folder event 2 Safari fraction 0.6
+Safari still partial true completion reported movie.mp4
+Downloads after stop 0 completion after stop movie.mp4
+
+Mock devices, calendar selection, notification filtering
+Camera after tab closed: idle
+Start requested after permission: starting
+First mic toggle Optional(true) gain 0.0
+Second mic toggle Optional(true) gain 0.0
+Cap 0.7 stereo [2: 0.35, 1: 0.95] reported 0.65
+Rejected write, level [0: 0.1] published 0.6
+HUD: 0.0 limited: false
+HUD: 0.0 limited: false
+Unmute hardware [0: 0.55]
+After disabling A ["B"]
+After disabling B ["A", "B"]
+Survive backup toggle off ["routine-example-due-snooze", "day-note-example"]
+
+Temporary theme folder
+Previous theme renders: true
+Accepted bad image. New picture decodes: false old managed copy exists: false
+
+Live process samples (pid, elapsed, CPU percent, RSS KiB)
+ 9738 46:01   0.0 436992
+ 9738 46:03   0.0 436992
+ 9738 46:05   0.0 436992
+ 9738 46:07   0.0 436992
+ 9738 46:09   0.1 436992
+ 9738 46:11   0.0 436992
+ 9738 46:13   0.0 437008
+ 9738 46:15   0.0 437008
+ 9738 46:17   0.0 437008
+ 9738 46:19   0.0 436992
+ 9738 46:21   0.0 436992
+ 9738 46:23   0.0 436992

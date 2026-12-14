@@ -96,6 +96,15 @@ public enum RoutinePlan {
         return found.sorted { $0.fireDate < $1.fireDate }
     }
 
+    /// A snooze has its own fire date and is absent from the ordinary backup list.
+    public static func canSnooze(_ id: String, in book: RoutineBook) -> Bool {
+        guard let parts = occurrenceID(parsing: id),
+              let routine = book.routines.first(where: { $0.id == parts.routineID }),
+              routine.isScheduled(on: parts.day), !book.isDone(parts.routineID, on: parts.day)
+        else { return false }
+        return parts.kind == .due || routine.getReadyMinutes > 0
+    }
+
     /// Reads an occurrence id back into its parts. Nil for anything else.
     public static func occurrenceID(parsing id: String) -> (routineID: UUID, day: DayKey, kind: RoutineOccurrence.Kind)? {
         guard id.hasPrefix(identifierPrefix) else { return nil }

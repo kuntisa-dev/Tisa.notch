@@ -198,7 +198,7 @@ final class GrokProvider: ProviderRuntime {
         }
 
         let expiresAt = refreshExpiryDate(response: decoded, accessToken: accessToken)
-        state.entry.expiresAt = OpenUsageISO8601.string(from: expiresAt)
+        state.entry.expiresAt = AIUsageISO8601.string(from: expiresAt)
         // Fail loudly: a swallowed save strands the rotated token on disk (next launch re-refreshes /
         // can surface a false "auth expired"). The refreshed token works for this session, so log and
         // continue rather than fail the live fetch.

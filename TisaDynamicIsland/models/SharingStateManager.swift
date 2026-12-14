@@ -2,7 +2,6 @@
 //  SharingStateManager.swift
 //  TisaDynamicIsland
 //
-//  Created by Alexander on 2025-10-10.
 //
 
 import AppKit

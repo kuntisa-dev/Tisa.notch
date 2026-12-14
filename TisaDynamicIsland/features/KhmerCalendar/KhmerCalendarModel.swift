@@ -61,7 +61,6 @@ final class KhmerCalendarModel: ObservableObject {
         shownYear = today.year
         shownMonth = today.month
         rebuildCells()
-        loadEvents()
         dayChangeObserver = NotificationCenter.default.addObserver(
             forName: .NSCalendarDayChanged, object: nil, queue: .main
         ) { [weak self] _ in
@@ -95,9 +94,8 @@ final class KhmerCalendarModel: ObservableObject {
     }
 
     func select(_ day: DayKey) {
-        selected = day
+        if selected != day { selected = day }
         show(year: day.year, month: day.month)
-        loadEvents()
     }
 
     func showPrevious() {
@@ -126,23 +124,21 @@ final class KhmerCalendarModel: ObservableObject {
         }
     }
 
-    private func loadEvents() {
+    private var eventRevision = 0
+
+    func loadEvents() async {
+        eventRevision &+= 1
+        let revision = eventRevision
         let day = selected
         guard EKEventStore.authorizationStatus(for: .event) == .fullAccess,
               let start = Calendar.current.date(from: DateComponents(year: day.year, month: day.month, day: day.day)),
               let end = Calendar.current.date(byAdding: .day, value: 1, to: start)
         else {
-            events = []
+            if !events.isEmpty { events = [] }
             return
         }
-        Task {
-            let found = await CalendarManager.shared.events(from: start, to: end)
-            // The user may have picked another day while this was loading.
-            guard day == selected else { return }
-            events = found.filter {
-                if case .reminder = $0.type { return false }
-                return true
-            }.sorted { $0.start < $1.start }
-        }
+        let found = await CalendarManager.shared.events(from: start, to: end, includeReminders: false)
+        guard !Task.isCancelled, revision == eventRevision, day == selected else { return }
+        if events != found { events = found }
     }
 }

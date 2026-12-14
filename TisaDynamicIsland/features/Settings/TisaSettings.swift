@@ -16,7 +16,7 @@ import SwiftUI
 enum SettingsPage: String, CaseIterable, Identifiable {
     case overview
     case general, appearance, themes, home, hud
-    case media, calendar, khmerCalendar, shelf, clipboard, downloads, photoBooth, fans, aiUsage, battery
+    case media, calendar, khmerCalendar, shelf, clipboard, downloads, photoBooth, fans, aiUsage, healthMonitor, battery
     case shortcuts, advanced, about
 
     var id: String { rawValue }
@@ -54,6 +54,7 @@ enum SettingsPage: String, CaseIterable, Identifiable {
         case .photoBooth: return "Photo Booth"
         case .fans: return "Fans"
         case .aiUsage: return "AI Usage"
+        case .healthMonitor: return "Health Monitor"
         case .battery: return "Battery"
         case .shortcuts: return "Shortcuts"
         case .advanced: return "Advanced"
@@ -79,6 +80,7 @@ enum SettingsPage: String, CaseIterable, Identifiable {
         case .photoBooth: return "Camera, photo strips and the Khmer stamp booth"
         case .fans: return "CPU heat, fan speed, Full Blast and Automatic"
         case .aiUsage: return "How much of your Claude, Codex and other AI plans is left"
+        case .healthMonitor: return "CPU, memory and GPU use, live"
         case .battery: return "Charge, charging and low battery in the notch"
         case .shortcuts: return "Keyboard shortcuts for the notch"
         case .advanced: return "Fine-tuning and reset"
@@ -86,31 +88,32 @@ enum SettingsPage: String, CaseIterable, Identifiable {
         }
     }
 
-    var symbol: String {
+    var logo: ImageResource {
         switch self {
-        case .overview: return "square.grid.2x2.fill"
-        case .general: return "gearshape.fill"
-        case .appearance: return "paintpalette.fill"
-        case .themes: return "theatermasks.fill"
-        case .home: return "rectangle.3.group.fill"
-        case .hud: return "speaker.wave.2.fill"
-        case .media: return "music.note"
-        case .calendar: return "calendar"
-        case .khmerCalendar: return "moon.stars.fill"
-        case .shelf: return "tray.full.fill"
-        case .clipboard: return "doc.on.clipboard.fill"
-        case .downloads: return "arrow.down.circle.fill"
-        case .photoBooth: return "camera.fill"
-        case .fans: return "fan.fill"
-        case .aiUsage: return "sparkles"
-        case .battery: return "battery.100.bolt"
-        case .shortcuts: return "command"
-        case .advanced: return "slider.horizontal.3"
-        case .about: return "info.circle.fill"
+        case .overview: return .settingsOverview
+        case .general: return .settingsGeneral
+        case .appearance: return .settingsAppearance
+        case .themes: return .settingsThemes
+        case .home: return .settingsHome
+        case .hud: return .settingsHUD
+        case .media: return .settingsMedia
+        case .calendar: return .settingsCalendar
+        case .khmerCalendar: return .settingsKhmerCalendar
+        case .shelf: return .settingsShelf
+        case .clipboard: return .settingsClipboard
+        case .downloads: return .settingsDownloads
+        case .photoBooth: return .settingsPhotoBooth
+        case .fans: return .settingsFans
+        case .aiUsage: return .settingsAIUsage
+        case .healthMonitor: return .settingsHealthMonitor
+        case .battery: return .settingsBattery
+        case .shortcuts: return .settingsShortcuts
+        case .advanced: return .settingsAdvanced
+        case .about: return .settingsAbout
         }
     }
 
-    /// Each page's icon tile has its own color, taken from the app icon's dusk.
+    /// Matching accents for the header glow and individual settings rows.
     var colors: [Color] {
         switch self {
         case .overview, .home: return [TisaPalette.rose, TisaPalette.coral]
@@ -126,6 +129,7 @@ enum SettingsPage: String, CaseIterable, Identifiable {
         case .photoBooth: return [TisaPalette.gold, TisaPalette.coral]
         case .fans: return [Color(red: 0.36, green: 0.82, blue: 0.98), Color(red: 0.20, green: 0.56, blue: 0.86)]
         case .aiUsage: return [TisaPalette.violet, Color(red: 0.36, green: 0.22, blue: 0.80)]
+        case .healthMonitor: return [Color(red: 0.24, green: 0.86, blue: 0.62), Color(red: 0.06, green: 0.58, blue: 0.46)]
         case .battery: return [Color(red: 0.40, green: 0.88, blue: 0.50), Color(red: 0.20, green: 0.66, blue: 0.36)]
         case .shortcuts: return [Color(red: 0.58, green: 0.50, blue: 1.0), Color(red: 0.40, green: 0.34, blue: 0.86)]
         case .about: return [TisaPalette.plumLight, TisaPalette.plum]
@@ -152,10 +156,10 @@ enum SettingsPage: String, CaseIterable, Identifiable {
         case .overview: return "features all"
         case .general: return "menu bar login launch display screen hover haptic gesture swipe notch height size quit"
         case .appearance: return "color accent glass liquid visualizer album art shadow corner"
-        case .themes: return "theme skin wallpaper picture background cartoon spider hero football ronaldo zootopia animal neon galaxy candy khmer glass crystal smoky liquid card tile colour color icons readable bianconeri blue red night"
-        case .home: return "tabs widgets tiles stack portrait layout recent apps edit large standard"
-        case .hud: return "volume brightness keyboard backlight osd progress"
-        case .media: return "music player spotify apple music youtube controller now playing sneak peek"
+        case .themes: return "dark glow christmas halloween avengers khmer new year seasonal decorations snow theme skin wallpaper picture background cartoon spider hero football ronaldo zootopia animal neon galaxy candy khmer glass crystal smoky liquid card tile colour color icons readable bianconeri blue red night"
+        case .home: return "reset hidden apps hide quick buttons drop zone tabs widgets tiles stack portrait layout recent apps edit large standard"
+        case .hud: return "accessibility caps lock charger headphones airpods bluetooth batteries preset presets step size steps microphone mic scroll sound output speakers limit volume brightness keyboard backlight osd progress"
+        case .media: return "music player spotify apple music youtube controller now playing sneak peek live lyrics sync"
         case .calendar: return "events reminders meeting join apple"
         case .khmerCalendar: return "khmer lunar moon buddhist holiday holy sila notes note schedule alert reminder routine routines habit streak get ready cambodia"
         case .shelf: return "files airdrop drag drop share"
@@ -164,17 +168,22 @@ enum SettingsPage: String, CaseIterable, Identifiable {
         case .photoBooth: return "camera mirror khmer stamp strip photo"
         case .fans: return "temperature cpu gpu heat full blast automatic helper fan studio"
         case .aiUsage: return "claude codex cursor tokens limits usage reset weekly"
+        case .healthMonitor: return "cpu ram memory gpu pressure load usage activity performance system"
         case .battery: return "charging percentage low power"
-        case .shortcuts: return "keyboard hotkeys keys"
-        case .advanced: return "reset debug extra"
-        case .about: return "version license gpl update credits"
+        case .shortcuts: return "mute mic microphone keyboard hotkeys keys"
+        case .advanced: return "extend hover area hide title bar screen recording sharing lock screen reset debug extra"
+        case .about: return "version license copyright update credits"
         }
     }
 
     func matches(_ query: String) -> Bool {
         let words = query.lowercased().split(separator: " ")
         let text = "\(title) \(subtitle) \(keywords)".lowercased()
-        return words.allSatisfy { text.contains($0) }
+        // Match a word prefix so “reset” does not also find “presets”.
+        let terms = text.split { !$0.isLetter && !$0.isNumber }
+        return words.allSatisfy { word in
+            terms.contains { $0.hasPrefix(word) } || (word.contains { !$0.isLetter } && text.contains(word))
+        }
     }
 }
 
@@ -196,9 +205,9 @@ enum TisaPalette {
 
 struct TisaSettingsView: View {
     let updaterController: SPUStandardUpdaterController?
-
-    @State private var page: SettingsPage = .overview
-    @State private var query = ""
+    /// Kept by `SettingsView`, so they survive the rebuild when the accent colour changes.
+    @Binding var page: SettingsPage
+    @Binding var query: String
 
     var body: some View {
         HStack(spacing: 0) {
@@ -257,29 +266,52 @@ struct TisaSettingsView: View {
         case .photoBooth: PhotoBoothSettings()
         case .fans: FansSettings()
         case .aiUsage: AIUsageSettings()
+        case .healthMonitor: HealthMonitorSettings()
         case .battery: Charge()
         case .shortcuts: Shortcuts()
         case .advanced: Advanced()
         case .about:
-            About(updaterController: updaterController
-                ?? SPUStandardUpdaterController(startingUpdater: false, updaterDelegate: nil, userDriverDelegate: nil))
+            About(updaterController: updaterController)
         }
     }
 }
 
-/// A rounded tile with the page's symbol on its gradient.
-struct SettingsIcon: View {
+/// The same full-color artwork appears beside the page title at all three sizes.
+private struct SettingsPageLogo: View {
     let page: SettingsPage
+    let size: CGFloat
+
+    var body: some View {
+        Image(page.logo)
+            .renderingMode(.original)
+            .resizable()
+            .interpolation(.high)
+            .frame(width: size, height: size)
+            .accessibilityHidden(true)
+    }
+}
+
+/// Smaller controls keep their system symbols and semantic colors.
+struct SettingsIcon: View {
+    let symbol: String
+    let colors: [Color]
     var size: CGFloat = 22
 
     var body: some View {
-        Image(systemName: page.symbol)
+        Image(systemName: symbol)
             .font(.system(size: size * 0.5, weight: .semibold))
             .foregroundStyle(.white)
-            .frame(width: size, height: size)
+            .settingsTile(colors, size: size)
+    }
+}
+
+extension View {
+    /// Sets the view on the icon tile's rounded gradient square, `size` points wide.
+    func settingsTile(_ colors: [Color], size: CGFloat) -> some View {
+        frame(width: size, height: size)
             .background(
                 RoundedRectangle(cornerRadius: size * 0.28, style: .continuous)
-                    .fill(LinearGradient(colors: page.colors, startPoint: .top, endPoint: .bottom))
+                    .fill(LinearGradient(colors: colors, startPoint: .top, endPoint: .bottom))
             )
             .overlay(
                 RoundedRectangle(cornerRadius: size * 0.28, style: .continuous)
@@ -288,12 +320,158 @@ struct SettingsIcon: View {
     }
 }
 
+// MARK: - Rows and headings
+
+/// Colours for the icon squares on settings rows, picked by what a row is about: grey for the
+/// app and the Mac, blue for displays and windows, sky for sizes and glass, violet for the
+/// look, rose for music, teal for files and text, green for features you switch on, gold for
+/// glows and effects, orange for alerts and heat.
+enum SettingsTint {
+    static let blue = [Color(red: 0.36, green: 0.56, blue: 1.0), Color(red: 0.30, green: 0.36, blue: 0.92)]
+    static let sky = [Color(red: 0.36, green: 0.76, blue: 1.0), Color(red: 0.20, green: 0.48, blue: 0.90)]
+    static let teal = [Color(red: 0.30, green: 0.82, blue: 0.76), Color(red: 0.16, green: 0.62, blue: 0.62)]
+    static let green = [Color(red: 0.40, green: 0.88, blue: 0.50), Color(red: 0.20, green: 0.66, blue: 0.36)]
+    static let gold = [TisaPalette.gold, Color(red: 0.93, green: 0.58, blue: 0.24)]
+    static let orange = [TisaPalette.coral, Color(red: 0.92, green: 0.36, blue: 0.22)]
+    static let rose = [Color(red: 1.0, green: 0.38, blue: 0.48), Color(red: 0.88, green: 0.18, blue: 0.36)]
+    static let violet = [TisaPalette.violet, Color(red: 0.36, green: 0.22, blue: 0.80)]
+    static let grey = [Color(white: 0.55), Color(white: 0.36)]
+}
+
+/// An option's label on a settings page: its icon square, the title, an optional badge and an
+/// optional grey line under it. Titles are localization keys, so they translate like a Text.
+struct SettingsLabel: View {
+    private let title: Text
+    private let detail: Text?
+    private let badge: Text?
+    private let symbol: String
+    private let tint: [Color]
+    @Environment(\.isEnabled) private var isEnabled
+
+    init(_ title: LocalizedStringKey, _ symbol: String, _ tint: [Color],
+         detail: LocalizedStringKey? = nil, badge: LocalizedStringKey? = nil) {
+        self.init(text: Text(title), symbol, tint, detail: detail.map { Text($0) }, badge: badge.map { Text($0) })
+    }
+
+    /// For names that aren't translated, such as a tab's or a calendar's.
+    @_disfavoredOverload
+    init(_ title: some StringProtocol, _ symbol: String, _ tint: [Color]) {
+        self.init(text: Text(title), symbol, tint, detail: nil, badge: nil)
+    }
+
+    private init(text: Text, _ symbol: String, _ tint: [Color], detail: Text?, badge: Text?) {
+        self.title = text
+        self.detail = detail
+        self.badge = badge
+        self.symbol = symbol
+        self.tint = tint
+    }
+
+    var body: some View {
+        Label {
+            if let badge {
+                HStack(spacing: 6) {
+                    title
+                    SettingsBadge(text: badge)
+                }
+            } else {
+                title
+            }
+            if let detail {
+                detail
+            }
+        } icon: {
+            SettingsIcon(symbol: symbol, colors: tint, size: 22)
+                // A switched-off row dims its text; the square dims with it.
+                .opacity(isEnabled ? 1 : 0.45)
+        }
+    }
+}
+
+/// The label of an option that belongs to the one above it: indented under that option's
+/// title, with a small grey symbol instead of a coloured square.
+struct SettingsSubLabel: View {
+    private let title: Text
+    private let detail: Text?
+    private let symbol: String
+
+    init(_ title: LocalizedStringKey, _ symbol: String, detail: LocalizedStringKey? = nil) {
+        self.title = Text(title)
+        self.detail = detail.map { Text($0) }
+        self.symbol = symbol
+    }
+
+    var body: some View {
+        Label {
+            title
+            if let detail {
+                detail
+            }
+        } icon: {
+            Image(systemName: symbol)
+                .font(.system(size: 12, weight: .semibold))
+                .foregroundStyle(.secondary)
+                .frame(width: 16)
+        }
+        .padding(.leading, 30)
+    }
+}
+
+/// A section heading on a settings page, as on Themes: a symbol and small capitals, with an
+/// optional badge such as "Beta".
+struct SettingsHeading: View {
+    private let title: Text
+    private let symbol: String
+    private let badge: Text?
+
+    init(_ title: LocalizedStringKey, _ symbol: String, badge: LocalizedStringKey? = nil) {
+        self.title = Text(title)
+        self.symbol = symbol
+        self.badge = badge.map { Text($0) }
+    }
+
+    @_disfavoredOverload
+    init(_ title: some StringProtocol, _ symbol: String) {
+        self.title = Text(title)
+        self.symbol = symbol
+        self.badge = nil
+    }
+
+    var body: some View {
+        HStack(spacing: 5) {
+            Image(systemName: symbol)
+            title
+                .tracking(0.8)
+                .textCase(.uppercase)
+            if let badge {
+                SettingsBadge(text: badge)
+            }
+        }
+        .font(.system(size: 10, weight: .semibold))
+        .foregroundStyle(TisaPalette.secondary)
+    }
+}
+
+/// "Beta", "Coming soon": a small grey capsule beside a title or heading.
+private struct SettingsBadge: View {
+    let text: Text
+
+    var body: some View {
+        text
+            .font(.system(size: 9.5, weight: .bold))
+            .foregroundStyle(.secondary)
+            .padding(.horizontal, 6)
+            .padding(.vertical, 2)
+            .background(Capsule().fill(Color.white.opacity(0.1)))
+    }
+}
+
 private struct PageHeader: View {
     let page: SettingsPage
 
     var body: some View {
         HStack(spacing: 14) {
-            SettingsIcon(page: page, size: 44)
+            SettingsPageLogo(page: page, size: 44)
                 .shadow(color: page.colors[0].opacity(0.45), radius: 12, y: 4)
             VStack(alignment: .leading, spacing: 2) {
                 Text(page.title)
@@ -325,7 +503,7 @@ private struct SettingsSidebar: View {
             brand
             searchField
             ScrollView(.vertical, showsIndicators: false) {
-                VStack(alignment: .leading, spacing: 2) {
+                LazyVStack(alignment: .leading, spacing: 2) {
                     if query.isEmpty {
                         ForEach(SettingsPage.Group.allCases, id: \.self) { group in
                             if !group.rawValue.isEmpty {
@@ -428,7 +606,7 @@ private struct SettingsSidebar: View {
             withAnimation(.smooth(duration: 0.18)) { page = item }
         } label: {
             HStack(spacing: 9) {
-                SettingsIcon(page: item, size: 22)
+                SettingsPageLogo(page: item, size: 22)
                 Text(item.title)
                     .font(.system(size: 12.5, weight: selected ? .semibold : .regular))
                     .foregroundStyle(selected ? Color.white : Color(white: 0.86))
@@ -456,6 +634,7 @@ private struct SettingsSidebar: View {
 private struct SettingsOverview: View {
     @Binding var page: SettingsPage
     @ObservedObject private var fans = FanStudio.shared.environment
+    @ObservedObject private var health = SystemUsageMonitor.shared
     @Default(.homeBoxes) private var homeBoxes
     @Default(.notchTabs) private var notchTabs
 
@@ -463,15 +642,16 @@ private struct SettingsOverview: View {
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 20) {
+            LazyVStack(alignment: .leading, spacing: 20) {
                 status
                 section("Notch", pages: [.general, .appearance, .themes, .home, .hud])
-                section("Features", pages: [.media, .calendar, .khmerCalendar, .shelf, .clipboard, .downloads, .photoBooth, .fans, .aiUsage, .battery])
+                section("Features", pages: [.media, .calendar, .khmerCalendar, .shelf, .clipboard, .downloads, .photoBooth, .fans, .aiUsage, .healthMonitor, .battery])
                 section("More", pages: [.shortcuts, .advanced, .about])
             }
             .padding(.horizontal, 28)
             .padding(.vertical, 18)
         }
+        .watchesSystemUsage(in: "settings")
     }
 
     /// Three numbers at a glance.
@@ -532,6 +712,8 @@ private struct SettingsOverview: View {
         case .aiUsage:
             let count = AIUsageCenter.shared.providers.count
             return count == 0 ? nil : "\(count) tool\(count == 1 ? "" : "s")"
+        case .healthMonitor:
+            return health.latest?.cpu.map { "CPU \(SystemUsageFormat.percent($0))" }
         default: return nil
         }
     }
@@ -546,7 +728,7 @@ private struct FeatureCard: View {
 
     var body: some View {
         HStack(alignment: .top, spacing: 11) {
-            SettingsIcon(page: page, size: 34)
+            SettingsPageLogo(page: page, size: 34)
             VStack(alignment: .leading, spacing: 3) {
                 Text(page.title)
                     .font(.system(size: 13, weight: .semibold))
@@ -558,7 +740,9 @@ private struct FeatureCard: View {
             }
             Spacer(minLength: 4)
             VStack(alignment: .trailing, spacing: 6) {
-                if let key = page.masterSwitch {
+                if page == .hud {
+                    HUDOverviewSwitch()
+                } else if let key = page.masterSwitch {
                     Defaults.Toggle(key: key) { EmptyView() }
                         .labelsHidden()
                         .toggleStyle(.switch)
@@ -590,5 +774,39 @@ private struct FeatureCard: View {
         .onTapGesture(perform: open)
         .onHover { inside in withAnimation(.smooth(duration: 0.15)) { hovering = inside } }
         .help("Open \(page.title) settings")
+    }
+}
+
+/// Only the HUD card queries the helper. The request button lives on the HUD page.
+private struct HUDOverviewSwitch: View {
+    @State private var authorized = false
+
+    var body: some View {
+        Defaults.Toggle("Replace system HUD", key: .hudReplacement)
+            .labelsHidden()
+            .toggleStyle(.switch)
+            .controlSize(.small)
+            .disabled(!authorized)
+            .accessibilityLabel("Replace system HUD")
+            .help(authorized ? "Turn HUD replacement on or off" : "Open HUDs to grant Accessibility access")
+            .overlay(alignment: .bottomTrailing) {
+                if !authorized {
+                    Image(systemName: "lock.fill")
+                        .font(.caption2)
+                        .accessibilityLabel("Accessibility access required")
+                        .allowsHitTesting(false)
+                }
+            }
+            .task { await refresh() }
+            .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+                Task { await refresh() }
+            }
+            .onReceive(NotificationCenter.default.publisher(for: .accessibilityAuthorizationChanged)) { note in
+                if let granted = note.userInfo?["granted"] as? Bool { authorized = granted }
+            }
+    }
+
+    private func refresh() async {
+        authorized = await XPCHelperClient.shared.isAccessibilityAuthorized()
     }
 }

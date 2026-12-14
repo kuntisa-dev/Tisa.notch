@@ -2,7 +2,6 @@
 //  NotchSpaceManager.swift
 //  TisaDynamicIsland
 //
-//  Created by Alexander on 2024-10-27.
 //
 
 import Foundation

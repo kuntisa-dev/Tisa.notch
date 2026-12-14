@@ -2,7 +2,6 @@
 //  MusicVisualizer.swift
 //  TisaDynamicIsland
 //
-//  Created by Harsh Vardhan  Goswami  on 02/08/24.
 //
 import AppKit
 import Cocoa
@@ -12,24 +11,23 @@ import SwiftUI
 class AudioSpectrum: NSView {
     private var barLayers: [CAShapeLayer] = []
     private var barScales: [CGFloat] = []
-    private var isPlaying: Bool = true
+    private var isPlaying = false
     private var animationTimer: Timer?
-    /// True while the bars follow real system audio instead of random heights.
-    private var usesRealAudio = false
     private var holdsAnalyzer = false
-    /// The setting's value when animation last started, to notice changes cheaply.
     private var realAudioSetting = false
     
     override init(frame frameRect: NSRect) {
         super.init(frame: frameRect)
         wantsLayer = true
         setupBars()
+        resetBars()
     }
     
     required init?(coder: NSCoder) {
         super.init(coder: coder)
         wantsLayer = true
         setupBars()
+        resetBars()
     }
 
     private func setupBars() {
@@ -61,17 +59,32 @@ class AudioSpectrum: NSView {
     }
     
     private func startAnimating() {
-        guard animationTimer == nil else { return }
-        realAudioSetting = Defaults[.realAudioVisualizer]
-        usesRealAudio = realAudioSetting && SystemAudioAnalyzer.hasPermission
-        if usesRealAudio && !holdsAnalyzer {
+        guard window != nil, animationTimer == nil else { return }
+        let usesRealAudio = realAudioSetting && SystemAudioAnalyzer.hasPermission
+        // Decorative bars can loop entirely in Core Animation. Only live audio
+        // needs a repeating main-thread timer to receive new samples.
+        guard usesRealAudio else {
+            for bar in barLayers {
+                let pulse = CAKeyframeAnimation(keyPath: "transform.scale.y")
+                let heights = (0..<48).map { _ in CGFloat.random(in: 0.35...1) }
+                pulse.values = heights + [heights[0]]
+                pulse.duration = Double(heights.count) * 0.3
+                pulse.repeatCount = .infinity
+                bar.add(pulse, forKey: "scaleY")
+            }
+            return
+        }
+        if !holdsAnalyzer {
             SystemAudioAnalyzer.shared.acquire()
             holdsAnalyzer = true
         }
-        let interval: TimeInterval = usesRealAudio ? 1.0 / 30.0 : 0.3
-        animationTimer = Timer.scheduledTimer(withTimeInterval: interval, repeats: true) { [weak self] _ in
+        let interval: TimeInterval = 1.0 / 30.0
+        let timer = Timer(timeInterval: interval, repeats: true) { [weak self] _ in
             self?.updateBars()
         }
+        timer.tolerance = interval * 0.1
+        animationTimer = timer
+        RunLoop.main.add(timer, forMode: .common)
     }
 
     private func stopAnimating() {
@@ -94,14 +107,7 @@ class AudioSpectrum: NSView {
     }
 
     private func updateBars() {
-        // Follow the setting if it was changed while playing.
-        if Defaults[.realAudioVisualizer] != realAudioSetting {
-            stopAnimating()
-            startAnimating()
-            return
-        }
-
-        let realLevels = usesRealAudio ? SystemAudioAnalyzer.shared.currentLevels() : nil
+        let realLevels = SystemAudioAnalyzer.shared.currentLevels()
         let isReal = realLevels?.count == barLayers.count
 
         for (i, barLayer) in barLayers.enumerated() {
@@ -120,9 +126,6 @@ class AudioSpectrum: NSView {
             animation.autoreverses = !isReal
             animation.fillMode = .forwards
             animation.isRemovedOnCompletion = false
-            if #available(macOS 13.0, *) {
-                animation.preferredFrameRateRange = CAFrameRateRange(minimum: 24, maximum: 24, preferred: 24)
-            }
             barLayer.add(animation, forKey: "scaleY")
         }
     }
@@ -135,27 +138,27 @@ class AudioSpectrum: NSView {
         }
     }
     
-    func setPlaying(_ playing: Bool) {
+    func configure(playing: Bool, realAudio: Bool) {
+        guard playing != isPlaying || realAudioSetting != realAudio else { return }
+        stopAnimating()
+        realAudioSetting = realAudio
         isPlaying = playing
-        if isPlaying {
-            startAnimating()
-        } else {
-            stopAnimating()
-        }
+        if playing { startAnimating() }
     }
 }
 
 struct AudioSpectrumView: NSViewRepresentable {
     @Binding var isPlaying: Bool
+    @Default(.realAudioVisualizer) private var realAudio
     
     func makeNSView(context: Context) -> AudioSpectrum {
         let spectrum = AudioSpectrum()
-        spectrum.setPlaying(isPlaying)
+        spectrum.configure(playing: isPlaying, realAudio: realAudio)
         return spectrum
     }
     
     func updateNSView(_ nsView: AudioSpectrum, context: Context) {
-        nsView.setPlaying(isPlaying)
+        nsView.configure(playing: isPlaying, realAudio: realAudio)
     }
 }
 

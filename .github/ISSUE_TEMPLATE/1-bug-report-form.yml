@@ -30,12 +30,11 @@ body:
   - type: input
     id: version
     attributes:
-      label: Boring Notch Version
+      label: Tisa Dynamic Island Version
       description: >-
-        What version of our software are you running? (Go to ✦ in the menu bar >
-        Settings > About). The "Report a Bug" button in the About pane prefills
-        the exact version, build number, and update channel.
-      placeholder: "v2.7.3 (build 274, beta channel)"
+        Which version are you running? (Click the sparkle icon in the menu bar >
+        Settings > About.)
+      placeholder: "1.0 (build 1)"
     validations:
       required: true
   - type: input
@@ -51,7 +50,7 @@ body:
       label: Music Source? (If relevant)
       description: >-
         If this issue is related to music, what music source did you select in
-        Boring Notch settings?
+        Tisa Dynamic Island settings?
       options:
         - Now Playing
         - Apple Music

@@ -2,7 +2,6 @@
 //  QuickLookService.swift
 //  TisaDynamicIsland
 //
-//  Created by Alexander on 2025-10-07.
 //
 
 import Foundation

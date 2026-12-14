@@ -10,7 +10,7 @@
 //  path with no `Ftst`, the Intel `FS! ` bitmask, and honest failure when the
 //  firmware simply refuses.
 //
-//  Timing constants mirror the shipped Stats parameters (SMC/smc.swift): mode writes
+//  Timing constants: mode writes
 //  10 × 50 ms, `Ftst` writes up to 100 × 50 ms, then a bound on how long we wait for
 //  thermalmonitord to yield.
 //

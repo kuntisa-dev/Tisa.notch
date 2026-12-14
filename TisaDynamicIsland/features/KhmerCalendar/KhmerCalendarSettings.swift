@@ -50,6 +50,8 @@ struct KhmerCalendarSettings: View {
         Form {
             Section {
                 let date = KhmerCalendar.date(today)
+                HStack(alignment: .top, spacing: 10) {
+                SettingsIcon(symbol: "moon.stars.fill", colors: SettingsPage.khmerCalendar.colors, size: 22)
                 VStack(alignment: .leading, spacing: 3) {
                     let script: CalendarScript = latin ? .latin : .khmer
                     Text(KhmerFormat.dateLine(today, script: script))
@@ -61,36 +63,33 @@ struct KhmerCalendarSettings: View {
                             .foregroundStyle(Ink.tab(.calendar))
                     }
                 }
+                }
                 .padding(.vertical, 2)
             } header: {
-                Text("Today")
+                SettingsHeading("Today", "sun.horizon")
             }
 
             routinesSection
 
             Section {
                 Toggle(isOn: $latin) {
-                    Label {
-                        Text("Show in English letters")
-                        Text("Dates, weekdays, months and numbers in English; the calendar's own words stay Khmer: \"3កើត\", \"3 កើត · ខែកត្ដិក · Year of the Horse · BE 2570\", ថ្ងៃសីល.")
-                    } icon: {
-                        Image(systemName: "translate")
-                    }
+                    SettingsLabel("Show in English letters", "translate", SettingsTint.blue,
+                                  detail: "Dates, weekdays, months and numbers in English; the calendar's own words stay Khmer: \"3កើត\", \"3 កើត · ខែកត្ដិក · Year of the Horse · BE 2570\", ថ្ងៃសីល.")
                 }
                 Defaults.Toggle(key: .khmerShowLunarDay) {
-                    Text("Show the lunar day beside each date")
+                    SettingsLabel("Show the lunar day beside each date", "moon.fill", SettingsTint.gold)
                 }
                 Defaults.Toggle(key: .khmerShowHolidays) {
-                    Text("Show holidays")
+                    SettingsLabel("Show holidays", "flag.fill", SettingsTint.rose)
                 }
                 Defaults.Toggle(key: .khmerShowHolyDays) {
-                    Text("Mark ថ្ងៃសីល with a moon")
+                    SettingsLabel("Mark ថ្ងៃសីល with a moon", "moon.stars.fill", SettingsTint.violet)
                 }
                 Defaults.Toggle(key: .khmerShowEvents) {
-                    Text("Show Apple Calendar events with your notes")
+                    SettingsLabel("Show Apple Calendar events with your notes", "calendar", SettingsPage.calendar.colors)
                 }
             } header: {
-                Text("Calendar tab")
+                SettingsHeading("Calendar tab", "calendar")
             } footer: {
                 Text("Weeks start on Monday and Sundays are red. Which Apple calendars show is set on the Calendar page.")
                     .foregroundStyle(.secondary)
@@ -99,31 +98,33 @@ struct KhmerCalendarSettings: View {
 
             Section {
                 HStack {
-                    Text("Notes")
+                    SettingsLabel("Notes", "note.text", SettingsTint.gold)
                     Spacer()
                     Text(noteCount)
                         .foregroundStyle(.secondary)
                         .monospacedDigit()
                 }
                 HStack {
-                    Text("Alerts")
+                    SettingsLabel("Alerts", "bell.fill", SettingsTint.orange)
                     Spacer()
                     alertStatus
                 }
-                Button("Show notes file in Finder") {
+                Button {
                     let url = DayNoteStore.fileURL
                     if FileManager.default.fileExists(atPath: url.path) {
                         NSWorkspace.shared.activateFileViewerSelecting([url])
                     } else {
                         NSWorkspace.shared.open(url.deletingLastPathComponent().deletingLastPathComponent())
                     }
+                } label: {
+                    Label("Show notes file in Finder", systemImage: "folder")
                 }
                 if store.saveFailed {
                     Text("The last change couldn't be saved to the notes file.")
                         .foregroundStyle(.red)
                 }
             } header: {
-                Text("Your notes")
+                SettingsHeading("Your notes", "note.text")
             } footer: {
                 Text("Add a note from the Calendar tab: click a day, then Add note. Notes stay on this Mac in Application Support › Tisa Dynamic Island › Calendar › notes.json and are not synced. A note with a time and Alert on shows a macOS notification at that time.")
                     .foregroundStyle(.secondary)
@@ -134,11 +135,8 @@ struct KhmerCalendarSettings: View {
                 Text("Lunar dates use the Chhankitek calculation, checked for 1900 to 2100. Khmer New Year, Visak Bochea, the Royal Ploughing Ceremony, Pchum Ben and the Water Festival are worked out from the lunar calendar; the other holidays have fixed dates. The government sets each year's official list and any substitute days, so a year can differ from what is shown here.")
                     .foregroundStyle(.secondary)
                     .font(.caption)
-                Text("Lunar calculation ported from momentkh by ThyrithSor (MIT).")
-                    .foregroundStyle(.secondary)
-                    .font(.caption)
             } header: {
-                Text("About the dates")
+                SettingsHeading("About the dates", "info.circle")
             }
         }
         .accentColor(.effectiveAccent)
@@ -155,12 +153,12 @@ struct KhmerCalendarSettings: View {
     private var routinesSection: some View {
         Section {
             Toggle(isOn: $remindersOn) {
-                Text("Routine reminders")
-                Text(remindersOn ? "The notch drops down when a routine is due." : "Paused. Routines and streaks are kept.")
+                SettingsLabel("Routine reminders", "bell.fill", SettingsTint.orange,
+                              detail: remindersOn ? "The notch drops down when a routine is due." : "Paused. Routines and streaks are kept.")
             }
             Toggle(isOn: $backupOn) {
-                Text("Backup macOS notification")
-                Text("One minute later, only if the notch could not show it.")
+                SettingsSubLabel("Backup macOS notification", "bell.badge",
+                                 detail: "One minute later, only if the notch could not show it.")
             }
             .onChange(of: backupOn) { _, on in
                 Task {
@@ -181,8 +179,8 @@ struct KhmerCalendarSettings: View {
                     Text(minutes == 0 ? "Off" : "\(minutes) min").tag(minutes)
                 }
             } label: {
-                Text("Get ready before")
-                Text("The default for new routines. Each routine can change it.")
+                SettingsLabel("Get ready before", "alarm.fill", SettingsTint.gold,
+                              detail: "The default for new routines. Each routine can change it.")
             }
             .pickerStyle(.segmented)
 
@@ -217,20 +215,22 @@ struct KhmerCalendarSettings: View {
                     Button("Edit") { routineEditor = .edit(routine) }
                 }
             }
-            Button("Show routines file in Finder") {
+            Button {
                 let url = RoutineStore.fileURL
                 if FileManager.default.fileExists(atPath: url.path) {
                     NSWorkspace.shared.activateFileViewerSelecting([url])
                 } else {
                     NSWorkspace.shared.open(url.deletingLastPathComponent().deletingLastPathComponent())
                 }
+            } label: {
+                Label("Show routines file in Finder", systemImage: "folder")
             }
             if routineStore.saveFailed {
                 Text("The last change couldn't be saved to the routines file.")
                     .foregroundStyle(.red)
             }
         } header: {
-            Text("Routines")
+            SettingsHeading("Routines", "repeat")
         } footer: {
             Text("Make routines here or with + Routine in the notch's Calendar tab, and tick them in the notch. Today and yesterday can be ticked. Routines stay on this Mac in Application Support › Tisa Dynamic Island › Calendar › routines.json and are not synced.")
                 .foregroundStyle(.secondary)

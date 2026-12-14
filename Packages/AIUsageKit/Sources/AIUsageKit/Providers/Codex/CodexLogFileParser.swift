@@ -67,7 +67,7 @@ struct CodexLogFileParser: Sendable {
                 state.sawSessionMeta = true
                 if let payload, CodexLogUsageScanner.isChildSessionMeta(payload) {
                     if let timestampRaw = (object["timestamp"] as? String)?.trimmingCharacters(in: .whitespaces),
-                       let created = OpenUsageISO8601.date(from: timestampRaw) {
+                       let created = AIUsageISO8601.date(from: timestampRaw) {
                         state.replayGate = .untilStartedAt(created.timeIntervalSince1970.rounded(.down))
                     } else {
                         state.replayGate = .untilSelfTimedTaskStarted
@@ -96,7 +96,7 @@ struct CodexLogFileParser: Sendable {
             }
             guard payload["type"] as? String == "token_count",
                   let timestampRaw = (object["timestamp"] as? String)?.trimmingCharacters(in: .whitespaces),
-                  let timestamp = OpenUsageISO8601.date(from: timestampRaw)
+                  let timestamp = AIUsageISO8601.date(from: timestampRaw)
             else { continue }
 
             let info = payload["info"] as? [String: Any]
@@ -175,7 +175,7 @@ struct CodexLogFileParser: Sendable {
                 return startedAt >= gate
             case .untilSelfTimedTaskStarted:
                 guard let raw = lineTimestamp?.trimmingCharacters(in: .whitespaces),
-                      let lineDate = OpenUsageISO8601.date(from: raw)
+                      let lineDate = AIUsageISO8601.date(from: raw)
                 else { return false }
                 return startedAt >= lineDate.timeIntervalSince1970.rounded(.down)
             }

@@ -2,7 +2,6 @@
 //  MediaKeyInterceptor.swift
 //  TisaDynamicIsland
 //
-//  Created by Alexander on 2025-11-23.
 
 import Foundation
 import AppKit
@@ -27,7 +26,6 @@ final class MediaKeyInterceptor {
     
     private var eventTap: CFMachPort?
     private var runLoopSource: CFRunLoopSource?
-    private let step: Float = 1.0 / 16.0
     private var audioPlayer: AVAudioPlayer?
     
     private init() {}
@@ -197,28 +195,28 @@ final class MediaKeyInterceptor {
     }
 
     private func handleKeyPress(keyType: NXKeyType, option: Bool, shift: Bool, command: Bool) {
-        let stepDivisor: Float = (option && shift) ? 4.0 : 1.0
+        let step = HUDTiming.step(Defaults[.hudSteps], fine: option && shift)
         
         switch keyType {
         case .soundUp:
             Task { @MainActor in
                 self.playFeedbackSound()
-                VolumeManager.shared.increase(stepDivisor: stepDivisor)
+                VolumeManager.shared.change(by: step)
             }
         case .soundDown:
             Task { @MainActor in
                 self.playFeedbackSound()
-                VolumeManager.shared.decrease(stepDivisor: stepDivisor)
+                VolumeManager.shared.change(by: -step)
             }
         case .mute:
             Task { @MainActor in
                 VolumeManager.shared.toggleMuteAction()
             }
         case .brightnessUp, .keyboardBrightnessUp:
-            let delta = step / stepDivisor
+            let delta = step
             adjustBrightness(delta: delta, keyboard: keyType == .keyboardBrightnessUp || command)
         case .brightnessDown, .keyboardBrightnessDown:
-            let delta = -(step / stepDivisor)
+            let delta = -(step)
             adjustBrightness(delta: delta, keyboard: keyType == .keyboardBrightnessDown || command)
         }
     }
@@ -237,7 +235,7 @@ final class MediaKeyInterceptor {
         Task { @MainActor in
             switch keyType {
             case .soundUp, .soundDown, .mute:
-                let v = VolumeManager.shared.rawVolume
+                let v = VolumeManager.shared.displayVolume
                 TisaViewCoordinator.shared.toggleSneakPeek(status: true, type: .volume, value: CGFloat(v))
             case .brightnessUp, .brightnessDown:
                 if command {

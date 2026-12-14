@@ -1,0 +1,18 @@
+{
+  "images" : [
+    {
+      "filename" : "SettingsShortcuts.png",
+      "idiom" : "mac",
+      "scale" : "1x"
+    },
+    {
+      "filename" : "SettingsShortcuts@2x.png",
+      "idiom" : "mac",
+      "scale" : "2x"
+    }
+  ],
+  "info" : {
+    "author" : "xcode",
+    "version" : 1
+  }
+}

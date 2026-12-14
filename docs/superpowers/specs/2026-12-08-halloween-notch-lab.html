@@ -1,0 +1,1108 @@
+<title>Halloween Notch Lab</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&family=Pixelify+Sans:wght@500;700&display=swap">
+<style>
+/* Layout: a mock top-of-screen stage first, then the proposed settings beside a "showing now" card. */
+:root {
+  --bg: #efedf4;
+  --surface: #ffffff;
+  --fg: #1c1726;
+  --muted: #615a70;
+  --line: #dcd6e6;
+  --chip: #e8e3f0;
+  --accent: #c9530c;      /* pumpkin: marks what's new */
+  --on: #6a3dbd;          /* witch purple: switches and picks that are on */
+  --knob: #ffffff;
+  --wall-a: #0d0819;
+  --wall-b: #1d1033;
+  --wall-c: #3a1d4d;
+  --wall-d: #4a2410;
+  --font-display: "Pixelify Sans", "Courier New", monospace;
+  --font-body: "Figtree", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0f0c15; --surface: #18131f; --fg: #ebe5f3; --muted: #9b91ab; --line: #2b2436;
+    --chip: #221b2c; --accent: #ff8a3d; --on: #a47cff; --knob: #f5f2f9; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0f0c15; --surface: #18131f; --fg: #ebe5f3; --muted: #9b91ab; --line: #2b2436;
+  --chip: #221b2c; --accent: #ff8a3d; --on: #a47cff; --knob: #f5f2f9; color-scheme: dark;
+}
+body { background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 15px; line-height: 1.5; }
+
+.page {
+  max-width: 1120px; margin: 0 auto; display: grid; gap: 20px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 28px 56px;
+}
+.eyebrow { font: 600 11.5px var(--font-mono); letter-spacing: .09em; text-transform: uppercase; color: var(--muted); margin: 0 0 6px; }
+h1 { font-family: var(--font-display); font-weight: 700; font-size: clamp(28px, 4.4vw, 40px); line-height: 1.05; margin: 0; text-wrap: balance; }
+h1 .pumpkin { color: var(--accent); }
+.lede { margin: 10px 0 0; color: var(--muted); max-width: 68ch; }
+
+.stage-card { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
+.stage {
+  position: relative; width: 100%; overflow: hidden; touch-action: manipulation;
+  background:
+    radial-gradient(70% 120% at 85% 125%, var(--wall-d) 0%, transparent 60%),
+    radial-gradient(60% 110% at 8% 125%, var(--wall-c) 0%, transparent 62%),
+    linear-gradient(180deg, var(--wall-a), var(--wall-b));
+}
+.world { position: absolute; top: 0; left: 0; width: 760px; height: 236px; transform-origin: 0 0; }
+.menubar {
+  position: absolute; left: 0; right: 0; top: 0; height: 32px; display: flex; align-items: center; justify-content: space-between;
+  padding: 0 14px; box-sizing: border-box; background: rgba(10, 6, 20, .38); color: rgba(255, 255, 255, .88);
+  font: 600 11.5px -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
+}
+.menubar span { display: flex; gap: 14px; white-space: nowrap; }
+canvas.layer { position: absolute; left: 0; top: 0; width: 760px; height: 236px; pointer-events: none; }
+
+.content { position: absolute; left: 60px; top: 0; width: 640px; height: 190px; color: #fff;
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", Arial, sans-serif; }
+.content svg { display: block; }
+.tabs { position: absolute; left: 26px; top: 4px; display: flex; gap: 2px; padding: 2px; border-radius: 13px; background: rgba(255, 255, 255, .07); }
+.tab { width: 26px; height: 22px; border-radius: 11px; display: grid; place-items: center; }
+.tab.on { background: #ececf0; }
+.tab svg { width: 15px; height: 15px; }
+.rbtn { position: absolute; top: 4px; width: 26px; height: 26px; border-radius: 50%; background: rgba(255, 255, 255, .09); display: grid; place-items: center; }
+.rbtn svg { width: 14px; height: 14px; }
+.card { position: absolute; box-sizing: border-box; border-radius: 15px; border: 1px solid rgba(255, 255, 255, .22); background: rgba(30, 28, 40, .5); }
+.music .art { position: absolute; left: 10px; top: 10px; width: 50px; height: 50px; border-radius: 12px; display: grid; place-items: center;
+  background: linear-gradient(140deg, #f08a24, #8a2f6b 55%, #2b1846); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .14); }
+.music .meta { position: absolute; left: 68px; right: 8px; top: 11px; display: grid; gap: 4px; justify-items: start; min-width: 0; }
+.meta b, .meta span { max-width: 100%; box-sizing: border-box; background: rgba(0, 0, 0, .38); border-radius: 6px; padding: 1px 5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.meta b { font-size: 12px; }
+.meta span { font-size: 10.5px; font-weight: 600; color: rgba(255, 255, 255, .9); }
+.prog { position: absolute; left: 10px; right: 10px; top: 74px; display: flex; align-items: center; gap: 6px; font-size: 9.5px; color: rgba(255, 255, 255, .72); font-variant-numeric: tabular-nums; }
+.prog i { flex: 1; height: 3px; border-radius: 2px; background: rgba(255, 255, 255, .18); position: relative; overflow: hidden; }
+.prog em, .bar em { position: absolute; top: 0; bottom: 0; left: 0; border-radius: 2px; background: #f2f2f5; }
+.ctrl { position: absolute; left: 8px; right: 8px; bottom: 8px; height: 36px; border-radius: 18px; background: rgba(255, 255, 255, .07); display: flex; align-items: center; justify-content: space-around; }
+.ctrl svg { width: 14px; height: 14px; }
+.ctrl .play { width: 28px; height: 28px; border-radius: 50%; background: #e9e9ee; display: grid; place-items: center; }
+.ai { padding: 8px 10px; display: grid; gap: 3px; align-content: center; }
+.airow { display: flex; align-items: center; gap: 5px; font-size: 11px; }
+.airow .logo { width: 13px; height: 13px; border-radius: 4px; flex: none; }
+.airow .chip { margin-left: auto; font-size: 9.5px; padding: 1px 5px; border-radius: 6px; background: rgba(0, 0, 0, .38); font-variant-numeric: tabular-nums; }
+.airow .pct { font-variant-numeric: tabular-nums; }
+.bar { height: 3px; border-radius: 2px; background: rgba(255, 255, 255, .14); position: relative; overflow: hidden; margin-bottom: 2px; }
+.cpu { padding: 7px 10px; display: grid; align-content: space-between; }
+.cpurow { display: flex; align-items: center; justify-content: space-between; gap: 6px; font-size: 11px; font-weight: 600; }
+.cpurow .who { display: flex; align-items: center; gap: 4px; }
+.temp { font-size: 21px; color: #3ddc84; font-weight: 700; font-variant-numeric: tabular-nums; }
+.rpm { color: #7dbbff; font-variant-numeric: tabular-nums; }
+.fanbtn { width: 40px; height: 22px; border-radius: 11px; background: #ececf0; display: grid; place-items: center; }
+.apps { display: grid; grid-template-columns: repeat(2, 26px); justify-content: center; align-content: center; gap: 15px 13px; }
+.app { width: 26px; height: 26px; border-radius: 7px; position: relative; box-shadow: 0 2px 4px rgba(0, 0, 0, .35), inset 0 0 0 1px rgba(255, 255, 255, .14); }
+.app::after { content: ""; position: absolute; left: 50%; bottom: -6px; width: 3px; height: 3px; margin-left: -1.5px; border-radius: 50%; background: rgba(255, 255, 255, .55); }
+.q { position: absolute; left: 514px; width: 92px; height: 30px; box-sizing: border-box; border-radius: 10px; background: rgba(30, 28, 40, .55); border: 1px solid rgba(255, 255, 255, .1); display: grid; place-items: center; }
+.q svg { width: 15px; height: 15px; }
+
+.toolbar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; padding: 12px 14px; border-top: 1px solid var(--line); }
+.hint { color: var(--muted); font-size: 13px; flex: 1 1 260px; min-width: 0; text-align: right; }
+.seg { display: inline-flex; background: var(--chip); border-radius: 9px; padding: 3px; gap: 2px; flex-wrap: wrap; }
+.seg button { border: 0; background: transparent; color: var(--fg); font: 600 13px var(--font-body); padding: 5px 11px; border-radius: 7px; cursor: pointer; }
+.seg button[aria-pressed="true"] { background: var(--surface); box-shadow: 0 1px 2px rgba(0, 0, 0, .14); }
+.btn { border: 1px solid var(--line); background: var(--surface); color: var(--fg); font: 600 13px var(--font-body); padding: 6px 12px; border-radius: 8px; cursor: pointer; }
+.btn:hover:not(:disabled) { border-color: var(--muted); }
+.btn:disabled { opacity: .45; cursor: not-allowed; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.board { display: grid; grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr); gap: 20px; align-items: start; }
+.main-col { display: grid; gap: 14px; min-width: 0; }
+.settings { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 16px; display: grid; gap: 14px; }
+.set-head { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+.set-head h2, .group h2 { font: 600 11.5px var(--font-mono); letter-spacing: .09em; text-transform: uppercase; color: var(--muted); margin: 0; }
+.set-group { border: 1px solid var(--line); border-radius: 10px; }
+.set-row { display: flex; align-items: center; justify-content: space-between; gap: 10px 14px; padding: 12px 14px; flex-wrap: wrap; }
+.set-row + .set-row { border-top: 1px solid var(--line); }
+.set-label { display: grid; gap: 2px; min-width: 0; flex: 1 1 220px; }
+.set-label b { font-weight: 600; font-size: 14.5px; }
+.set-label small { color: var(--muted); font-size: 12.5px; line-height: 1.4; }
+.set-row select { font: 600 13px var(--font-body); color: var(--fg); background: var(--chip); border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; cursor: pointer; }
+.levels { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.level { text-align: left; border: 1px solid var(--line); background: var(--bg); color: var(--fg); border-radius: 10px; padding: 12px; cursor: pointer; display: grid; gap: 6px; align-content: start; font: inherit; }
+.level:hover { border-color: var(--muted); }
+.level[aria-pressed="true"] { border-color: var(--on); box-shadow: inset 0 0 0 1px var(--on); background: color-mix(in srgb, var(--on) 9%, var(--surface)); }
+.level .lv-name { font-family: var(--font-display); font-size: 19px; font-weight: 700; line-height: 1.1; }
+.level .lv-lead { font-size: 12.5px; color: var(--muted); }
+.level .lv-items { display: grid; gap: 3px; font-size: 13px; }
+.level .lv-items span::before { content: "+ "; color: var(--accent); font-weight: 700; }
+.dim { opacity: .45; }
+.tag { display: inline-block; margin-left: 6px; font: 600 10px var(--font-mono); letter-spacing: .05em; text-transform: uppercase; padding: 1px 6px; border-radius: 5px; vertical-align: 1px; white-space: nowrap; color: var(--accent); background: color-mix(in srgb, var(--accent) 14%, transparent); }
+.group { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; display: grid; gap: 11px; align-content: start; }
+.row { display: flex; align-items: center; gap: 10px; }
+.row label, .row .lbl { flex: 1; min-width: 0; font-size: 14px; line-height: 1.35; cursor: pointer; }
+.row .lbl { cursor: default; }
+.segrow { flex-wrap: wrap; }
+.sw { appearance: none; -webkit-appearance: none; margin: 0; flex: none; width: 34px; height: 20px; border-radius: 10px; background: var(--line); position: relative; cursor: pointer; transition: background .15s; }
+.sw::after { content: ""; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%; background: var(--knob); box-shadow: 0 1px 2px rgba(0, 0, 0, .3); transition: transform .15s; }
+.sw:checked { background: var(--on); }
+.sw:checked::after { transform: translateX(14px); }
+
+.side { display: grid; gap: 14px; }
+.picks ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 5px; }
+.picks li { display: flex; gap: 8px; align-items: baseline; font-size: 14px; }
+.picks li::before { content: ""; flex: none; width: 7px; height: 7px; background: var(--accent); transform: translateY(-1px); }
+.picks .empty::before { background: var(--line); }
+.picks .meta-line { font-size: 13px; color: var(--muted); margin: 0; }
+.picks textarea { width: 100%; box-sizing: border-box; min-height: 90px; font: 500 12px var(--font-mono); color: var(--fg); background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 8px; resize: vertical; }
+.notes ul { margin: 0; padding-left: 18px; display: grid; gap: 7px; font-size: 13.5px; }
+.notes li::marker { color: var(--muted); }
+
+@media (max-width: 860px) {
+  .board { grid-template-columns: minmax(0, 1fr); }
+  .hint { text-align: left; flex-basis: 100%; }
+}
+@media (max-width: 620px) { .levels { grid-template-columns: minmax(0, 1fr); } }
+@media (prefers-reduced-motion: reduce) { .sw, .sw::after { transition: none; } }
+</style>
+
+<div class="page">
+  <header>
+    <p class="eyebrow">Tisa Dynamic Island · Prototype</p>
+    <h1>Halloween Notch <span class="pumpkin">Lab</span></h1>
+    <p class="lede">A preview of cute Halloween decorations, drawn on a copy of the Home tab at real size (640 × 190 pt). Nothing here is in the app yet. It works like the Christmas ones: one choice for how spooky, plus the light colours.</p>
+  </header>
+
+  <section class="stage-card" aria-label="Notch preview">
+    <div class="stage" id="stage" role="img" aria-label="A MacBook notch decorated for Halloween, with pumpkin lights, cobwebs on the tiles, a jack-o'-lantern, a black cat and a little pixel ghost">
+      <div class="world" id="world">
+        <div class="menubar"><span><b>Tisa</b><span>File</span><span>Edit</span><span>View</span></span><span id="clock">Sat 31 Oct 20:00</span></div>
+        <canvas class="layer" id="back"></canvas>
+        <div class="content" id="content" aria-hidden="true">
+          <div class="tabs">
+            <span class="tab on"><svg viewBox="0 0 20 20"><path d="M10 2.6 2.2 9.4h2.3V17h4.3v-4.5h2.4V17h4.3V9.4h2.3z" fill="#141414"/></svg></span>
+            <span class="tab"><svg viewBox="0 0 20 20" fill="#a383ff"><rect x="3" y="3" width="6" height="6" rx="1.7"/><rect x="11" y="3" width="6" height="6" rx="1.7"/><rect x="3" y="11" width="6" height="6" rx="1.7"/><rect x="11" y="11" width="6" height="6" rx="1.7"/></svg></span>
+            <span class="tab"><svg viewBox="0 0 20 20" fill="#ffad42"><path d="M9 3c.6 4 1.9 5.4 5.6 6-3.7.6-5 2-5.6 6-.6-4-1.9-5.4-5.6-6C7.1 8.4 8.4 7 9 3z"/><path d="M15 2c.3 1.6.8 2.2 2.3 2.5-1.5.3-2 .9-2.3 2.5-.3-1.6-.8-2.2-2.3-2.5C14.2 4.2 14.7 3.6 15 2z"/></svg></span>
+            <span class="tab"><svg viewBox="0 0 20 20" fill="#5cb8ff"><ellipse cx="10" cy="5.6" rx="2.9" ry="4"/><ellipse cx="10" cy="5.6" rx="2.9" ry="4" transform="rotate(90 10 10)"/><ellipse cx="10" cy="5.6" rx="2.9" ry="4" transform="rotate(180 10 10)"/><ellipse cx="10" cy="5.6" rx="2.9" ry="4" transform="rotate(270 10 10)"/><circle cx="10" cy="10" r="1.6" fill="#0b0b0f"/></svg></span>
+            <span class="tab"><svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="7.5" fill="#34c759"/><path d="M10 5.5v7m-3-3 3 3 3-3" stroke="#0b0b0f" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+            <span class="tab"><svg viewBox="0 0 20 20"><rect x="3" y="4" width="14" height="12" rx="2.5" fill="none" stroke="#ff5f5f" stroke-width="1.8"/><path d="M3 8h14" stroke="#ff5f5f" stroke-width="1.8"/><g fill="#ff5f5f"><rect x="6" y="10.5" width="2" height="2"/><rect x="9" y="10.5" width="2" height="2"/><rect x="12" y="10.5" width="2" height="2"/></g></svg></span>
+            <span class="tab"><svg viewBox="0 0 20 20"><rect x="4" y="4" width="10" height="13" rx="2" fill="#ffd54a"/><rect x="7" y="2.5" width="9" height="12" rx="2" fill="none" stroke="#ffd54a" stroke-width="1.6"/></svg></span>
+          </div>
+          <span class="rbtn" style="left:552px"><svg viewBox="0 0 20 20"><path d="m4 16 1-4 8-8 3 3-8 8z" fill="#ffd54a"/></svg></span>
+          <span class="rbtn" style="left:580px"><svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="5.6" fill="none" stroke="#3fa3ff" stroke-width="3.2" stroke-dasharray="2.6 1.8"/><circle cx="10" cy="10" r="3.6" fill="#3fa3ff"/><circle cx="10" cy="10" r="1.6" fill="#0b0b0f"/></svg></span>
+
+          <div class="card music" style="left:34px;top:38px;width:180px;height:138px">
+            <div class="art"><svg viewBox="0 0 20 20" width="22" height="22"><path d="M8 4.5 15 3v9.5" stroke="#fff" stroke-width="1.6" fill="none"/><circle cx="6" cy="14" r="2.4" fill="#fff"/><circle cx="13" cy="12.5" r="2.4" fill="#fff"/><path d="M8 14V4.5" stroke="#fff" stroke-width="1.6"/></svg></div>
+            <div class="meta"><b>Spooky Lo-fi Beats</b><span>Paused · Music</span></div>
+            <div class="prog"><span>0:03</span><i><em style="width:8%"></em></i><span>-2:41</span></div>
+            <div class="ctrl">
+              <svg viewBox="0 0 20 20"><path d="M10 16.5S3 12.4 3 7.6A3.6 3.6 0 0 1 10 6a3.6 3.6 0 0 1 7 1.6c0 4.8-7 8.9-7 8.9z" fill="none" stroke="#ff6f8e" stroke-width="1.7"/></svg>
+              <svg viewBox="0 0 20 20" fill="#fff"><path d="M10 10 18 4v12zM2 10l8-6v12z"/></svg>
+              <span class="play"><svg viewBox="0 0 20 20" width="12" height="12"><path d="M6 3.5v13l10.5-6.5z" fill="#141414"/></svg></span>
+              <svg viewBox="0 0 20 20" fill="#fff"><path d="M10 10 2 4v12zm8 0-8-6v12z"/></svg>
+              <svg viewBox="0 0 20 20"><rect x="3" y="3" width="14" height="14" rx="3.5" fill="none" stroke="#fff" stroke-width="1.6"/><path d="M8 12l5-5m-4 0h4v4" stroke="#fff" stroke-width="1.6" fill="none"/></svg>
+            </div>
+          </div>
+
+          <div class="card ai" style="left:222px;top:38px;width:186px;height:66px">
+            <div class="airow"><i class="logo" style="background:#d97757"></i><b style="color:#f2a585">Claude</b><span class="chip">4h 13m</span><b class="pct">82%</b></div>
+            <div class="bar"><em style="width:82%"></em></div>
+            <div class="airow"><i class="logo" style="background:#3a9f6e"></i><b style="color:#8be0a6">Codex</b><span class="chip">2h 11m</span><b class="pct">42% left</b></div>
+            <div class="bar"><em style="width:42%"></em></div>
+          </div>
+
+          <div class="card cpu" style="left:222px;top:112px;width:186px;height:64px">
+            <div class="cpurow"><span class="who"><svg viewBox="0 0 20 20" width="12" height="12" fill="#7dbbff"><ellipse cx="10" cy="5.6" rx="2.9" ry="4"/><ellipse cx="10" cy="5.6" rx="2.9" ry="4" transform="rotate(120 10 10)"/><ellipse cx="10" cy="5.6" rx="2.9" ry="4" transform="rotate(240 10 10)"/></svg>CPU</span><span class="rpm">6,257 rpm</span></div>
+            <div class="cpurow"><b class="temp">62 °C</b><span class="fanbtn"><svg viewBox="0 0 20 20" width="13" height="13"><path d="M3 8h9a2.5 2.5 0 1 0-2.5-2.5M3 12h12a2.5 2.5 0 1 1-2.5 2.5" stroke="#141414" stroke-width="1.7" fill="none" stroke-linecap="round"/></svg></span></div>
+          </div>
+
+          <div class="card apps" style="left:416px;top:38px;width:90px;height:138px">
+            <i class="app" style="background:linear-gradient(150deg,#41a0ff,#1d5fd6)"></i>
+            <i class="app" style="background:linear-gradient(150deg,#3bd16f,#178a43)"></i>
+            <i class="app" style="background:linear-gradient(150deg,#ff9e5a,#e0542c)"></i>
+            <i class="app" style="background:linear-gradient(150deg,#7fd3ff,#2f7fe0)"></i>
+            <i class="app" style="background:conic-gradient(#ea4335 0 33%,#fbbc05 0 66%,#34a853 0)"></i>
+            <i class="app" style="background:linear-gradient(150deg,#ff7a59,#d6342a)"></i>
+          </div>
+
+          <div class="q" style="top:38px"><svg viewBox="0 0 20 20"><rect x="7" y="2.5" width="6" height="10" rx="3" fill="none" stroke="#ff7aa2" stroke-width="1.7"/><path d="M4.5 9.5a5.5 5.5 0 0 0 11 0M10 15v2.5" stroke="#ff7aa2" stroke-width="1.7" fill="none"/></svg></div>
+          <div class="q" style="top:74px"><svg viewBox="0 0 20 20" fill="none" stroke="#5cc8ff" stroke-width="1.7"><circle cx="10" cy="9" r="2"/><path d="M6.3 12.7a5.2 5.2 0 1 1 7.4 0M10 11v6"/></svg></div>
+          <div class="q" style="top:110px"><svg viewBox="0 0 20 20" fill="none" stroke="#ffd54a" stroke-width="1.7"><path d="M3 6.5h3l1.5-2h5L14 6.5h3V16H3z" stroke-linejoin="round"/><circle cx="10" cy="11" r="2.8"/></svg></div>
+          <div class="q" style="top:146px"><svg viewBox="0 0 20 20" fill="none" stroke="#c6a8ff" stroke-width="1.7"><path d="M3 11.5 5 5h10l2 6.5V16H3zM3 11.5h4.5l1 1.8h3l1-1.8H17" stroke-linejoin="round"/></svg></div>
+        </div>
+        <canvas class="layer" id="front"></canvas>
+      </div>
+    </div>
+    <div class="toolbar">
+      <div class="seg" role="group" aria-label="Notch state">
+        <button type="button" id="st-open">Open</button>
+        <button type="button" id="st-closed">Closed</button>
+      </div>
+      <button type="button" class="btn" id="tb-ghost">Ghost visit</button>
+      <button type="button" class="btn" id="tb-witch">Witch</button>
+      <button type="button" class="btn" id="tb-spider">Spider</button>
+      <span class="hint">Click the ghost to say boo. Click the pumpkin to call it. Click outside the notch to close it and the spider drops down.</span>
+    </div>
+  </section>
+
+  <div class="board">
+    <div class="main-col">
+      <section class="settings" aria-labelledby="set-title">
+        <div class="set-head"><h2 id="set-title">Settings › Themes › Halloween</h2><span class="tag">Proposed</span></div>
+        <div class="set-group">
+          <div class="set-row">
+            <div class="set-label"><b>Halloween decorations</b><small id="mode-note"></small></div>
+            <select id="set-mode" aria-label="Halloween decorations"><option value="automatic">Automatic</option><option value="on">On</option><option value="off">Off</option></select>
+          </div>
+          <div class="set-row" id="row-level">
+            <div class="set-label"><b>How spooky</b><small id="level-note"></small></div>
+            <div class="seg" role="group" aria-label="How spooky"><button type="button" data-set="level" data-v="cozy">Cozy</button><button type="button" data-set="level" data-v="spooky">Spooky</button><button type="button" data-set="level" data-v="full">Full</button></div>
+          </div>
+          <div class="set-row" id="row-lights">
+            <div class="set-label"><b>Light colours</b></div>
+            <div class="seg" role="group" aria-label="Light colours"><button type="button" data-set="lights" data-v="pumpkin">Pumpkin</button><button type="button" data-set="lights" data-v="party">Party</button><button type="button" data-set="lights" data-v="candle">Candle</button></div>
+          </div>
+        </div>
+        <div class="levels" id="levels"></div>
+      </section>
+      <section class="group">
+        <h2>Preview only</h2>
+        <div class="row segrow"><span class="lbl">Theme</span><div class="seg" role="group" aria-label="Theme"><button type="button" data-set="bg" data-v="classic">Classic</button><button type="button" data-set="bg" data-v="picture">Picture</button></div></div>
+        <div class="row"><input type="checkbox" class="sw" id="set-still"><label for="set-still">Reduce Motion or Low Power Mode (everything stays still)</label></div>
+      </section>
+    </div>
+    <aside class="side">
+      <section class="group picks" aria-live="polite">
+        <h2>Showing now</h2>
+        <ul id="pick-list"></ul>
+        <p class="meta-line" id="pick-meta"></p>
+        <p class="meta-line">The level you leave selected becomes the default. Copy your choice and paste it back to me.</p>
+        <div class="row"><button type="button" class="btn" id="copy">Copy my choice</button></div>
+        <textarea id="copy-text" readonly hidden aria-label="Your choice as text"></textarea>
+      </section>
+      <section class="group notes">
+        <h2>How it fits the app</h2>
+        <ul>
+          <li>It reuses the Christmas machinery: the same kind of settings, pixel art, timings and battery rules.</li>
+          <li>Automatic shows it from 24 October to 1 November. This preview is set to On so you can see it now.</li>
+          <li>The ghost visits at most every 2 minutes and the witch flies at most every 5 minutes. Here the witch comes every 25 seconds so you can see her.</li>
+          <li>Battery: everything new moves only while the notch is open, except the 3-second spider drop when it closes. The cobweb drape on the closed notch stays still.</li>
+        </ul>
+      </section>
+    </aside>
+  </div>
+</div>
+
+<script>
+(() => {
+  const $ = (s) => document.querySelector(s);
+  const LW = 760, LH = 236, CX = 380;
+  const OPEN = { w: 640, h: 190, rt: 19, rb: 24 };
+  const CLOSED = { w: 200, h: 32, rt: 6, rb: 14 };
+  const OX = CX - OPEN.w / 2;
+
+  const stage = $('#stage'), world = $('#world'), content = $('#content');
+  const back = $('#back'), front = $('#front');
+  const bctx = back.getContext('2d'), fctx = front.getContext('2d');
+
+  const clamp01 = (v) => Math.max(0, Math.min(1, v));
+  const easeOut = (u) => 1 - Math.pow(1 - u, 3);
+  const easeOutBack = (u) => { const c = 1.6; return 1 + (c + 1) * Math.pow(u - 1, 3) + c * Math.pow(u - 1, 2); };
+  const nowS = () => performance.now() / 1000;
+  function rng(seed) {
+    let a = seed >>> 0;
+    return () => {
+      a = (a + 0x6D2B79F5) | 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  function hexA(hex, a) {
+    const n = parseInt(hex.slice(1), 16);
+    return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${a})`;
+  }
+
+  // ---------- settings ----------
+  const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const SET = { mode: 'on', level: 'full', lights: 'pumpkin', bg: 'classic', still: reduceMotion };
+  try {
+    const saved = JSON.parse(localStorage.getItem('halloween-notch-lab') || 'null');
+    if (saved && typeof saved === 'object') for (const k in SET) if (k in saved) SET[k] = saved[k];
+  } catch (e) {}
+  const save = () => { try { localStorage.setItem('halloween-notch-lab', JSON.stringify(SET)); } catch (e) {} };
+  const LEVELS = {
+    cozy: ['leaves', 'closedLights'],
+    spooky: ['leaves', 'closedLights', 'webs', 'pumpkin', 'hat', 'drape'],
+    full: ['leaves', 'closedLights', 'webs', 'pumpkin', 'hat', 'drape', 'ghost', 'witch', 'cat', 'fog', 'spider'],
+  };
+  const PIECE_KEYS = ['leaves', 'closedLights', 'webs', 'pumpkin', 'hat', 'drape', 'ghost', 'witch', 'cat', 'fog', 'spider'];
+  const inSeason = (d = new Date()) => (d.getMonth() === 9 && d.getDate() >= 24) || (d.getMonth() === 10 && d.getDate() === 1);
+  const showing = () => SET.mode === 'on' || (SET.mode === 'automatic' && inSeason());
+  const S = {};
+  function derive() {
+    const on = new Set(showing() ? LEVELS[SET.level] || [] : []);
+    for (const k of PIECE_KEYS) S[k] = on.has(k);
+    S.lights = showing() ? SET.lights : 'off';
+    S.bg = SET.bg;
+    S.still = SET.still;
+  }
+  derive();
+  const PX = 1.25;
+
+  // ---------- pixel sprites ----------
+  const PAL = {
+    K: '#1e1b24', k: '#2d2440', W: '#ffffff', w: '#dfe6ff', s: '#ffb3c7', O: '#ff8a1f', o: '#d9640f',
+    g: '#2f7a3a', G: '#4caf50', F: '#ffd24a', Y: '#ffd24a', c: '#4a3f66', E: '#c8f05a', p: '#ff8fb1',
+    P: '#7b4bc4', h: '#ff8a1f', S: '#ffd9bd', B: '#8a5a3b', T: '#e8c26a', V: '#7a5bb5', Q: '#ff7ad9', C: '#ffd1f0',
+  };
+  const norm = (rows) => { const w = Math.max(...rows.map((r) => r.length)); return rows.map((r) => r.padEnd(w, '.')); };
+  const GHOST_TOP = [
+    '....WWWWWW....',
+    '..WWWWWWWWWW..',
+    '.WWWWWWWWWWWW.',
+    '.WWWKKWWKKWWW.',
+    'WWWWKKWWKKWWWW',
+    'WWWWWWWWWWWWWW',
+    'WWWsWWWWWWsWWW',
+  ];
+  const GHOST_A = norm([...GHOST_TOP, 'WWWWWWKKWWWWWW', 'WWWWWWWWWWWWWW', 'WWWWWWWWWWWWWW', 'WWWWWWWWWWWWWW', 'WW.WWWW.WWWW.W', 'W...WW...WW...']);
+  const GHOST_B = norm([...GHOST_TOP, 'WWWWWWKKWWWWWW', 'WWWWWWWWWWWWWW', 'WWWWWWWWWWWWWW', 'WWWWWWWWWWWWWW', 'W.WWWW.WWWW.WW', '...WW...WW...W']);
+  const GHOST_BOO = norm([...GHOST_TOP, 'WWWWWKKKKWWWWW', 'WWWWWKKKKWWWWW', 'WWWWWWKKWWWWWW', 'WWWWWWWWWWWWWW', 'WW.WWWW.WWWW.W', 'W...WW...WW...']);
+  const PUMPKIN = norm([
+    '......gG.....',
+    '.....gG......',
+    '..OOOOOOOOO..',
+    '.OOOoOOOoOOO.',
+    'OOOFFOOOFFOOO',
+    'OOOFFOOOFFOOO',
+    'OOoOOOFOOOoOO',
+    'OOOFOFOFOFOOO',
+    'OOOOFFFFFOOOO',
+    '.OOOOOOOOOOO.',
+    '..ooooooooo..',
+  ]);
+  const CANDY = norm(['Q.CCC.Q', 'QQCCCQQ', 'Q.CCC.Q']);
+  const CAT_TOP = [
+    '.c.....c...',
+    '.cc...cc...',
+    '.ccccccc...',
+    '.cEcccEc...',
+    '.cccpccc...',
+    '..ccccc....',
+    '..cccccc...',
+    '.cccccccc..',
+  ];
+  const CAT_A = norm([...CAT_TOP, '.cccccccc.c', '.cccccccc.c', '.ccccccccc.', '..cc..cc...']);
+  const CAT_B = norm([...CAT_TOP, '.cccccccc..', '.ccccccccc.', '.cccccccccc', '..cc..cc...']);
+  const WITCH = norm([
+    '........K',
+    '.......KKK',
+    '......KKKKK',
+    '......KKPKK',
+    '....KKKKKKKKK',
+    '......hSSSS',
+    '.....hhSSKS',
+    '.....hhSSsS',
+    '......PPPPP',
+    '......PPPPPPS',
+    'TTTTTBBBBBBBBBBBBBBBBB',
+    'TTTTTT.PPPP',
+    '.TTTTT..KK',
+  ]);
+  const BAT_A = norm(['V.....V', 'VV.V.VV', '.VVVVV.', '..V.V..']);
+  const BAT_B = norm(['...V...', '.VVVVV.', 'VV.V.VV', 'V.....V']);
+  const HAT = norm(['....k....', '...kk....', '...kkk...', '..kkOkk..', '..kkkkk..', 'kkkkkkkkk']);
+  const SPIDER_A = norm(['V.V...V.V', '.V.VVV.V.', '..VVVVV..', 'VVVWVWVVV', '.V.VVV.V.', 'V.V...V.V']);
+  const SPIDER_B = norm(['.V.....V.', 'V.VVVVV.V', '..VVVVV..', 'VVVWVWVVV', 'V.VVVVV.V', '.V.....V.']);
+
+  let DS = 1;
+  function drawSprite(x, rows, lx, ly, px, opts = {}) {
+    const p = Math.max(1, Math.round(px * DS));
+    const X0 = Math.round(lx * DS), Y0 = Math.round(ly * DS);
+    const map = opts.map || {}, fn = opts.fn, w = rows[0].length;
+    let k = 0;
+    x.save();
+    x.setTransform(1, 0, 0, 1, 0, 0);
+    if (opts.alpha != null) x.globalAlpha *= opts.alpha;
+    for (let r = 0; r < rows.length; r++) {
+      const row = rows[r];
+      let c = 0;
+      while (c < w) {
+        const ch = row[c];
+        if (ch === '.') { c++; continue; }
+        if (fn && fn.chars.includes(ch)) {
+          x.fillStyle = fn.color(ch, k++);
+          x.fillRect(X0 + c * p, Y0 + r * p, p, p);
+          c++;
+          continue;
+        }
+        let run = 1;
+        while (c + run < w && row[c + run] === ch) run++;
+        x.fillStyle = map[ch] || PAL[ch] || '#ff00ff';
+        x.fillRect(X0 + c * p, Y0 + r * p, run * p, p);
+        c += run;
+      }
+    }
+    x.restore();
+  }
+
+  // ---------- notch geometry ----------
+  let p = 1, pv = 0, target = 1, openedAt = -10;
+  function geo() {
+    const q = Math.max(-0.05, Math.min(1.06, p));
+    const l = (a, b) => a + (b - a) * q;
+    const w = l(CLOSED.w, OPEN.w), h = l(CLOSED.h, OPEN.h);
+    return { x0: CX - w / 2, w, h, rt: l(CLOSED.rt, OPEN.rt), rb: l(CLOSED.rb, OPEN.rb) };
+  }
+  function notchPts(g, ox = 0) {
+    const { w, h, rt, rb } = g, x0 = g.x0 - ox;
+    return [
+      ['M', x0, 0], ['Q', x0 + rt, 0, x0 + rt, rt], ['L', x0 + rt, h - rb], ['Q', x0 + rt, h, x0 + rt + rb, h],
+      ['L', x0 + w - rt - rb, h], ['Q', x0 + w - rt, h, x0 + w - rt, h - rb], ['L', x0 + w - rt, rt],
+      ['Q', x0 + w - rt, 0, x0 + w, 0],
+    ];
+  }
+  function notchPath(g) {
+    const P = new Path2D();
+    for (const [c, ...a] of notchPts(g)) {
+      if (c === 'M') P.moveTo(a[0], a[1]); else if (c === 'L') P.lineTo(a[0], a[1]); else P.quadraticCurveTo(a[0], a[1], a[2], a[3]);
+    }
+    P.closePath();
+    return P;
+  }
+  const notchPathString = (g, ox) => notchPts(g, ox).map(([c, ...a]) => c + ' ' + a.map((n) => n.toFixed(2)).join(' ')).join(' ') + ' Z';
+
+  const CARDS = [
+    { x: 34, y: 38, w: 180, h: 138, r: 15 },
+    { x: 222, y: 38, w: 186, h: 66, r: 15 },
+    { x: 222, y: 112, w: 186, h: 64, r: 15 },
+    { x: 416, y: 38, w: 90, h: 138, r: 15 },
+    { x: 514, y: 38, w: 92, h: 30, r: 10 },
+    { x: 514, y: 74, w: 92, h: 30, r: 10 },
+    { x: 514, y: 110, w: 92, h: 30, r: 10 },
+    { x: 514, y: 146, w: 92, h: 30, r: 10 },
+  ];
+
+  function smoothTo(x, pts, move) {
+    if (move) x.moveTo(pts[0][0], pts[0][1]); else x.lineTo(pts[0][0], pts[0][1]);
+    for (let i = 1; i < pts.length - 1; i++) {
+      x.quadraticCurveTo(pts[i][0], pts[i][1], (pts[i][0] + pts[i + 1][0]) / 2, (pts[i][1] + pts[i + 1][1]) / 2);
+    }
+    const L = pts[pts.length - 1];
+    x.lineTo(L[0], L[1]);
+  }
+
+  // ---------- cobwebs in tile corners ----------
+  const WEBS = CARDS.map((c, i) => ({ c, left: i % 2 === 0, size: Math.min(28, c.h * 0.75, c.w * 0.32) }));
+  function drawWebs(x, grow) {
+    x.save();
+    x.strokeStyle = 'rgba(236,232,255,0.5)';
+    x.lineWidth = 0.55;
+    const spokes = [0, 0.25, 0.5, 0.75, 1].map((f) => f * Math.PI / 2);
+    for (const { c, left, size } of WEBS) {
+      const s = size * grow, dir = left ? 1 : -1;
+      const cx = OX + (left ? c.x + 1.5 : c.x + c.w - 1.5), cy = c.y + 1.5;
+      for (const a of spokes) {
+        x.beginPath();
+        x.moveTo(cx, cy);
+        x.lineTo(cx + dir * Math.cos(a) * s, cy + Math.sin(a) * s);
+        x.stroke();
+      }
+      for (const rf of [0.34, 0.6, 0.86]) {
+        x.beginPath();
+        for (let k = 0; k < spokes.length - 1; k++) {
+          const r = rf * s, a0 = spokes[k], a1 = spokes[k + 1], mid = (a0 + a1) / 2, rr = r * 0.8;
+          if (k === 0) x.moveTo(cx + dir * Math.cos(a0) * r, cy + Math.sin(a0) * r);
+          x.quadraticCurveTo(cx + dir * Math.cos(mid) * rr, cy + Math.sin(mid) * rr, cx + dir * Math.cos(a1) * r, cy + Math.sin(a1) * r);
+        }
+        x.stroke();
+      }
+    }
+    x.restore();
+  }
+
+  // ---------- falling leaves, fog, stars ----------
+  const LEAF_COLORS = ['#e8762c', '#c2471d', '#f2b33d', '#9b4a2c'];
+  const LEAVES = (() => { const R = rng(0x1eaf); return Array.from({ length: 28 }, () => ({ x: R(), y: R(), s: 2 + R() * 2, speed: 6 + R() * 9, sway: 4 + R() * 8, ph: R() * 6.28, rot: R() * 6.28, spin: (R() - 0.5) * 2.4, col: LEAF_COLORS[Math.floor(R() * 4)], o: 0.55 + R() * 0.35 })); })();
+  const FOG = (() => { const R = rng(1313); return Array.from({ length: 8 }, () => ({ x: R(), w: 80 + R() * 110, h: 9 + R() * 7, sp: 3 + R() * 5, ph: R() * 6.28 })); })();
+  const STARS = (() => { const R = rng(31); return Array.from({ length: 40 }, () => ({ x: R(), y: R(), s: 0.6 + R() * 0.8, ph: R() * 6.28, o: 0.4 + R() * 0.6 })); })();
+
+  function drawLeaves(x, g, t) {
+    const fall = g.h + 12;
+    for (const l of LEAVES) {
+      const y = ((l.y * fall + t * l.speed) % fall) - 6;
+      const lx = g.x0 + l.x * g.w + Math.sin(t * 0.9 + l.ph) * l.sway;
+      x.save();
+      x.globalAlpha *= l.o;
+      x.translate(lx, y);
+      x.rotate(l.rot + t * l.spin);
+      x.fillStyle = l.col;
+      x.beginPath();
+      x.ellipse(0, 0, l.s, l.s * 0.48, 0, 0, Math.PI * 2);
+      x.fill();
+      x.strokeStyle = 'rgba(0,0,0,.25)';
+      x.lineWidth = 0.4;
+      x.beginPath();
+      x.moveTo(-l.s, 0);
+      x.lineTo(l.s, 0);
+      x.stroke();
+      x.restore();
+    }
+  }
+  function drawFog(x, g, t) {
+    for (const f of FOG) {
+      const span = g.w + f.w;
+      const cx = g.x0 - f.w / 2 + ((f.x * span + t * f.sp) % span);
+      const cy = g.h - 2 + Math.sin(t * 0.5 + f.ph) * 1.5;
+      x.save();
+      x.translate(cx, cy);
+      x.scale(1, f.h / (f.w / 2));
+      const gr = x.createRadialGradient(0, 0, 0, 0, 0, f.w / 2);
+      gr.addColorStop(0, 'rgba(196,178,236,0.32)');
+      gr.addColorStop(1, 'rgba(196,178,236,0)');
+      x.fillStyle = gr;
+      x.beginPath();
+      x.arc(0, 0, f.w / 2, 0, Math.PI * 2);
+      x.fill();
+      x.restore();
+    }
+  }
+
+  // ---------- pumpkin lights ----------
+  function lightColor(i, n, t) {
+    if (S.lights === 'party') {
+      const pal = [[255, 128, 32], [165, 95, 255], [100, 230, 120]];
+      return [...pal[(i + Math.floor(t * 1.2)) % 3], 0.75 + 0.25 * Math.sin(t * 3 + i)];
+    }
+    if (S.lights === 'candle') {
+      const f = 0.5 + 0.5 * Math.abs(Math.sin(t * 7.3 + i * 1.7) * Math.sin(t * 3.1 + i * 0.6));
+      return [255, 176, 80, f];
+    }
+    const tw = 0.62 + 0.38 * (0.5 + 0.5 * Math.sin(t * 2.4 + i * 2.399));
+    return [255, 132, 24, tw];
+  }
+  function quadPts(out, a, c, b) {
+    for (let i = 1; i <= 12; i++) {
+      const s = i / 12, k1 = (1 - s) * (1 - s), k2 = 2 * (1 - s) * s, k3 = s * s;
+      out.push([k1 * a[0] + k2 * c[0] + k3 * b[0], k1 * a[1] + k2 * c[1] + k3 * b[1]]);
+    }
+  }
+  function wirePts(g, open) {
+    const inset = open ? 6 : 3.5;
+    const left = g.x0 + g.rt + inset, right = g.x0 + g.w - g.rt - inset, floor = g.h - inset, corner = Math.max(g.rb - inset, 2);
+    const pts = [];
+    if (open) {
+      const start = g.rt + 26;
+      pts.push([left, start], [left, floor - corner]);
+      quadPts(pts, [left, floor - corner], [left, floor], [left + corner, floor]);
+      pts.push([right - corner, floor]);
+      quadPts(pts, [right - corner, floor], [right, floor], [right, floor - corner]);
+      pts.push([right, start]);
+    } else {
+      const edge = g.h + 1.5;
+      pts.push([left + corner, edge]);
+      quadPts(pts, [left + corner, edge], [(left + right) / 2, edge + 8], [right - corner, edge]);
+    }
+    return pts;
+  }
+  function spaced(pts, spacing) {
+    const segs = [];
+    for (let i = 1; i < pts.length; i++) segs.push([pts[i - 1], pts[i], Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1])]);
+    const total = segs.reduce((s, q) => s + q[2], 0);
+    const count = Math.floor(total / spacing);
+    if (count <= 0) return [];
+    const gap = total / count, out = [];
+    let target = gap / 2, walked = 0;
+    for (const [a, b, len] of segs) {
+      if (len <= 0) continue;
+      while (target <= walked + len && out.length < count) {
+        const s = (target - walked) / len;
+        out.push([a[0] + (b[0] - a[0]) * s, a[1] + (b[1] - a[1]) * s]);
+        target += gap;
+      }
+      walked += len;
+    }
+    return out;
+  }
+  function drawLights(x, g, open, t) {
+    const pts = wirePts(g, open), bulbs = spaced(pts, open ? 22 : 13), r = open ? 2.6 : 1.6;
+    x.beginPath();
+    pts.forEach((q, i) => (i ? x.lineTo(q[0], q[1]) : x.moveTo(q[0], q[1])));
+    x.strokeStyle = `rgba(62,34,82,${open ? 0.9 : 0.75})`;
+    x.lineWidth = open ? 1.1 : 0.8;
+    x.stroke();
+    const tints = bulbs.map((_, i) => lightColor(i, bulbs.length, t));
+    bulbs.forEach(([bx, by], i) => {
+      const [cr, cg, cb, a] = tints[i], gr = x.createRadialGradient(bx, by, 0, bx, by, r * 3.4);
+      gr.addColorStop(0, `rgba(${cr},${cg},${cb},${0.7 * a})`);
+      gr.addColorStop(1, `rgba(${cr},${cg},${cb},0)`);
+      x.fillStyle = gr;
+      x.fillRect(bx - r * 3.4, by - r * 3.4, r * 6.8, r * 6.8);
+    });
+    bulbs.forEach(([bx, by], i) => {
+      const [cr, cg, cb, a] = tints[i];
+      // A tiny pumpkin: wider than tall, with a green stem.
+      x.fillStyle = `rgba(${cr},${cg},${cb},${Math.max(0.55, a)})`;
+      x.beginPath();
+      x.ellipse(bx, by, r * 1.2, r * 0.95, 0, 0, Math.PI * 2);
+      x.fill();
+      x.strokeStyle = 'rgba(120,50,0,.45)';
+      x.lineWidth = 0.35;
+      x.beginPath();
+      x.moveTo(bx, by - r * 0.9);
+      x.lineTo(bx, by + r * 0.9);
+      x.stroke();
+      x.fillStyle = '#3f8f3a';
+      x.fillRect(bx - 0.35, by - r * 0.95 - 1, 0.7, 1.1);
+    });
+  }
+
+  // ---------- web drape under the closed notch ----------
+  function drawDrape(x, g) {
+    const L = g.x0 + g.rt + g.rb * 0.6, R = g.x0 + g.w - g.rt - g.rb * 0.6, by = g.h - 0.5, n = 6, step = (R - L) / n;
+    x.save();
+    x.strokeStyle = 'rgba(236,232,255,0.6)';
+    x.lineWidth = 0.5;
+    for (let row = 0; row < 2; row++) {
+      x.beginPath();
+      for (let i = 0; i < n; i++) {
+        const a = L + i * step, b = a + step, sag = row === 0 ? 4.5 : 7.5;
+        if (i === 0) x.moveTo(a, by);
+        x.quadraticCurveTo((a + b) / 2, by + sag * 2, b, by);
+      }
+      x.stroke();
+    }
+    for (let i = 0; i <= n; i++) {
+      x.beginPath();
+      x.moveTo(L + i * step, by);
+      x.lineTo(L + i * step + (i - n / 2) * 0.4, by + (i % 2 ? 3 : 5));
+      x.stroke();
+    }
+    x.restore();
+  }
+
+  // ---------- the little scene ----------
+  const PUMPKIN_X = OX + 446, GROUND = 37.5;
+  const CANDY_SLOTS = [
+    { x: 431, yb: GROUND, q: '#ff7ad9', c: '#ffd1f0' },
+    { x: 463, yb: GROUND, q: '#7bdcff', c: '#e0f7ff' },
+    { x: 422, yb: GROUND, q: '#ffd24a', c: '#fff2b8' },
+    { x: 472, yb: GROUND, q: '#a77bff', c: '#e6d9ff' },
+    { x: 432, yb: GROUND - 3.75, q: '#7de38a', c: '#dcffe0' },
+  ];
+  let candies = 1, candyAt = -10;
+  function drawPumpkin(x, t, now) {
+    const px = PX, py = GROUND - PUMPKIN.length * px;
+    const flick = 0.65 + 0.35 * Math.abs(Math.sin(t * 9.1) * Math.sin(t * 3.7 + 1));
+    const cx = PUMPKIN_X + 6.5 * px, cy = py + 6.5 * px;
+    const gr = x.createRadialGradient(cx, cy, 0, cx, cy, 16);
+    gr.addColorStop(0, `rgba(255,170,60,${0.32 * flick})`);
+    gr.addColorStop(1, 'rgba(255,170,60,0)');
+    x.fillStyle = gr;
+    x.fillRect(cx - 16, cy - 16, 32, 32);
+    drawSprite(x, PUMPKIN, PUMPKIN_X, py, px, { fn: { chars: 'F', color: () => `rgba(255,${190 + Math.round(50 * flick)},70,${0.6 + 0.4 * flick})` } });
+    for (let i = 0; i < candies; i++) {
+      const s = CANDY_SLOTS[i];
+      let yo = 0;
+      if (i === candies - 1 && now - candyAt < 0.5) { const u = (now - candyAt) / 0.5; yo = -(1 - u) * 10 * Math.abs(Math.cos(u * Math.PI * 1.5)); }
+      drawSprite(x, CANDY, OX + s.x, s.yb - CANDY.length * px + yo, px, { map: { Q: s.q, C: s.c } });
+    }
+  }
+  function drawCat(x, t) {
+    const px = PX, blink = (t % 4.2) < 0.14, tail = Math.floor(t / 0.7) % 2 ? CAT_A : CAT_B;
+    drawSprite(x, tail, OX + 519, GROUND - tail.length * px, px, { map: blink ? { E: '#4a3f66' } : {} });
+  }
+  function drawHat(x) { drawSprite(x, HAT, OX + 37, 1.5, PX); }
+
+  // ---------- ghost, witch, spider ----------
+  let visit = null, shiverAt = -10, flight = null, nextFlight = 0, spider = null, spiderRect = null, bubble = null;
+  const say = (text, anchor, dur, now) => { bubble = { text, anchor, dur, t0: now }; };
+  function addCandy(now) { if (candies < CANDY_SLOTS.length) { candies++; candyAt = now; } }
+
+  function drawGhost(x, now) {
+    const v = visit, e = now - v.t0;
+    if (e < 0) return;
+    const sw = 14 * PX, speed = 30;
+    const enter = OX + OPEN.w - OPEN.rt, stop = OX + 484, tw = (enter - stop) / speed;
+    let gx, rows, dip = 0, bounce = 0;
+    const flutter = Math.floor(e / 0.2) % 2 ? GHOST_A : GHOST_B;
+    if (e < tw) { gx = enter - e * speed; rows = flutter; }
+    else if (e < tw + 0.8) {
+      gx = stop; rows = flutter; dip = Math.sin(Math.PI * (e - tw) / 0.8) * 4;
+      if (!v.gave && e > tw + 0.45) { v.gave = true; addCandy(now); }
+    } else if (e < tw + 3.0) {
+      gx = stop; rows = GHOST_BOO; bounce = Math.abs(Math.sin((e - tw) * 7)) * 2;
+      if (!v.said) { v.said = true; say('Boo!', 'ghost', 2.1, now); }
+    } else if (e < 2 * tw + 3.0) { gx = stop + (e - tw - 3.0) * speed; rows = flutter; }
+    else { visit = null; return; }
+    const se = now - shiverAt;
+    if (se >= 0 && se < 0.45) gx += Math.sin(se * 70) * 1.2;
+    const sh = rows.length * PX;
+    const gy = 36.5 - 4 - sh + Math.sin(e * 3) * 1.5 + dip - bounce;
+    x.fillStyle = 'rgba(30,20,60,.22)';
+    x.beginPath();
+    x.ellipse(gx + sw / 2, 37, sw * 0.3, 1.2, 0, 0, Math.PI * 2);
+    x.fill();
+    drawSprite(x, rows, gx, gy, PX, { alpha: 0.95 });
+    v.rect = { x: gx, y: gy, w: sw, h: sh };
+  }
+
+  function drawWitch(x, now) {
+    const run = flight, u = (now - run.t0) / 7;
+    if (u < 0) return;
+    if (u > 1) { flight = null; return; }
+    const px = 1, totalW = 22 * px;
+    const wx = OX - totalW - 50 + u * (OPEN.w + totalW + 80);
+    const wy = 6 + Math.sin(u * Math.PI * 3) * 2.5 + (1 - u) * 3;
+    for (let k = 1; k <= 24; k++) {
+      const age = k * 0.035, uu = u - age / 7;
+      if (uu < 0) break;
+      const tx = OX - totalW - 50 + uu * (OPEN.w + totalW + 80) + 2 - age * 6;
+      const ty = 6 + Math.sin(uu * Math.PI * 3) * 2.5 + (1 - uu) * 3 + 11 + Math.sin(k * 2.3) * 1.5 + age * 5;
+      x.fillStyle = k % 2 ? `rgba(190,140,255,${1 - age / 0.84})` : `rgba(140,240,150,${1 - age / 0.84})`;
+      x.fillRect(tx, ty, 1.2, 1.2);
+    }
+    drawSprite(x, WITCH, wx, wy, px);
+    // Three bats flap along behind her.
+    [[-14, 3, 0], [-26, -3, 0.13], [-36, 6, 0.27]].forEach(([dx, dy, ph]) => {
+      const flap = Math.floor((now + ph) / 0.15) % 2;
+      drawSprite(x, flap ? BAT_A : BAT_B, wx + dx, wy + dy + Math.sin((now + ph) * 6) * 1.2, 1);
+    });
+  }
+
+  function drawSpider(x, g, now) {
+    const e = now - spider.t0, D = 3.2;
+    if (e < 0) return;
+    if (e > D) { spider = null; spiderRect = null; return; }
+    const drop = e < 0.6 ? easeOutBack(e / 0.6) : e > D - 0.6 ? 1 - easeOut((e - (D - 0.6)) / 0.6) : 1;
+    const tx = g.x0 + g.w * 0.7, top = g.h;
+    const sw = 9 * PX, sh = 6 * PX;
+    const sy = top + 2 + drop * 15;
+    x.strokeStyle = 'rgba(236,232,255,.75)';
+    x.lineWidth = 0.5;
+    x.beginPath();
+    x.moveTo(tx, top - 1);
+    x.lineTo(tx, sy + 1);
+    x.stroke();
+    const legs = Math.floor(e / 0.18) % 2 ? SPIDER_A : SPIDER_B;
+    drawSprite(x, legs, tx - sw / 2, sy, PX);
+    spiderRect = { x: tx - sw / 2, y: sy, w: sw, h: sh };
+    if (!spider.said && e > 0.6) { spider.said = true; say('Boo!', 'spider', D - 1.2, now); }
+  }
+
+  function drawBubble(x, now) {
+    const b = bubble, e = now - b.t0;
+    if (e > b.dur) { bubble = null; return; }
+    const anchor = b.anchor === 'spider' ? spiderRect : visit && visit.rect;
+    if (!anchor) { bubble = null; return; }
+    const a = Math.max(0, Math.min(1, e / 0.15, (b.dur - e) / 0.25));
+    x.save();
+    x.globalAlpha = a;
+    x.font = '700 8.5px "Pixelify Sans", "Courier New", monospace';
+    x.textBaseline = 'middle';
+    const bw = Math.ceil(x.measureText(b.text).width + 9), bh = 12;
+    const right = b.anchor === 'spider';
+    let bx = right ? anchor.x + anchor.w + 3 : anchor.x - bw - 2;
+    bx = Math.max(2, Math.min(bx, LW - bw - 2));
+    const by = right ? anchor.y - 2 : Math.max(1, anchor.y - 3), ink = '#1e1b24';
+    x.fillStyle = ink;
+    x.fillRect(bx + 1, by, bw - 2, bh);
+    x.fillRect(bx, by + 1, bw, bh - 2);
+    x.beginPath();
+    if (right) { x.moveTo(bx + 1, by + bh - 5); x.lineTo(bx - 3, by + bh + 1); x.lineTo(bx + 1, by + bh - 1); }
+    else { x.moveTo(bx + bw - 1, by + bh - 5); x.lineTo(bx + bw + 3, by + bh + 1); x.lineTo(bx + bw - 1, by + bh - 1); }
+    x.fill();
+    x.fillStyle = '#ffffff';
+    x.fillRect(bx + 1, by + 1, bw - 2, bh - 2);
+    x.fillStyle = ink;
+    x.fillText(b.text, bx + 4.5, by + bh / 2 + 0.5);
+    x.restore();
+  }
+
+  // ---------- frame ----------
+  function drawBack(g, t, now, c) {
+    const x = bctx;
+    x.setTransform(1, 0, 0, 1, 0, 0);
+    x.clearRect(0, 0, back.width, back.height);
+    x.setTransform(DS, 0, 0, DS, 0, 0);
+    const P = notchPath(g);
+    x.save();
+    if (c > 0) { x.shadowColor = `rgba(0,0,0,${0.7 * c})`; x.shadowBlur = 6 * DS; }
+    x.fillStyle = '#000';
+    x.fill(P);
+    x.restore();
+    if (c <= 0) return;
+    x.save();
+    x.clip(P);
+    x.globalAlpha = c;
+    if (S.bg === 'picture') {
+      const gr = x.createLinearGradient(0, 0, 0, g.h);
+      gr.addColorStop(0, '#0b0618');
+      gr.addColorStop(0.6, '#2a1347');
+      gr.addColorStop(1, '#4a2140');
+      x.fillStyle = gr;
+      x.fillRect(g.x0, 0, g.w, g.h);
+      const mx = g.x0 + g.w * 0.32, my = 70;
+      const mg = x.createRadialGradient(mx, my, 0, mx, my, 70);
+      mg.addColorStop(0, 'rgba(255,214,150,.35)');
+      mg.addColorStop(1, 'rgba(255,214,150,0)');
+      x.fillStyle = mg;
+      x.fillRect(g.x0, 0, g.w, g.h);
+      x.fillStyle = '#ffe3b0';
+      x.beginPath();
+      x.arc(mx, my, 22, 0, Math.PI * 2);
+      x.fill();
+      for (const s of STARS) {
+        x.fillStyle = `rgba(255,255,255,${s.o * (0.45 + 0.55 * (0.5 + 0.5 * Math.sin(t * 1.3 + s.ph)))})`;
+        x.fillRect(g.x0 + s.x * g.w, s.y * g.h * 0.8, s.s, s.s);
+      }
+    } else {
+      const gr = x.createLinearGradient(0, 0, 0, g.h);
+      gr.addColorStop(0, '#000');
+      gr.addColorStop(0.2, '#000');
+      gr.addColorStop(1, '#131313');
+      x.fillStyle = gr;
+      x.fillRect(g.x0, 0, g.w, g.h);
+    }
+    if (S.leaves) drawLeaves(x, g, t);
+    if (flight) drawWitch(x, now);
+    x.globalAlpha = 1;
+    x.fillStyle = '#000';
+    x.beginPath();
+    x.moveTo(CX - 92.5, 0);
+    x.lineTo(CX - 92.5, 23);
+    x.quadraticCurveTo(CX - 92.5, 32, CX - 83.5, 32);
+    x.lineTo(CX + 83.5, 32);
+    x.quadraticCurveTo(CX + 92.5, 32, CX + 92.5, 23);
+    x.lineTo(CX + 92.5, 0);
+    x.closePath();
+    x.fill();
+    x.restore();
+  }
+
+  function drawFront(g, t, now, c) {
+    const x = fctx;
+    x.setTransform(1, 0, 0, 1, 0, 0);
+    x.clearRect(0, 0, front.width, front.height);
+    x.setTransform(DS, 0, 0, DS, 0, 0);
+    const P = notchPath(g);
+    const closedA = 1 - clamp01(p / 0.35);
+    const grow = S.still ? 1 : easeOut(clamp01((now - openedAt - 0.15) / 1.1));
+    if (c > 0.01) {
+      x.save();
+      x.globalAlpha = c;
+      x.clip(P);
+      if (S.fog) drawFog(x, g, t);
+      if (S.webs) drawWebs(x, grow);
+      if (S.pumpkin) drawPumpkin(x, t, now);
+      if (S.cat) drawCat(x, t);
+      if (S.hat) drawHat(x);
+      if (visit) drawGhost(x, now);
+      x.restore();
+    }
+    if (closedA > 0.01 && S.drape) { x.save(); x.globalAlpha = closedA; drawDrape(x, g); x.restore(); }
+    if (S.lights !== 'off') {
+      if (p > 0.5 && c > 0.01) { x.save(); x.globalAlpha = c; drawLights(x, g, true, t); x.restore(); }
+      else if (p <= 0.5) {
+        x.save();
+        x.globalAlpha = closedA;
+        drawLights(x, g, false, S.still ? 0 : Math.floor(t / 1.5) * 1.5);
+        x.restore();
+      }
+    }
+    if (spider && p < 0.3) drawSpider(x, g, now);
+    if (bubble) drawBubble(x, now);
+  }
+
+  let lastClip = '';
+  function frame(ms) {
+    const now = ms / 1000;
+    const dt = Math.min(0.05, now - (frame.last || now));
+    frame.last = now;
+    if (S.still) { p = target; pv = 0; }
+    else {
+      const acc = 170 * (target - p) - 20 * pv;
+      pv += acc * dt;
+      p += pv * dt;
+      if (Math.abs(target - p) < 0.0004 && Math.abs(pv) < 0.002) { p = target; pv = 0; }
+    }
+    const t = S.still ? 2 : now;
+    if (target === 1 && S.witch && !S.still && !flight && now > nextFlight && p > 0.9) startWitch();
+    const g = geo();
+    const c = clamp01((p - 0.55) / 0.45);
+    const clip = `path('${notchPathString(g, OX)}')`;
+    if (clip !== lastClip) { content.style.clipPath = clip; lastClip = clip; }
+    content.style.opacity = c.toFixed(3);
+    content.style.visibility = c > 0 ? 'visible' : 'hidden';
+    drawBack(g, t, now, c);
+    drawFront(g, t, now, c);
+    requestAnimationFrame(frame);
+  }
+
+  let lastW = 0;
+  function resize(force) {
+    const w = stage.clientWidth;
+    if (!force && w === lastW) return;
+    lastW = w;
+    const scale = Math.min(1.6, w / LW);
+    stage.style.height = Math.round(LH * scale) + 'px';
+    world.style.transform = `scale(${scale})`;
+    world.style.left = ((w - LW * scale) / 2) + 'px';
+    DS = (window.devicePixelRatio || 1) * scale;
+    for (const cv of [back, front]) { cv.width = Math.round(LW * DS); cv.height = Math.round(LH * DS); }
+  }
+  new ResizeObserver(() => resize(false)).observe(stage);
+  window.addEventListener('resize', () => resize(true));
+  resize(true);
+
+  // ---------- actions ----------
+  function setOpen(open) {
+    const now = nowS();
+    if (open && target !== 1) {
+      target = 1;
+      openedAt = now;
+      spider = null; spiderRect = null;
+      if (bubble && bubble.anchor === 'spider') bubble = null;
+      if (S.ghost && !S.still) visit = { t0: now + 0.9 };
+      nextFlight = Math.max(nextFlight, now + 6);
+    } else if (!open && target !== 0) {
+      target = 0;
+      visit = null; flight = null;
+      if (bubble && bubble.anchor === 'ghost') bubble = null;
+      if (S.spider && !S.still) spider = { t0: now + 0.35 };
+    }
+    syncStateSeg();
+  }
+  function startGhost() {
+    if (S.still || !S.ghost) return;
+    const now = nowS(), wasClosed = target !== 1;
+    if (wasClosed) setOpen(true);
+    visit = { t0: now + (wasClosed ? 0.9 : 0) };
+  }
+  function startWitch() {
+    if (S.still || !S.witch) return;
+    const now = nowS(), wasClosed = target !== 1;
+    if (wasClosed) { setOpen(true); visit = null; }
+    flight = { t0: now + (wasClosed ? 0.6 : 0) };
+    nextFlight = now + 25;
+  }
+  function dropSpider() {
+    if (S.still || !S.spider) return;
+    if (target !== 0) { setOpen(false); return; }
+    spider = { t0: nowS() };
+  }
+
+  const toLogical = (e) => {
+    const r = world.getBoundingClientRect();
+    return [(e.clientX - r.left) / r.width * LW, (e.clientY - r.top) / r.height * LH];
+  };
+  const inside = (x, y, r) => r && x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h;
+  const CLOSED_HIT = { x: CX - CLOSED.w / 2, y: 0, w: CLOSED.w, h: 44 };
+  const PUMPKIN_HIT = { x: PUMPKIN_X - 6, y: 18, w: 30, h: 22 };
+
+  stage.addEventListener('click', (e) => {
+    const [lx, ly] = toLogical(e), now = nowS();
+    if (target === 0) { if (inside(lx, ly, CLOSED_HIT)) setOpen(true); return; }
+    if (visit && inside(lx, ly, visit.rect)) { shiverAt = now; say('Boo!', 'ghost', 1.3, now); return; }
+    if (S.pumpkin && S.ghost && !visit && inside(lx, ly, PUMPKIN_HIT)) { startGhost(); return; }
+    if (!(ly < OPEN.h && lx > OX && lx < OX + OPEN.w)) setOpen(false);
+  });
+  stage.addEventListener('pointermove', (e) => {
+    const [lx, ly] = toLogical(e);
+    const hand = (target === 0 && inside(lx, ly, CLOSED_HIT))
+      || (target === 1 && ((visit && inside(lx, ly, visit.rect)) || (S.pumpkin && S.ghost && !visit && inside(lx, ly, PUMPKIN_HIT))));
+    stage.style.cursor = hand ? 'pointer' : 'default';
+  });
+
+  // ---------- proposed settings ----------
+  const MODE_NAMES = { automatic: 'Automatic', on: 'On', off: 'Off' };
+  const LEVEL_NAMES = { cozy: 'Cozy', spooky: 'Spooky', full: 'Full' };
+  const LIGHT_NAMES = { pumpkin: 'Pumpkin', party: 'Party', candle: 'Candle' };
+  const LEVEL_NOTES = {
+    cozy: 'Pumpkin lights and falling leaves.',
+    spooky: 'Adds cobwebs on the tiles, a jack-o’-lantern with candy, a witch hat on the tab and a web under the closed notch.',
+    full: 'Adds the ghost’s visits, the witch and her bats, a black cat, fog, and a spider that drops down as the notch closes.',
+  };
+  const LEVEL_CARDS = [
+    ['cozy', 'The quiet one.', ['Pumpkin lights', 'Falling leaves', 'Lights under the closed notch']],
+    ['spooky', 'Everything in Cozy, plus:', ['Cobwebs on the tiles', 'Jack-o’-lantern with candy', 'Witch hat on the tab', 'Web under the closed notch']],
+    ['full', 'Everything in Spooky, plus:', ['Ghost visits', 'Witch and bats', 'Black cat', 'Fog along the bottom', 'Spider drop on close']],
+  ];
+  $('#levels').innerHTML = LEVEL_CARDS.map(([v, lead, items]) =>
+    `<button type="button" class="level" data-set="level" data-v="${v}"><span class="lv-name">${LEVEL_NAMES[v]}</span>` +
+    `<span class="lv-lead">${lead}</span><span class="lv-items">${items.map((i) => `<span>${i}</span>`).join('')}</span></button>`).join('');
+  const PIECES = [['lights', 'Pumpkin lights'], ['leaves', 'Falling leaves'], ['closedLights', 'Lights under the closed notch'], ['webs', 'Cobwebs on the tiles'],
+    ['pumpkin', 'Jack-o’-lantern with candy'], ['hat', 'Witch hat on the tab'], ['drape', 'Web under the closed notch'], ['ghost', 'Ghost visits'],
+    ['witch', 'Witch and bats'], ['cat', 'Black cat'], ['fog', 'Fog along the bottom'], ['spider', 'Spider drop on close']];
+
+  function bindControls() {
+    document.querySelectorAll('[data-set]').forEach((b) => b.addEventListener('click', () => { SET[b.dataset.set] = b.dataset.v; changed(); }));
+    $('#set-mode').addEventListener('change', (e) => { SET.mode = e.target.value; changed(); });
+    $('#set-still').addEventListener('change', (e) => { SET.still = e.target.checked; changed(); });
+  }
+  function syncControls() {
+    document.querySelectorAll('[data-set]').forEach((b) => b.setAttribute('aria-pressed', String(SET[b.dataset.set] === b.dataset.v)));
+    $('#set-mode').value = SET.mode;
+    $('#set-still').checked = SET.still;
+    const shown = showing();
+    $('#mode-note').textContent = SET.mode === 'off' ? 'Hidden.' : SET.mode === 'on' ? 'Always showing.'
+      : shown ? 'Showing now. Automatic runs from 24 October to 1 November.' : 'Hidden until 24 October. Choose On to see it now.';
+    $('#level-note').textContent = LEVEL_NOTES[SET.level];
+    for (const id of ['#row-level', '#row-lights', '#levels']) $(id).classList.toggle('dim', !shown);
+    $('#tb-ghost').disabled = S.still || !S.ghost;
+    $('#tb-witch').disabled = S.still || !S.witch;
+    $('#tb-spider').disabled = S.still || !S.spider;
+  }
+  function syncStateSeg() {
+    $('#st-open').setAttribute('aria-pressed', String(target === 1));
+    $('#st-closed').setAttribute('aria-pressed', String(target === 0));
+  }
+  function renderPicks() {
+    const on = PIECES.filter(([k]) => (k === 'lights' ? S.lights !== 'off' : S[k])).map(([, n]) => n);
+    $('#pick-list').innerHTML = on.length ? on.map((s) => `<li>${s}</li>`).join('') : '<li class="empty">Nothing. Halloween decorations are hidden.</li>';
+    $('#pick-meta').textContent = `Halloween: ${MODE_NAMES[SET.mode]} · How spooky: ${LEVEL_NAMES[SET.level]} · Lights: ${LIGHT_NAMES[SET.lights]}`;
+  }
+  function changed() {
+    const hadWitch = S.witch;
+    derive();
+    save();
+    syncControls();
+    renderPicks();
+    if (!S.ghost || S.still) visit = null;
+    if (!S.witch || S.still) flight = null;
+    if (!S.spider || S.still) { spider = null; spiderRect = null; }
+    if (bubble && ((bubble.anchor === 'ghost' && !visit) || (bubble.anchor === 'spider' && !spider))) bubble = null;
+    if (S.witch && !hadWitch) nextFlight = nowS() + 2;
+  }
+
+  $('#st-open').addEventListener('click', () => setOpen(true));
+  $('#st-closed').addEventListener('click', () => setOpen(false));
+  $('#tb-ghost').addEventListener('click', startGhost);
+  $('#tb-witch').addEventListener('click', startWitch);
+  $('#tb-spider').addEventListener('click', dropSpider);
+
+  $('#copy').addEventListener('click', () => {
+    const text = `Halloween settings: use the "How spooky" picker (Cozy, Spooky, Full). Default level: ${LEVEL_NAMES[SET.level]}. Default lights: ${LIGHT_NAMES[SET.lights]}. Halloween: ${MODE_NAMES[SET.mode]}.`;
+    const ta = $('#copy-text'), btn = $('#copy');
+    const fallback = () => { ta.value = text; ta.hidden = false; ta.focus(); ta.select(); btn.textContent = 'Select and copy the text below'; };
+    try {
+      navigator.clipboard.writeText(text).then(() => {
+        btn.textContent = 'Copied';
+        setTimeout(() => { btn.textContent = 'Copy my choice'; }, 1600);
+      }, fallback);
+    } catch (e) { fallback(); }
+  });
+
+  if (document.fonts && document.fonts.load) document.fonts.load('700 9px "Pixelify Sans"').catch(() => {});
+
+  bindControls();
+  syncControls();
+  syncStateSeg();
+  renderPicks();
+  target = 0; p = 1;
+  setOpen(true);
+  spider = null;
+  openedAt = nowS() - 2;
+  if (visit) visit.t0 = nowS() + 1.2;
+  nextFlight = nowS() + 9;
+  requestAnimationFrame(frame);
+})();
+</script>

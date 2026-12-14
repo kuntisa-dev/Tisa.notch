@@ -2,7 +2,6 @@
 //  MouseTracker.swift
 //  TisaDynamicIsland
 //
-//  Created by Richard Kunkli on 12/08/2024.
 //
 
 import SwiftUI

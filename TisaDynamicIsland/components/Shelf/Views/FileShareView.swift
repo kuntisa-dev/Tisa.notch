@@ -2,7 +2,6 @@
 //  FileShareView.swift
 //  TisaDynamicIsland
 //
-//  Created by Alexander on 2025-09-24.
 //
 
 import AppKit
@@ -18,7 +17,9 @@ struct FileShareView: View {
     @State private var hostView: NSView?
     @State private var interactionNonce: UUID = .init()
     @State private var isProcessing = false
-    
+    @State private var hasClipboardContent = QuickShareService.clipboardHasShareableContent
+    @State private var pasteMonitor: Any?
+
     private var selectedProvider: QuickShareProvider {
         quickShare.availableProviders.first(where: { $0.id == quickShareProvider }) ?? QuickShareProvider(id: "System Share Menu", imageData: nil, supportsRawText: true)
     }
@@ -37,6 +38,18 @@ struct FileShareView: View {
                     await handleClick()
                 }
             }
+            .onHover { hovering in
+                hasClipboardContent = QuickShareService.clipboardHasShareableContent
+                if hovering && hasClipboardContent {
+                    startListeningForPaste()
+                } else {
+                    stopListeningForPaste()
+                }
+            }
+            .onAppear {
+                hasClipboardContent = QuickShareService.clipboardHasShareableContent
+            }
+            .onDisappear { stopListeningForPaste() }
     }
 
     private var dropArea: some View {
@@ -85,12 +98,19 @@ struct FileShareView: View {
                 }
 
                 Text(selectedProvider.id)
-                    .font(.system(.headline, design: .rounded))
+                    .font(.notch(.headline, size: 13))
                     .foregroundColor(.white.opacity(0.8))
 
             }
             .padding(18)
-            
+
+            if hasClipboardContent {
+                pasteButton
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
+                    .padding(6)
+                    .transition(.scale.combined(with: .opacity))
+            }
+
             // Loading overlay
             if isProcessing || quickShare.isPickerOpen {
                 RoundedRectangle(cornerRadius: 12)
@@ -103,6 +123,21 @@ struct FileShareView: View {
             }
         }
         .contentShape(RoundedRectangle(cornerRadius: 12))
+        .animation(.spring(response: 0.3, dampingFraction: 0.8), value: hasClipboardContent)
+    }
+
+    private var pasteButton: some View {
+        Button {
+            Task { await handlePaste() }
+        } label: {
+            Image(systemName: "doc.on.clipboard")
+                .font(.system(size: 12, weight: .semibold))
+                .foregroundStyle(.white.opacity(0.85))
+                .frame(width: 26, height: 26)
+                .background(Circle().fill(Color.white.opacity(0.14)))
+        }
+        .buttonStyle(.plain)
+        .help("Paste clipboard to \(selectedProvider.id) (⌘V)")
     }
 
     // MARK: - Actions
@@ -115,6 +150,35 @@ struct FileShareView: View {
     
     private func handleClick() async {
         await quickShare.showFilePicker(for: selectedProvider, from: hostView)
+    }
+
+    private func handlePaste() async {
+        guard !isProcessing else { return }
+        isProcessing = true
+        defer { isProcessing = false }
+        await quickShare.shareClipboard(using: selectedProvider, from: hostView)
+        // The share has its own hold on the notch by now; give the keyboard back.
+        stopListeningForPaste()
+    }
+
+    /// The notch never takes the keyboard on its own, so it takes it only while the
+    /// pointer is over this tile and there is something to paste.
+    private func startListeningForPaste() {
+        guard pasteMonitor == nil else { return }
+        NotchTyping.begin()
+        pasteMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { event in
+            let modifiers = event.modifierFlags.intersection(.deviceIndependentFlagsMask)
+            guard modifiers == .command, event.charactersIgnoringModifiers?.lowercased() == "v" else { return event }
+            Task { await handlePaste() }
+            return nil
+        }
+    }
+
+    private func stopListeningForPaste() {
+        guard let pasteMonitor else { return }
+        NSEvent.removeMonitor(pasteMonitor)
+        self.pasteMonitor = nil
+        NotchTyping.end()
     }
 }
 

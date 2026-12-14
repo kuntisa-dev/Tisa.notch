@@ -204,9 +204,18 @@ final class AppContainer {
         shellEnvironmentSnapshotTask.cancel()
     }
 
+    private let refreshWake = RefreshWakeSignal()
+
+    func setUsageVisible(_ visible: Bool) {
+        let interval = visible ? RefreshSetting.visibleInterval : RefreshSetting.interval
+        guard interval != dataStore.refreshInterval else { return }
+        dataStore.refreshInterval = interval
+        if visible { refreshWake.wake() }
+    }
+
     func startRefreshing() {
         guard refreshTask == nil else { return }
-        refreshTask = Self.startPeriodicRefresh(dataStore: dataStore, telemetry: telemetry)
+        refreshTask = Self.startPeriodicRefresh(dataStore: dataStore, telemetry: telemetry, wakeSignal: refreshWake)
     }
 
     /// Re-runs first-launch credential detection on demand — the enablement half of the Customize
@@ -269,9 +278,8 @@ final class AppContainer {
     /// Sparkle's update bookkeeping, and unrelated global-domain changes from other processes. Waking on
     /// that, with no minimum interval before re-refreshing, collapsed the fixed 5-minute cadence into a
     /// refresh storm.
-    private static func startPeriodicRefresh(dataStore: WidgetDataStore, telemetry: TelemetryRecorder) -> Task<Void, Never> {
+    private static func startPeriodicRefresh(dataStore: WidgetDataStore, telemetry: TelemetryRecorder, wakeSignal: RefreshWakeSignal) -> Task<Void, Never> {
         Task {
-            let wakeSignal = RefreshWakeSignal()
             while !Task.isCancelled {
                 await dataStore.refreshAll()
                 // Re-evaluate quota pace milestones every tick — after the refresh so it sees fresh data,
@@ -282,7 +290,7 @@ final class AppContainer {
                 // prior-day provider rollups only while optional analytics are on. Runs on launch
                 // and every interval, so always-running instances still produce a daily-active signal.
                 telemetry.tick()
-                await wakeSignal.waitForWake(timeout: RefreshSetting.interval)
+                await wakeSignal.waitForWake(timeout: dataStore.refreshInterval)
             }
         }
     }

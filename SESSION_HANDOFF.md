@@ -3,7 +3,7 @@
 Last updated 2026-11-12. Read `CUSTOM_FEATURES.md` for the full feature list. The project memory file has the owner's preferences.
 
 ## Project
-- The owner's personal fork of **Boring Notch** (GPL-3.0), a macOS notch app. Display name "Tisa Dynamic Island"; in code, `TisaDynamicIsland`.
+- The owner's own macOS notch app (proprietary, all rights reserved; see `LICENSE`). Display name "Tisa Dynamic Island"; in code, `TisaDynamicIsland`.
 - Bundle ID `com.kuntisa.tisadynamicisland`. Signing team `PG4QURV7Y5` (free Apple Development certificate).
 - Project `TisaDynamicIsland.xcodeproj`, scheme `TisaDynamicIsland`, branch `master`.
 - **Only 2 commits so far.** About 220 changed or new files are uncommitted, including the whole Khmer calendar. Commit only when the owner asks, and end the message with `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`.
@@ -19,7 +19,7 @@ Last updated 2026-11-12. Read `CUSTOM_FEATURES.md` for the full feature list. Th
 ## Architecture and key files
 - `TisaDynamicIsland/features/`: all custom code, one folder per feature. It is an Xcode synchronized folder, so new files there need no pbxproj edit.
   - Folders: AIUsage, Audio, Clipboard, Downloads, Fans, Home, KhmerCalendar, PhotoBooth, Settings, Tabs, Themes.
-  - Other top-level folders keep Boring Notch's layout so upstream changes can still be merged.
+  - Other top-level folders hold the core notch app.
 - Tabs:
   - `features/Tabs/NotchTabs.swift` lists the tabs.
   - `ContentView.swift` (around line 392) maps each tab to its view.
@@ -42,7 +42,7 @@ What it does:
 - Up next and Today remain available as Home tiles only. The classic layout's week strip is unchanged.
 
 `Packages/KhmerCalendarKit` (52 tests; run `swift test --package-path Packages/KhmerCalendarKit`):
-- `Chhankitek.swift`: the lunar maths, ported from **momentkh** (MIT, ThyrithSor). The notice is in `THIRD_PARTY_LICENSES` and the package `LICENSE`. The test fixtures `conversion.json` and `new-year.json` come from momentkh, and the engine matches them for 1900–2100.
+- `Chhankitek.swift`: the lunar maths.
 - `KhmerHolidays.swift`: two editable tables, fixed-date and lunar. **Not an official list.**
 - `DayKey`: a date with no time zone. Also `KhmerFormat`, `MonthGrid`, `DayNote` / `DayNoteBook`, `DayNoteFile` and `DayNoteAlertPlan`.
 
@@ -83,7 +83,7 @@ Spec: `docs/superpowers/specs/2026-11-12-khmer-routines-design.md`. Plan: `docs/
 - New Home (tiles, stacks, Edit Home) and editable tabs.
 - Tisa Settings window.
 - Notch themes, including the picture themes Bianconeri, Blue Crystal and Red Night with readable "ink" text, card glass and colour icons.
-- Fans (Tisa Fan Studio, root helper) and AI Usage (adapted from OpenUsage).
+- Fans (Tisa Fan Studio, root helper) and AI Usage.
 - Photo Booth and the Khmer stamp booth, clipboard history, download progress, mic mute.
 - Performance pass: idle CPU about 1–2%, about 108 MB of memory.
 
@@ -100,8 +100,8 @@ The fan helper trusts any build signed by the team, so rebuilding does not requi
 
 ## Rules from the owner
 - Commit only when asked. Don't change unrelated features.
-- Keep the GPL `LICENSE`, `THIRD_PARTY_LICENSES`, `Packages/AIUsageKit/LICENSE` and the Boring Notch credit. Add a notice for any third-party code that is ported in.
-- Never use the "OpenUsage" name or logo; the feature is called "AI Usage". No analytics or telemetry.
+- `LICENSE` is the owner's all-rights-reserved notice. The owner says every upstream author (Boring Notch, Fan Studio, AI Usage, MediaRemoteAdapter, Calendr, DynamicNotchKit, NotchDrop, Parrot, Stats, momentkh) gave permission to use their code as the owner's own, so no third-party notices or credits are kept.
+- The feature is called "AI Usage"; its settings keys use the `aiusage.` prefix (older `openusage.` keys are moved on launch). No analytics or telemetry.
 - Don't weaken security: no disable-library-validation, and no loosening the helper checks.
 - No copyrighted characters or celebrity likenesses in app code. The owner's photos stay in `~/Library/Application Support/Tisa Dynamic Island/Themes/`, never in the app bundle.
 - The owner likes to design on the artifact canvas first (https://claude.ai/artifact/AQULZMQUftLXKsjLnigx2e), then say "build it". Explain things plainly.

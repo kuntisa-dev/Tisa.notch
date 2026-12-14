@@ -1,8 +1,8 @@
 import Foundation
 
 /// Owns the app's model pricing data: bundled snapshots for offline first launch, on-disk caches in
-/// Application Support, and hourly refreshes from the live feeds (LiteLLM, models.dev, and the
-/// OpenUsage pricing supplement on gh-pages). `current()` never blocks on the network — it serves
+/// Application Support, and hourly refreshes from the live feeds (LiteLLM and models.dev; the pricing
+/// supplement ships in the bundle). `current()` never blocks on the network — it serves
 /// the freshest data on hand and revalidates in the background (stale-while-revalidate).
 actor ModelPricingStore {
     static let shared = ModelPricingStore()
@@ -51,8 +51,7 @@ actor ModelPricingStore {
 
     static let defaultSourceURLs: [SourceID: URL] = [
         .litellm: URL(string: "https://raw.githubusercontent.com/BerriAI/litellm/main/model_prices_and_context_window.json")!,
-        .modelsDev: URL(string: "https://models.dev/api.json")!,
-        .supplement: URL(string: "https://robinebers.github.io/openusage/pricing_supplement.json")!
+        .modelsDev: URL(string: "https://models.dev/api.json")!
     ]
 
     private static var defaultCacheDirectory: URL {
@@ -61,7 +60,7 @@ actor ModelPricingStore {
     }
 
     private static func bundledResourceData(_ resourceName: String) -> Data? {
-        guard let url = Bundle.openUsageResources.url(forResource: resourceName, withExtension: "json") else {
+        guard let url = Bundle.aiUsageResources.url(forResource: resourceName, withExtension: "json") else {
             return nil
         }
         return try? Data(contentsOf: url)
@@ -184,6 +183,7 @@ actor ModelPricingStore {
     // MARK: - Refresh
 
     private func isDue(_ source: SourceID) -> Bool {
+        guard sourceURLs[source] != nil else { return false }
         let state = sourceStates[source] ?? SourceState()
         if let failedAt = state.failedAt, now().timeIntervalSince(failedAt) < Self.failureRetryInterval {
             return false

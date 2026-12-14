@@ -179,7 +179,7 @@ struct ClaudeAuthStore: Sendable {
         }
         // An explicit `CLAUDE_CODE_OAUTH_TOKEN` is inference-only (typically a `claude setup-token`
         // token): it can run the model but 403s on the usage endpoint. It also reaches us when the user
-        // only *ambiently* has it exported — OpenUsage captures the login-shell environment — so it must
+        // only *ambiently* has it exported — AI Usage captures the login-shell environment — so it must
         // not shadow a real interactive login that CAN read usage. Prefer any stored login able to fetch
         // live usage (keychain-first, then file) for the usage call, with the env token kept as a
         // trailing inference-only fallback for the refresh loop. With no live-capable stored login (a

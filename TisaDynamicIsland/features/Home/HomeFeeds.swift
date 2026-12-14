@@ -29,12 +29,22 @@ final class TodayFeed: ObservableObject {
     private var viewers = 0
     private var loop: Task<Void, Never>?
     private var storeObserver: NSObjectProtocol?
+    private var sourcesObserver: AnyCancellable?
+    private var revision = 0
 
     private init() {}
 
     func begin() {
         viewers += 1
         guard viewers == 1 else { return }
+        sourcesObserver = NotificationCenter.default.publisher(for: .tisaCalendarSourcesChanged)
+            .sink { [weak self] _ in
+                guard let self else { return }
+                self.today = []
+                self.upcoming = []
+                self.reminders = []
+                Task { @MainActor in await self.refresh() }
+            }
         storeObserver = NotificationCenter.default.addObserver(forName: .EKEventStoreChanged, object: nil, queue: .main) { [weak self] _ in
             Task { @MainActor in await self?.refresh() }
         }
@@ -53,6 +63,11 @@ final class TodayFeed: ObservableObject {
         loop = nil
         if let storeObserver { NotificationCenter.default.removeObserver(storeObserver) }
         storeObserver = nil
+        sourcesObserver = nil
+        revision &+= 1
+        today = []
+        upcoming = []
+        reminders = []
     }
 
     func requestAccess() {
@@ -70,6 +85,8 @@ final class TodayFeed: ObservableObject {
     }
 
     func refresh() async {
+        revision &+= 1
+        let request = revision
         hasAccess = EKEventStore.authorizationStatus(for: .event) == .fullAccess
         guard hasAccess else {
             upcoming = []
@@ -82,6 +99,7 @@ final class TodayFeed: ObservableObject {
         guard let tomorrow = calendar.date(byAdding: .day, value: 1, to: start),
               let end = calendar.date(byAdding: .day, value: 2, to: start) else { return }
         let all = await CalendarManager.shared.events(from: start, to: end)
+        guard request == revision else { return }
         let now = Date()
 
         upcoming = all
@@ -148,9 +166,13 @@ final class DownloadsFolderFeed: ObservableObject {
 
     nonisolated private static let partialExtensions: Set<String> = ["download", "crdownload", "part", "partial"]
 
+    private var scanning = false
+
     private init() {}
 
     func refresh() {
+        guard !scanning else { return }
+        scanning = true
         let folder = folder
         Task.detached(priority: .utility) {
             let keys: [URLResourceKey] = [.addedToDirectoryDateKey, .contentModificationDateKey, .fileSizeKey, .isDirectoryKey]
@@ -165,7 +187,8 @@ final class DownloadsFolderFeed: ObservableObject {
             }
             let newest = Array(found.sorted { $0.added > $1.added }.prefix(24))
             await MainActor.run {
-                DownloadsFolderFeed.shared.files = newest
+                self.scanning = false
+                if self.files != newest { self.files = newest }
             }
         }
     }

@@ -2,7 +2,6 @@
 //  WebcamView.swift
 //  TisaDynamicIsland
 //
-//  Created by Harsh Vardhan  Goswami  on 19/08/24.
 //
 
 import AVFoundation
@@ -35,10 +34,10 @@ struct CameraPreviewView: View {
                             .frame(width: geometry.size.width, height: geometry.size.width)
                         VStack(spacing: 8) {
                             Image(systemName: webcamManager.authorizationStatus == .denied ? "exclamationmark.triangle" : "web.camera")
-                                .foregroundStyle(.gray)
+                                .foregroundStyle(NotchInk.secondary)
                                 .font(.system(size: geometry.size.width/3.5))
                             Text(webcamManager.authorizationStatus == .denied ? "Access Denied" : "Mirror")
-                                .font(.caption2)
+                                .font(.notch(.caption))
                                 .foregroundColor(.gray)
                         }
                     }

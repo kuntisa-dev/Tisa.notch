@@ -194,10 +194,8 @@ final class PhotoBoothCamera: NSObject, ObservableObject, AVCaptureVideoDataOutp
     private let lock = NSLock()
     private var latestPixelBuffer: CVPixelBuffer?
     private var videoQueueEffect: PhotoBoothEffect = .normal
-    private var lastPreviewTime: CFTimeInterval = 0
 
     private let previewMaxWidth: CGFloat = 480
-    private let previewInterval: CFTimeInterval = 1.0 / 30.0
 
     /// ~/Pictures/Tisa Dynamic Island Photos. Inside the sandbox FileManager's home is the app
     /// container, so read the real home from the user database
@@ -219,31 +217,33 @@ final class PhotoBoothCamera: NSObject, ObservableObject, AVCaptureVideoDataOutp
 
     // MARK: - Session
 
-    func start() {
+    private let clients = CameraClients()
+
+    @MainActor func start(client: UUID) {
+        guard let request = clients.join(client) else { return }
+        status = .starting
         switch AVCaptureDevice.authorizationStatus(for: .video) {
         case .authorized:
-            break
+            startSession(request)
         case .notDetermined:
-            setStatus(.starting)
             AVCaptureDevice.requestAccess(for: .video) { [weak self] granted in
-                if granted {
-                    self?.start()
-                } else {
-                    self?.setStatus(.needsPermission)
+                Task { @MainActor in
+                    guard let self, self.clients.accepts(request) else { return }
+                    if granted { self.startSession(request) }
+                    else { self.status = .needsPermission }
                 }
             }
-            return
         default:
-            setStatus(.needsPermission)
-            return
+            status = .needsPermission
         }
+    }
 
-        setStatus(.starting)
+    private func startSession(_ request: UUID) {
         sessionQueue.async { [weak self] in
-            guard let self else { return }
+            guard let self, self.clients.accepts(request) else { return }
             if let session = self.session {
                 if !session.isRunning { session.startRunning() }
-                self.setStatus(.running)
+                self.setStatus(.running, for: request)
                 return
             }
 
@@ -253,7 +253,7 @@ final class PhotoBoothCamera: NSObject, ObservableObject, AVCaptureVideoDataOutp
                 position: .unspecified
             ).devices
             guard let device = devices.first else {
-                self.setStatus(.noCamera)
+                self.setStatus(.noCamera, for: request)
                 return
             }
 
@@ -274,16 +274,20 @@ final class PhotoBoothCamera: NSObject, ObservableObject, AVCaptureVideoDataOutp
                 session.addOutput(output)
 
                 session.commitConfiguration()
+                guard self.clients.accepts(request) else { return }
                 session.startRunning()
                 self.session = session
-                self.setStatus(.running)
+                self.setStatus(.running, for: request)
             } catch {
-                self.setStatus(.failed(error.localizedDescription))
+                self.setStatus(.failed(error.localizedDescription), for: request)
             }
         }
     }
 
-    func stop() {
+    @MainActor func stop(client: UUID? = nil) {
+        guard clients.leave(client) else { return }
+        status = .idle
+        previewImage = nil
         sessionQueue.async { [weak self] in
             guard let self else { return }
             self.session?.stopRunning()
@@ -292,12 +296,6 @@ final class PhotoBoothCamera: NSObject, ObservableObject, AVCaptureVideoDataOutp
             self.lock.lock()
             self.latestPixelBuffer = nil
             self.lock.unlock()
-            DispatchQueue.main.async {
-                self.previewImage = nil
-                if self.status == .running || self.status == .starting {
-                    self.status = .idle
-                }
-            }
         }
     }
 
@@ -310,8 +308,11 @@ final class PhotoBoothCamera: NSObject, ObservableObject, AVCaptureVideoDataOutp
         }
     }
 
-    private func setStatus(_ newStatus: Status) {
-        DispatchQueue.main.async { self.status = newStatus }
+    private func setStatus(_ newStatus: Status, for request: UUID) {
+        DispatchQueue.main.async {
+            guard self.clients.accepts(request) else { return }
+            self.status = newStatus
+        }
     }
 
     private func setEffectForVideoQueue(_ effect: PhotoBoothEffect) {
@@ -330,15 +331,11 @@ final class PhotoBoothCamera: NSObject, ObservableObject, AVCaptureVideoDataOutp
         let effect = videoQueueEffect
         lock.unlock()
 
-        let now = CACurrentMediaTime()
-        guard now - lastPreviewTime >= previewInterval else { return }
-        lastPreviewTime = now
-
         let image = render(CIImage(cvPixelBuffer: pixelBuffer), effect: effect, maxWidth: previewMaxWidth)
         guard let cgImage = ciContext.createCGImage(image, from: image.extent) else { return }
-        DispatchQueue.main.async { [weak self] in
-            self?.previewImage = cgImage
-        }
+        // This delegate runs on videoQueue. Keep delivery bounded so AVCapture's
+        // alwaysDiscardsLateVideoFrames drops stale frames if the UI is busy.
+        DispatchQueue.main.sync { if self.status == .running { self.previewImage = cgImage } }
     }
 
     /// Mirror like a mirror, crop to 4:3, optionally downscale, then apply the effect.

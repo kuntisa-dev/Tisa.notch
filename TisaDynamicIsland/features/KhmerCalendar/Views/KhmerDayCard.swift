@@ -33,10 +33,13 @@ struct KhmerDayCard: View {
             if let editing {
                 DayNoteEditor(day: model.selected, editing: existingNote(editing)) { self.editing = nil }
                     .id(existingNote(editing)?.id)
+                    .transition(.opacity.combined(with: .scale(scale: 0.97, anchor: .top)))
             } else {
                 dayView
+                    .transition(.opacity)
             }
         }
+        .animation(.snappy(duration: 0.25), value: editing)
         // Picking another day while writing leaves the editor.
         .onChange(of: model.selected) { _, _ in editing = nil }
     }
@@ -53,18 +56,18 @@ struct KhmerDayCard: View {
         let routines = routineStore.book.routines(on: model.selected)
         return VStack(alignment: .leading, spacing: 4) {
             Text(KhmerFormat.dateLine(cell.key, script: script))
-                .font(.system(size: 12, weight: .semibold))
+                .font(.notch(.title, size: 14))
                 .lineLimit(1)
                 .minimumScaleFactor(0.8)
                 .ink(Color.white, Ink.title)
             Text(KhmerFormat.lunarLine(cell.khmer, script: script) + (showHolyDays && cell.khmer.isHolyDay ? " · ថ្ងៃសីល" : ""))
-                .font(.system(size: 10))
+                .font(.notch(.caption))
                 .lineLimit(1)
                 .minimumScaleFactor(0.75)
                 .ink(HomeStyle.secondary, Ink.reset)
             ForEach(showHolidays ? cell.holidays : [], id: \.englishName) { holiday in
                 Text(latin ? holiday.englishName : holiday.khmerName)
-                    .font(.system(size: 10, weight: .semibold))
+                    .font(.notch(.caption).weight(.semibold))
                     .lineLimit(1)
                     .minimumScaleFactor(0.75)
                     .ink(KhmerCalendarStyle.red, KhmerCalendarStyle.red)
@@ -78,7 +81,7 @@ struct KhmerDayCard: View {
                     }
                     if routines.isEmpty {
                         Text("No routines on this day")
-                            .font(.system(size: 10))
+                            .font(.notch(.caption))
                             .inkColor(HomeStyle.secondary, Ink.detail)
                     }
                     ForEach(routines) { routine in
@@ -87,7 +90,7 @@ struct KhmerDayCard: View {
                         }
                     }
 
-                    sectionHeader("NOTES", button: "Note") { editing = .new }
+                    sectionHeader("Notes", button: "Note") { editing = .new }
                         .padding(.top, 2)
                     ForEach(events, id: \.id) { event in
                         eventRow(event)
@@ -101,13 +104,13 @@ struct KhmerDayCard: View {
                     }
                     if store.saveFailed {
                         Text("Couldn't save notes")
-                            .font(.system(size: 9.5))
+                            .font(.notch(.caption))
                             .ink(HomeStyle.alert, HomeStyle.alert)
                             .help("The notes file could not be written. New notes are kept only until the app quits.")
                     }
                     if routineStore.saveFailed {
                         Text("Couldn't save routines")
-                            .font(.system(size: 9.5))
+                            .font(.notch(.caption))
                             .ink(HomeStyle.alert, HomeStyle.alert)
                             .help("The routines file could not be written. Changes are kept only until the app quits.")
                     }
@@ -117,19 +120,19 @@ struct KhmerDayCard: View {
         }
     }
 
-    /// "ROUTINES · 1 OF 2 DONE".
+    /// "Routines · 1 of 2 done".
     private func routineTitle(_ routines: [Routine]) -> String {
-        guard !routines.isEmpty else { return "ROUTINES" }
+        guard !routines.isEmpty else { return "Routines" }
         let done = routines.filter { routineStore.book.isDone($0.id, on: model.selected) }.count
-        return "ROUTINES · \(done) OF \(routines.count) DONE"
+        return "Routines · \(done) of \(routines.count) done"
     }
 
     private func sectionHeader(_ title: String, button: String, action: @escaping () -> Void) -> some View {
         HStack(spacing: 6) {
             Text(title)
-                .font(.system(size: 9, weight: .bold))
-                .tracking(0.8)
-                .inkColor(HomeStyle.secondary, Ink.detail)
+                .font(.notch(.label))
+                .lineLimit(1)
+                .inkColor(NotchInk.label, NotchInk.label)
             Spacer(minLength: 4)
             Button(action: action) {
                 Label(button, systemImage: "plus")
@@ -152,7 +155,7 @@ struct KhmerDayCard: View {
                     .fontWeight(.medium)
                     .lineLimit(1)
             }
-            .font(.system(size: 11))
+            .font(.notch(.body, size: 11.5))
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -172,9 +175,9 @@ private struct DayNoteRow: View {
             Button(action: onEdit) {
                 HStack(spacing: 6) {
                     Image(systemName: note.alert ? "bell.fill" : "note.text")
-                        .font(.system(size: 8.5))
+                        .font(.system(size: NotchIcon.row))
                         .foregroundStyle(Color.effectiveAccent.mix(with: .white, by: 0.3))
-                        .frame(width: 8)
+                        .frame(width: 12)
                     Text(DayNoteTime.text(note) ?? "–")
                         .inkColor(HomeStyle.secondary, Ink.reset)
                         .monospacedDigit()
@@ -184,7 +187,7 @@ private struct DayNoteRow: View {
                         .lineLimit(1)
                     Spacer(minLength: 0)
                 }
-                .font(.system(size: 11))
+                .font(.notch(.body, size: 11.5))
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
@@ -193,7 +196,7 @@ private struct DayNoteRow: View {
             if isHovering {
                 Button(action: onDelete) {
                     Image(systemName: "trash")
-                        .font(.system(size: 9.5))
+                        .font(.system(size: NotchIcon.row))
                         .foregroundStyle(HomeStyle.alert)
                 }
                 .buttonStyle(.plain)
@@ -202,8 +205,17 @@ private struct DayNoteRow: View {
             }
         }
         .padding(.horizontal, 5)
-        .frame(height: 20)
-        .background(RoundedRectangle(cornerRadius: 6, style: .continuous).fill(Ink.rowFill))
+        .frame(height: 22)
+        .background {
+            let shape = RoundedRectangle(cornerRadius: 6, style: .continuous)
+            shape.fill(Ink.rowFill)
+            shape.fill(Color.effectiveAccent.opacity(isHovering ? 0.12 : 0))
+        }
+        .overlay(
+            RoundedRectangle(cornerRadius: 6, style: .continuous)
+                .strokeBorder(Color.effectiveAccent.opacity(isHovering ? 0.45 : 0), lineWidth: 1)
+        )
+        .animation(.easeOut(duration: 0.15), value: isHovering)
         .onHover { isHovering = $0 }
     }
 }

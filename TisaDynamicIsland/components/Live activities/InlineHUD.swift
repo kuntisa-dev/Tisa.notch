@@ -2,12 +2,13 @@
 //  InlineHUDs.swift
 //  TisaDynamicIsland
 //
-//  Created by Richard Kunkli on 14/09/2024.
 //
 
 import SwiftUI
 import Defaults
 
+/// The HUD beside the camera: icon and name on the left, the level on the right. For volume,
+/// the name is where the sound is going when it isn't the built-in speakers.
 struct InlineHUD: View {
     @EnvironmentObject var vm: TisaViewModel
     @Binding var type: SneakContentType
@@ -15,140 +16,84 @@ struct InlineHUD: View {
     @Binding var icon: String
     @Binding var hoverAnimation: Bool
     @Binding var gestureProgress: CGFloat
+    @Default(.hudStyle) private var style
+    @Default(.showClosedNotchHUDPercentage) private var showsPercentage
+    @Default(.hudShowsOutput) private var showsOutput
+    @ObservedObject private var outputs = AudioOutputs.shared
+
     var body: some View {
         HStack {
             HStack(spacing: 5) {
-                Group {
-                    switch (type) {
-                        case .volume:
-                            if icon.isEmpty {
-                                Image(systemName: SpeakerSymbol(value))
-                                    .contentTransition(.interpolate)
-                                    .symbolVariant(value > 0 ? .none : .slash)
-                                    .frame(width: 20, height: 15, alignment: .leading)
-                            } else {
-                                Image(systemName: icon)
-                                    .contentTransition(.interpolate)
-                                    .opacity(value.isZero ? 0.6 : 1)
-                                    .scaleEffect(value.isZero ? 0.85 : 1)
-                                    .frame(width: 20, height: 15, alignment: .leading)
-                            }
-                        case .brightness:
-                            Image(systemName: BrightnessSymbol(value))
-                                .contentTransition(.interpolate)
-                                .frame(width: 20, height: 15, alignment: .center)
-                        case .backlight:
-                            Image(systemName: value > 0.5 ? "light.max" : "light.min")
-                                .contentTransition(.interpolate)
-                                .frame(width: 20, height: 15, alignment: .center)
-                        case .mic:
-                            Image(systemName: "mic")
-                                .symbolRenderingMode(.hierarchical)
-                                .symbolVariant(value > 0 ? .none : .slash)
-                                .contentTransition(.interpolate)
-                                .frame(width: 20, height: 15, alignment: .center)
-                        default:
-                            EmptyView()
-                    }
-                }
-                .foregroundStyle(.white)
-                .symbolVariant(.fill)
-                
-                Text(Type2Name(type))
-                    .font(.subheadline)
-                    .fontWeight(.medium)
+                HUDIcon(type: type, value: value, icon: icon)
+                    .frame(width: 20, height: 15, alignment: .leading)
+                if type == .volume && TisaViewCoordinator.shared.sneakPeek.limited {
+                    HUDLimitNote()
+                } else {
+                    Text(name)
+                    .font(.notch(.caption).weight(.semibold))
                     .lineLimit(1)
+                    .minimumScaleFactor(0.8)
                     .allowsTightening(true)
                     .contentTransition(.numericText())
+                }
             }
+            .padding(.horizontal, 5).padding(.vertical, 3).modifier(HUDSurface())
             .frame(width: 100 - (hoverAnimation ? 0 : 12) + gestureProgress / 2, height: vm.notchSize.height - (hoverAnimation ? 0 : 12), alignment: .leading)
-            
+
             Rectangle()
                 .fill(.black)
                 .frame(width: vm.closedNotchSize.width - 20)
-            
+
             HStack {
-                if (type == .mic) {
+                if type == .mic {
+                    if value > 0 { HUDMicMeter() }
                     Text(value.isZero ? "muted" : "unmuted")
-                        .foregroundStyle(.gray)
+                        .foregroundStyle(NotchInk.secondary)
                         .lineLimit(1)
                         .allowsTightening(true)
                         .multilineTextAlignment(.trailing)
                         .frame(maxWidth: .infinity, alignment: .trailing)
                         .contentTransition(.interpolate)
                 } else {
-                        HStack {
-                        DraggableProgressBar(value: $value, onChange: { v in
+                    HStack {
+                        DraggableProgressBar(value: $value, type: type, onChange: { v in
                             if type == .volume {
-                                VolumeManager.shared.setAbsolute(Float32(v))
+                                value = CGFloat(VolumeManager.shared.setAbsolute(Float32(v)))
+                            } else if type == .backlight {
+                                KeyboardBacklightManager.shared.setAbsolute(value: Float(v))
                             } else if type == .brightness {
                                 BrightnessManager.shared.setAbsolute(value: Float32(v))
                             }
                         })
-                        if (type == .volume && value.isZero) {
+                        if type == .volume && value.isZero {
                             Text("muted")
-                                .font(.caption)
+                                .font(.notch(.caption))
                                 .fontWeight(.medium)
-                                .foregroundStyle(.gray)
+                                .foregroundStyle(NotchInk.secondary)
                                 .lineLimit(1)
                                 .allowsTightening(true)
-                                .multilineTextAlignment(.trailing)
-                        } else if Defaults[.showClosedNotchHUDPercentage] {
-                            Text("\(Int(value * 100))%")
-                                .font(.caption)
-                                .fontWeight(.medium)
-                                .foregroundStyle(.gray)
-                                .lineLimit(1)
-                                .allowsTightening(true)
-                                .multilineTextAlignment(.trailing)
+                        } else if showsPercentage || style.showsNumber {
+                            HUDNumber(type: type, value: value)
                         }
                     }
                 }
             }
             .padding(.trailing, 4)
+            .padding(.horizontal, 5).padding(.vertical, 3).modifier(HUDSurface())
             .frame(width: 100 - (hoverAnimation ? 0 : 12) + gestureProgress / 2, height: vm.closedNotchSize.height - (hoverAnimation ? 0 : 12), alignment: .center)
         }
         .frame(height: vm.closedNotchSize.height + (hoverAnimation ? 8 : 0), alignment: .center)
     }
-    
-    func SpeakerSymbol(_ value: CGFloat) -> String {
-        switch(value) {
-            case 0:
-                return "speaker"
-            case 0...0.3:
-                return "speaker.wave.1"
-            case 0.3...0.8:
-                return "speaker.wave.2"
-            case 0.8...1:
-                return "speaker.wave.3"
-            default:
-                return "speaker.wave.2"
-        }
-    }
-    
-    func BrightnessSymbol(_ value: CGFloat) -> String {
-        switch(value) {
-            case 0...0.6:
-                return "sun.min"
-            case 0.6...1:
-                return "sun.max"
-            default:
-                return "sun.min"
-        }
-    }
-    
-    func Type2Name(_ type: SneakContentType) -> String {
-        switch(type) {
-            case .volume:
-                return "Volume"
-            case .brightness:
-                return "Brightness"
-            case .backlight:
-                return "Backlight"
-            case .mic:
-                return "Mic"
-            default:
-                return ""
+
+    private var name: String {
+        switch type {
+        case .volume:
+            if showsOutput, let kind = outputs.current?.kind, kind.replacesSpeakerIcon { return kind.title }
+            return "Volume"
+        case .brightness: return "Brightness"
+        case .backlight: return "Backlight"
+        case .mic: return "Mic"
+        default: return ""
         }
     }
 }

@@ -2,7 +2,6 @@
 //  Image2Color.swift
 //  TisaDynamicIsland
 //
-//  Created by Richard Kunkli on 07/08/2024.
 //
 
 import SwiftUI
@@ -25,8 +24,10 @@ extension NSImage {
                 return
             }
             
-            let width = cgImage.width
-            let height = cgImage.height
+            // The accent only needs a representative sample, not another
+            // full-resolution copy of the album cover.
+            let width = min(cgImage.width, 64)
+            let height = min(cgImage.height, 64)
             let totalPixels = width * height
             
             guard let context = CGContext(data: nil,
@@ -42,6 +43,7 @@ extension NSImage {
                 return
             }
             
+            context.interpolationQuality = .medium
             context.draw(cgImage, in: CGRect(x: 0, y: 0, width: width, height: height))
             
             guard let data = context.data else {

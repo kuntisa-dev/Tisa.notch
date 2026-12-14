@@ -28,7 +28,6 @@ jobs:
               /^CONTRIBUTING\.md$/,
               /^SECURITY\.md$/,
               /^LICENSE$/,
-              /^THIRD_PARTY_LICENSES$/,
               /^\.gitignore$/,
               /^crowdin\.yml$/,
               /^\.github\/.+$/

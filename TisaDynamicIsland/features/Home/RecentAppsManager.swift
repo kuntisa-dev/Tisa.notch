@@ -39,6 +39,8 @@ final class RecentAppsManager: ObservableObject {
     private var observers: [NSObjectProtocol] = []
     private var iconCache: [String: NSImage] = [:]
     private var urlCache: [String: URL] = [:]
+    /// Names are looked up on disk, so like icons they're kept after the first look.
+    private var nameCache: [String: String] = [:]
     private static let maxRecords = 60
 
     private init() {}
@@ -183,8 +185,12 @@ final class RecentAppsManager: ObservableObject {
             iconCache[bundleID] = image
             return image
         }()
-        let name = FileManager.default.displayName(atPath: url.path)
-            .replacingOccurrences(of: ".app", with: "")
+        let name = nameCache[bundleID] ?? {
+            let name = FileManager.default.displayName(atPath: url.path)
+                .replacingOccurrences(of: ".app", with: "")
+            nameCache[bundleID] = name
+            return name
+        }()
         return RecentApp(bundleID: bundleID, name: name, url: url, icon: icon,
                          isRunning: runningIDs.contains(bundleID), isKept: keptIDs.contains(bundleID))
     }

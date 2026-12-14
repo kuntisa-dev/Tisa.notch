@@ -34,7 +34,7 @@ enum RoutineBackups {
     static func sync(with book: RoutineBook) async {
         let center = UNUserNotificationCenter.current()
         let pending = await center.pendingNotificationRequests().map(\.identifier)
-            .filter { $0.hasPrefix(RoutinePlan.identifierPrefix) && !$0.hasSuffix(snoozeSuffix) }
+            .filter { $0.hasPrefix(RoutinePlan.identifierPrefix) }
 
         guard Defaults[.routineBackupNotification], Defaults[.routineReminders], await isAllowed() else {
             center.removePendingNotificationRequests(withIdentifiers: pending)
@@ -44,7 +44,12 @@ enum RoutineBackups {
         let wanted = RoutinePlan.backups(book: book, now: Date(), calendar: .current,
                                          excluding: RoutineReminders.shared.noBackupNeeded)
         let wantedIDs = Set(wanted.map(\.id))
-        center.removePendingNotificationRequests(withIdentifiers: pending.filter { !wantedIDs.contains($0) })
+        center.removePendingNotificationRequests(withIdentifiers: pending.filter { id in
+            if id.hasSuffix(snoozeSuffix) {
+                return !RoutinePlan.canSnooze(String(id.dropLast(snoozeSuffix.count)), in: book)
+            }
+            return !wantedIDs.contains(id)
+        })
         let today = DayKey(Date(), calendar: .current)
         // Added again every time: a request with the same id replaces the old one, so a
         // routine whose time changed gets its new time.
@@ -67,11 +72,16 @@ enum RoutineBackups {
     /// A one-off copy of a snoozed reminder, shown at `date` + the backup delay if the notch
     /// cannot show it then.
     static func scheduleSnooze(_ occurrence: RoutineOccurrence, routine: Routine, at date: Date) async {
-        guard Defaults[.routineBackupNotification], await isAllowed() else { return }
+        func stillWanted() -> Bool {
+            Defaults[.routineReminders] && Defaults[.routineBackupNotification]
+                && RoutinePlan.canSnooze(occurrence.id, in: RoutineStore.shared.book)
+        }
+        guard await isAllowed(), stillWanted() else { return }
         let body = text(for: occurrence, routine: routine, streak: nil)
         try? await UNUserNotificationCenter.current().add(
             request(id: occurrence.id + snoozeSuffix, title: routine.title, body: body,
                     at: date.addingTimeInterval(RoutinePlan.backupDelay)))
+        if !stillWanted() { remove(ids: [occurrence.id]) }
     }
 
     /// Asks macOS once; afterwards answers from the saved choice.

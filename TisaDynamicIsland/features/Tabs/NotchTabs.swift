@@ -17,6 +17,7 @@ enum NotchTab: String, CaseIterable, Identifiable, Codable, Defaults.Serializabl
     case clipboard
     case downloads
     case aiUsage
+    case healthMonitor
     case fans
     case photoBooth
 
@@ -30,6 +31,7 @@ enum NotchTab: String, CaseIterable, Identifiable, Codable, Defaults.Serializabl
         case .clipboard: return "Clipboard"
         case .downloads: return "Downloads"
         case .aiUsage: return "AI Usage"
+        case .healthMonitor: return "Health Monitor"
         case .fans: return "Fans"
         case .photoBooth: return "Photo Booth"
         }
@@ -43,6 +45,7 @@ enum NotchTab: String, CaseIterable, Identifiable, Codable, Defaults.Serializabl
         case .clipboard: return "doc.on.clipboard.fill"
         case .downloads: return "arrow.down.circle.fill"
         case .aiUsage: return "sparkles"
+        case .healthMonitor: return "waveform.path.ecg"
         case .fans: return "fan.fill"
         case .photoBooth: return "camera.fill"
         }
@@ -56,6 +59,7 @@ enum NotchTab: String, CaseIterable, Identifiable, Codable, Defaults.Serializabl
         case .clipboard: return .clipboard
         case .downloads: return .downloads
         case .aiUsage: return .aiUsage
+        case .healthMonitor: return .healthMonitor
         case .fans: return .fans
         case .photoBooth: return .photoBooth
         }
@@ -69,6 +73,11 @@ enum NotchTab: String, CaseIterable, Identifiable, Codable, Defaults.Serializabl
         case .photoBooth: return Defaults[.enablePhotoBooth]
         default: return true
         }
+    }
+
+    static func allowedView(_ requested: NotchViews) -> NotchViews {
+        guard let tab = allCases.first(where: { $0.view == requested }) else { return requested }
+        return tab.isAvailable ? requested : .home
     }
 
     var unavailableReason: String? {
@@ -88,6 +97,24 @@ enum NotchTab: String, CaseIterable, Identifiable, Codable, Defaults.Serializabl
     /// The tabs the bar shows now, in order.
     static var visible: [NotchTab] {
         Array(Defaults[.notchTabs].filter(\.isAvailable).prefix(maxVisible))
+    }
+
+    /// In the tab bar now, for the switches in Settings.
+    var isShown: Bool { Defaults[.notchTabs].contains(self) && Self.visible.contains(self) }
+
+    /// Its switch works: the feature is on, and it's shown or there's room for it.
+    var canToggle: Bool { isAvailable && (isShown || Self.visible.count < Self.maxVisible) }
+
+    /// Puts the tab at the end of the bar, or takes it out.
+    func setShown(_ on: Bool) {
+        var tabs = Defaults[.notchTabs]
+        if on {
+            let visible = Self.visible
+            tabs = visible + [self] + tabs.filter { $0 != self && !visible.contains($0) }
+        } else {
+            tabs.removeAll { $0 == self }
+        }
+        Defaults[.notchTabs] = tabs
     }
 }
 

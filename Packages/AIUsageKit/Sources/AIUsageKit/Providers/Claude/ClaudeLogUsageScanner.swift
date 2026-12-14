@@ -449,7 +449,7 @@ actor ClaudeLogUsageScanner {
     private static func parseEntries(_ data: Data) -> [Entry] {
         guard let object = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any],
               let timestampRaw = object["timestamp"] as? String,
-              let timestamp = OpenUsageISO8601.date(from: timestampRaw),
+              let timestamp = AIUsageISO8601.date(from: timestampRaw),
               let message = object["message"] as? [String: Any],
               let usage = message["usage"] as? [String: Any],
               !hasUnsupportedNullField(object, message: message, usage: usage),

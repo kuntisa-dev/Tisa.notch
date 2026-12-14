@@ -2,7 +2,6 @@
 //  SoftwareUpdater.swift
 //  TisaDynamicIsland
 //
-//  Created by Richard Kunkli on 09/08/2024.
 //
 
 import SwiftUI
@@ -29,8 +28,10 @@ struct CheckForUpdatesView: View {
     }
     
     var body: some View {
-        Button("Check for Updates…", action: updater.checkForUpdates)
-            .disabled(!checkForUpdatesViewModel.canCheckForUpdates)
+        Button(action: updater.checkForUpdates) {
+            Label("Check for Updates…", systemImage: "arrow.triangle.2.circlepath")
+        }
+        .disabled(!checkForUpdatesViewModel.canCheckForUpdates)
     }
 }
 
@@ -48,20 +49,22 @@ struct UpdaterSettingsView: View {
     
     var body: some View {
         Section {
-            Toggle("Automatically check for updates", isOn: $automaticallyChecksForUpdates)
+            Toggle(isOn: $automaticallyChecksForUpdates) {
+                SettingsLabel("Automatically check for updates", "arrow.triangle.2.circlepath", SettingsTint.blue)
+            }
                 .onChange(of: automaticallyChecksForUpdates) { _, newValue in
                     updater.automaticallyChecksForUpdates = newValue
                 }
             
-            Toggle("Automatically download updates", isOn: $automaticallyDownloadsUpdates)
+            Toggle(isOn: $automaticallyDownloadsUpdates) {
+                SettingsSubLabel("Automatically download updates", "arrow.down.circle")
+            }
                 .disabled(!automaticallyChecksForUpdates)
                 .onChange(of: automaticallyDownloadsUpdates) { _, newValue in
                     updater.automaticallyDownloadsUpdates = newValue
                 }
         } header: {
-            HStack {
-                Text("Software updates")
-            }
+            SettingsHeading("Software updates", "arrow.down.app")
         }
     }
 }

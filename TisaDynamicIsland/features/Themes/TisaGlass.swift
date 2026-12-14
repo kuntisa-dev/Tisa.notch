@@ -88,6 +88,77 @@ struct DrawnGlass<S: Shape>: View {
     }
 }
 
+// MARK: - Text on glass
+
+/// The system blur of whatever is behind it in the notch window: the theme's picture, still or
+/// moving. macOS draws it, so it costs the main thread nothing per frame, and with Reduce
+/// transparency on macOS makes it solid.
+private struct WindowBlur: NSViewRepresentable {
+    func makeNSView(context: Context) -> NSVisualEffectView {
+        let view = NSVisualEffectView()
+        view.material = .hudWindow
+        view.blendingMode = .withinWindow
+        view.state = .active
+        return view
+    }
+
+    func updateNSView(_ nsView: NSVisualEffectView, context: Context) {}
+}
+
+/// Frosted glass (Settings › Themes › Text on glass): the picture blurred, then darkened so
+/// letters read on it (GlassSpec.frostedTint), with a faint rim.
+struct FrostedGlass<S: Shape>: View {
+    let shape: S
+
+    var body: some View {
+        ZStack {
+            WindowBlur()
+            Color.black.opacity(GlassSpec.frostedTint)
+            LinearGradient(colors: [Color.white.opacity(GlassSpec.frostedShine), .clear], startPoint: .top, endPoint: .center)
+        }
+        .clipShape(shape)
+        .overlay(shape.stroke(Color.white.opacity(0.22), lineWidth: 0.8))
+        .allowsHitTesting(false)
+    }
+}
+
+extension View {
+    /// The glass behind the tab bar, the round buttons and the feature name. When the cards are
+    /// see-through it follows Text on glass, so the header reads as well as the cards; otherwise
+    /// it is the usual glass.
+    @ViewBuilder
+    func headerGlass<S: Shape>(in shape: S, tint: Color? = nil) -> some View {
+        switch Ink.glassMode {
+        case .frosted:
+            self.background { FrostedGlass(shape: shape) }
+        case .strongLetters:
+            self.background { shape.fill(Color.black.opacity(GlassSpec.strongTint)) }
+                .tisaGlass(in: shape, tint: tint)
+        case .darkPills:
+            self.background { shape.fill(Color.black.opacity(GlassSpec.pillTint)) }
+                .tisaGlass(in: shape, tint: tint)
+        case nil:
+            self.tisaGlass(in: shape, tint: tint)
+        }
+    }
+
+    /// The shadow under letters and icons that sit on see-through glass: stronger with Strong
+    /// letters, a light one otherwise, none on dark cards.
+    @ViewBuilder
+    func glassTextShadow() -> some View {
+        switch Ink.glassMode {
+        case .strongLetters:
+            self.shadow(color: .black.opacity(GlassSpec.strongShadow), radius: 1, y: 1)
+                .shadow(color: .black.opacity(GlassSpec.strongHalo), radius: 3)
+                .shadow(color: .black.opacity(GlassSpec.strongGlow), radius: 6)
+        case .frosted, .darkPills:
+            self.shadow(color: .black.opacity(0.6), radius: 1, y: 1)
+        case nil:
+            self
+        }
+    }
+}
+
 // MARK: - Notch backdrop
 
 /// Replaces the flat black behind the notch. The top stays pure black so
@@ -100,6 +171,14 @@ struct NotchBackdrop: View {
     @Default(.tisaGlassStyle) private var glassStyle
     @Default(.tisaAmbientGlow) private var ambientGlow
     @Default(.notchTheme) private var theme
+    @DecorationModes private var seasonModes
+    @Default(.christmasLevel) private var christmasLevel
+    @Default(.khmerNewYearLevel) private var khmerNewYearLevel
+    @Default(.halloweenLevel) private var halloweenLevel
+
+    private var season: Season? {
+        seasonModes.current()
+    }
 
     private var showGlow: Bool {
         isOpen && glassStyle && ambientGlow && theme == .classic
@@ -125,8 +204,41 @@ struct NotchBackdrop: View {
             }
 
             if isOpen && theme != .classic {
-                ThemeBackdrop(theme: theme)
+                ThemeBackdrop(theme: theme, playsMotion: true)
                     .transition(.opacity)
+            }
+
+            // Behind the tiles, over the theme.
+            if isOpen && season == .avengers {
+                AvengersSky()
+                    .transition(.opacity)
+            }
+
+            if isOpen && christmasLevel.shows(.fallingSnow, in: season) {
+                ChristmasSnow()
+                    .transition(.opacity)
+            }
+
+            if isOpen && khmerNewYearLevel.shows(.petals, in: season) {
+                KhmerPetals()
+                    .transition(.opacity)
+            }
+
+            if isOpen && halloweenLevel.shows(.leaves, in: season) {
+                HalloweenLeaves()
+                    .transition(.opacity)
+            }
+
+            if isOpen && christmasLevel.shows(.sleigh, in: season) {
+                ChristmasSleigh()
+            }
+
+            if isOpen && halloweenLevel.shows(.witch, in: season) {
+                HalloweenWitch()
+            }
+
+            if isOpen && khmerNewYearLevel.shows(.kite, in: season) {
+                KhmerNewYearKite()
             }
 
             if showGlow {
@@ -204,8 +316,8 @@ struct GlassCircleButton: View {
     var body: some View {
         Button(action: action) {
             Image(systemName: icon)
-                .font(.system(size: 12, weight: .semibold))
-                .foregroundStyle(Ink.colorIcons ? Ink.headerButton(icon) : .white.opacity(hovering ? 1 : 0.85))
+                .font(.system(size: NotchIcon.header, weight: .semibold))
+                .foregroundStyle(Ink.colorIcons ? NotchInk.readable(Ink.headerButton(icon)) : hovering ? NotchInk.primary : NotchInk.secondary)
                 .frame(width: 28, height: 28)
                 .contentShape(Circle())
                 .modifier(GlassCircleBackground(enabled: glassStyle, hovering: hovering))
@@ -225,7 +337,8 @@ private struct GlassCircleBackground: ViewModifier {
     func body(content: Content) -> some View {
         if enabled {
             content
-                .tisaGlass(in: Circle(), tint: hovering ? Color.white.opacity(0.25) : nil)
+                .glassTextShadow()
+                .headerGlass(in: Circle(), tint: hovering ? Color.white.opacity(0.25) : nil)
                 .scaleEffect(hovering ? 1.06 : 1)
         } else {
             content.background(Circle().fill(.black))
@@ -242,20 +355,20 @@ struct TisaGlassSection: View {
     var body: some View {
         Section {
             Defaults.Toggle(key: .tisaGlassStyle) {
-                Text("Liquid Glass style")
+                SettingsLabel("Liquid Glass style", "drop.fill", SettingsTint.sky)
             }
             Defaults.Toggle(key: .tisaAmbientGlow) {
-                Text("Album color glow behind the player")
+                SettingsSubLabel("Album color glow behind the player", "sun.max.fill")
             }
             .disabled(!glassStyle)
             if #available(macOS 26.0, *) {
                 Defaults.Toggle(key: .tisaNativeGlass) {
-                    Text("Use the system Liquid Glass material")
+                    SettingsSubLabel("Use the system Liquid Glass material", "square.on.square")
                 }
                 .disabled(!glassStyle)
             }
         } header: {
-            Text("Tisa Dynamic Island look")
+            SettingsHeading("Tisa Dynamic Island look", "sparkles")
         } footer: {
             Text("Glass tabs, buttons and cards, a soft glow in your album's colors and a light rim around the open notch. Turn it off for the original flat black look.")
                 .foregroundStyle(.secondary)

@@ -2,7 +2,7 @@
 
 <p align="center">Turns the MacBook notch into a small Dynamic Island: music controls, calendar, file shelf, clipboard history, a Photo Booth and a Khmer postage-stamp booth.</p>
 
-Tisa Dynamic Island is a personal fork of [Boring Notch](https://github.com/TheBoredTeam/boring.notch) by TheBoredTeam, with extra features and a Liquid Glass look.
+Tisa Dynamic Island is made by Tisa, with a Liquid Glass look.
 
 <p align="center"><img src="docs/screenshots/desktop.jpg" alt="Tisa Dynamic Island open on a MacBook, showing music, AI usage, fans and app shortcuts under the notch" width="900"></p>
 
@@ -24,8 +24,7 @@ You need a Mac running **macOS 15 Sequoia or later**. A Mac with a notch looks b
 any Mac works. There's no ready-made Mac download yet, so you build the app yourself.
 It takes about 15 minutes the first time, and you only copy and paste.
 
-> The Windows ZIP doesn't run on a Mac, and GitHub's green **Code → Download ZIP**
-> button gives you source code, not an app. Follow the steps below instead.
+> GitHub’s **Code → Download ZIP** button downloads the source code. Follow the steps below to build the app.
 
 ### Step 1: Get Xcode (one time)
 
@@ -53,7 +52,7 @@ If macOS asks to use your keychain, type your Mac password and click **Always Al
 
 ### Step 3: Put it in Applications and open it
 
-1. Quit **Boring Notch** or any older copy of Tisa Dynamic Island if one is running.
+1. Quit any other notch app or older copy of Tisa Dynamic Island if one is running.
 2. Paste this into Terminal to copy the app into Applications and open it:
 
    ```bash
@@ -80,6 +79,7 @@ To start it automatically, open **sparkle icon → Settings → General** and tu
   appear in the notch.
 - **Shelf:** drag files onto the notch to keep them handy.
 - **Calendar:** pick a day to add notes or routines.
+- **Health Monitor:** choose **sparkle icon → Health Monitor** to see CPU load, RAM use and pressure, and GPU utilization. The charts update every two seconds while the tab is open. You can pin it with **Edit Tabs…**.
 - **Settings:** **sparkle icon → Settings**. Use **Home & Tabs** for tabs and tiles,
   and **Themes** for the look.
 - **Quit:** **sparkle icon → Quit**.
@@ -139,8 +139,7 @@ git pull
 ```
 
 Quit the app, then repeat **Step 3**. Your settings stay. Fan control keeps working
-without reinstalling. (Use this repository for updates; the app's **Check for Updates**
-menu item points to the original Boring Notch.)
+without reinstalling. (Use this repository for updates; the app doesn't update itself yet.)
 
 > **Cloned before 13 November 2026?** The repository history was cleaned up, so
 > `git pull` will fail. Delete your old **Tisa.notch** folder and start again from Step 2.
@@ -172,31 +171,9 @@ To run from Xcode instead, open **TisaDynamicIsland.xcodeproj**. Under
 **TisaDynamicIsland** scheme with **My Mac** and press **⌘R**. Debug builds can't
 control fans.
 
-## Download and install on Windows
-
-**Windows 11 x64 desktops and laptops:** [Download Windows v0.3.2](https://github.com/kuntisa-dev/Tisa.notch/releases/tag/windows-v0.3.2).
-This is an early development build. Native Windows acceptance testing is still pending,
-and it does not yet include every Mac feature.
-
-1. Open the release link and expand **Assets**.
-2. Download **TisaDynamicIsland-windows-x64-0.3.2.zip**. Choose the Windows ZIP;
-   the automatically generated **Source code** downloads contain source, not the runnable app.
-3. Right-click the ZIP in File Explorer → **Extract All**. Keep the entire extracted folder.
-4. Open the extracted folder and double-click **TisaDynamicIsland.exe**.
-   No Xcode, Visual Studio, .NET SDK or separate .NET runtime installation is required.
-5. The island appears near the top of your display. Press **Ctrl + Alt + Space** to open it,
-   or use its tray icon. Choose your monitor and layout in **Settings → Desktop & displays**.
-
-To test this development build, quit the app from its tray menu, then double-click
-**Test-Windows.cmd** in the same extracted folder. It creates local results on your Desktop
-and uploads nothing. See [the full Windows guide](Windows/README.md) for features, updates,
-uninstallation and the manual test checklist.
-
-This repository and its release downloads are public. No collaborator invitation is required.
-
 ## Features
 
-From Boring Notch:
+Core features:
 
 - Music controls with album art and a visualizer (Apple Music, Spotify, YouTube Music and more)
 - Calendar and reminders
@@ -204,7 +181,7 @@ From Boring Notch:
 - Volume, brightness and keyboard-backlight HUD that replaces the macOS one
 - Battery status and a camera mirror
 
-Added in Tisa Dynamic Island (details in [CUSTOM_FEATURES.md](CUSTOM_FEATURES.md)):
+More (details in [CUSTOM_FEATURES.md](CUSTOM_FEATURES.md)):
 
 - Microphone mute shortcut (⌃⌥M)
 - Clipboard history tab (⌃⌥V)
@@ -216,18 +193,13 @@ Added in Tisa Dynamic Island (details in [CUSTOM_FEATURES.md](CUSTOM_FEATURES.md
 
 ## Requirements
 
-**Windows version:** a native Windows 11 port is in early development. See
-[Windows build instructions and current status](Windows/README.md). It does not yet match all Mac features.
-
 - macOS 15 Sequoia or later to run the Mac app
 - Xcode 26 or later and a macOS version supported by that Xcode release to build
 - See [Install and use on Mac](#install-and-use-on-mac) above for the complete steps.
 
 ## License and credits
 
-Tisa Dynamic Island is licensed under the GNU General Public License v3.0, the same as Boring Notch. See [LICENSE](LICENSE) and [THIRD_PARTY_LICENSES](THIRD_PARTY_LICENSES).
-
-Based on [Boring Notch](https://github.com/TheBoredTeam/boring.notch) by TheBoredTeam and its contributors. Icon by [@maxtron95](https://github.com/maxtron95). Media control uses [mediaremote-adapter](https://github.com/ungive/mediaremote-adapter), and the shelf started from [NotchDrop](https://github.com/Lakr233/NotchDrop).
+Copyright © 2026 kuntisa-dev. All rights reserved. See [LICENSE](LICENSE).
 
 ## GitHub automation
 

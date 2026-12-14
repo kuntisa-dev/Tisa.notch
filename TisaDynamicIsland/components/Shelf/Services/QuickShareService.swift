@@ -2,7 +2,6 @@
 //  QuickShareService.swift
 //  TisaDynamicIsland
 //
-//  Created by Alexander on 2025-09-24.
 //
 
 import AppKit
@@ -25,7 +24,8 @@ class QuickShareService: ObservableObject {
     // Hold security-scoped URLs during sharing
     private var sharingAccessingURLs: [URL] = []
     private var lifecycleDelegate: SharingLifecycleDelegate?
-   
+    private var lastSharedTempFile: URL?
+
     init() {
         Task {
             await discoverAvailableProviders()
@@ -171,8 +171,8 @@ private class SharingServiceDelegate: NSObject {}
                 await shareFilesOrText([text], using: shareProvider, from: view)
             } else {
                 if let tempTextURL = await TemporaryFileStorageService.shared.createTempFile(for: .text(text)) {
+                    keepUntilNextShare(tempTextURL)
                     await shareFilesOrText([tempTextURL], using: shareProvider, from: view)
-                    TemporaryFileStorageService.shared.removeTemporaryFileIfNeeded(at: tempTextURL)
                 } else {
                     await shareFilesOrText([text], using: shareProvider, from: view)
                 }
@@ -180,6 +180,86 @@ private class SharingServiceDelegate: NSObject {}
         } else if !itemsToShare.isEmpty {
             await shareFilesOrText(itemsToShare, using: shareProvider, from: view)
         }
+    }
+
+    // MARK: - Clipboard
+
+    private enum ClipboardKind { case files, image, text }
+
+    /// Whether the clipboard holds files, an image (such as a screenshot) or text to send.
+    static var clipboardHasShareableContent: Bool {
+        clipboardKind(of: .general) != nil
+    }
+
+    /// Sends what is on the clipboard: copied files as they are, an image as a PNG file,
+    /// a single web link as a link, and any other text as text.
+    @MainActor
+    func shareClipboard(using provider: QuickShareProvider, from view: NSView?) async {
+        let pasteboard = NSPasteboard.general
+        switch Self.clipboardKind(of: pasteboard) {
+        case .files:
+            let urls = pasteboard.readObjects(forClasses: [NSURL.self], options: [.urlReadingFileURLsOnly: true]) as? [URL] ?? []
+            await shareFilesOrText(urls, using: provider, from: view)
+        case .image:
+            guard let png = Self.pngData(from: pasteboard),
+                  let fileURL = await TemporaryFileStorageService.shared.createTempFile(for: .data(png, suggestedName: Self.screenshotFileName())) else { return }
+            keepUntilNextShare(fileURL)
+            await shareFilesOrText([fileURL], using: provider, from: view)
+        case .text:
+            guard let text = pasteboard.string(forType: .string) else { return }
+            let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+            if !trimmed.contains(where: \.isWhitespace), let link = URL(string: trimmed),
+               ["http", "https"].contains(link.scheme?.lowercased()) {
+                await shareFilesOrText([link], using: provider, from: view)
+            } else if provider.supportsRawText {
+                await shareFilesOrText([text], using: provider, from: view)
+            } else if let fileURL = await TemporaryFileStorageService.shared.createTempFile(for: .text(text)) {
+                keepUntilNextShare(fileURL)
+                await shareFilesOrText([fileURL], using: provider, from: view)
+            }
+        case nil:
+            return
+        }
+    }
+
+    private static func clipboardKind(of pasteboard: NSPasteboard) -> ClipboardKind? {
+        // Finder puts the files' icons and names on the clipboard too, so files win.
+        if pasteboard.canReadObject(forClasses: [NSURL.self], options: [.urlReadingFileURLsOnly: true]) {
+            return .files
+        }
+        // Otherwise the copying app lists its main form first.
+        for type in pasteboard.types ?? [] {
+            if type == .png || type == .tiff { return .image }
+            if type == .string,
+               let text = pasteboard.string(forType: .string),
+               !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                return .text
+            }
+        }
+        return nil
+    }
+
+    private static func pngData(from pasteboard: NSPasteboard) -> Data? {
+        if let png = pasteboard.data(forType: .png) { return png }
+        guard let tiff = pasteboard.data(forType: .tiff),
+              let bitmap = NSBitmapImageRep(data: tiff) else { return nil }
+        return bitmap.representation(using: .png, properties: [:])
+    }
+
+    /// Named like a macOS screenshot, so it arrives with a sensible name.
+    private static func screenshotFileName() -> String {
+        let formatter = DateFormatter()
+        formatter.dateFormat = "yyyy-MM-dd 'at' HH.mm.ss"
+        return "Screenshot \(formatter.string(from: Date())).png"
+    }
+
+    /// AirDrop reads the file only once a device is picked, after the share sheet is gone,
+    /// so a file made for a send is removed when the next send starts, not straight away.
+    private func keepUntilNextShare(_ fileURL: URL) {
+        if let previous = lastSharedTempFile {
+            TemporaryFileStorageService.shared.removeTemporaryFileIfNeeded(at: previous)
+        }
+        lastSharedTempFile = fileURL
     }
 
     private func resolveShelfItemBookmark(for fileURL: URL) async -> URL? {

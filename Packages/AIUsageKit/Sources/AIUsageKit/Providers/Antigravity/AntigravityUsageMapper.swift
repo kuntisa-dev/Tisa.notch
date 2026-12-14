@@ -82,7 +82,7 @@ enum AntigravityUsageMapper {
                 AppLog.warn(LogTag.plugin("antigravity"), "quota summary: bucket '\(id)' has no usable remainingFraction; dropping its line")
                 continue
             }
-            pooled[id] = (fraction, bucket.resetTime.flatMap { OpenUsageISO8601.date(from: $0) })
+            pooled[id] = (fraction, bucket.resetTime.flatMap { AIUsageISO8601.date(from: $0) })
         }
 
         var lines: [MetricLine] = summaryBuckets.compactMap { spec in
@@ -129,7 +129,7 @@ enum AntigravityUsageMapper {
         return line(
             pool: AntigravityMetric.argonWeeklyLabel,
             fraction: fraction,
-            resetTime: bucket.resetTime.flatMap { OpenUsageISO8601.date(from: $0) },
+            resetTime: bucket.resetTime.flatMap { AIUsageISO8601.date(from: $0) },
             periodMs: MetricPeriod.weekMs
         )
     }
@@ -205,7 +205,7 @@ enum AntigravityUsageMapper {
                 label: id,
                 modelID: id,
                 remainingFraction: bucket.remainingFraction ?? 0,
-                resetTime: bucket.resetTime.flatMap { OpenUsageISO8601.date(from: $0) }
+                resetTime: bucket.resetTime.flatMap { AIUsageISO8601.date(from: $0) }
             )
         }
     }
@@ -337,7 +337,7 @@ enum AntigravityUsageMapper {
             label: label,
             modelID: modelID,
             remainingFraction: quota?.remainingFraction ?? 0,
-            resetTime: quota?.resetTime.flatMap { OpenUsageISO8601.date(from: $0) }
+            resetTime: quota?.resetTime.flatMap { AIUsageISO8601.date(from: $0) }
         )
     }
 }

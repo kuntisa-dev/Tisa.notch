@@ -4,17 +4,17 @@ import Observation
 /// The single source of truth for which providers are turned on.
 ///
 /// Two storage modes, distinguished by which key exists:
-/// - **Legacy disabled-list** (`openusage.disabledProviders.v1`): only the *disabled* IDs are persisted.
+/// - **Legacy disabled-list** (`aiusage.disabledProviders.v1`): only the *disabled* IDs are persisted.
 ///   "Everything on" is an empty set, so a provider shipped in a future release defaults to enabled.
 ///   Since the v2 settings migration converted every install to enabled-list mode, this branch is a
 ///   dormant read path kept for downgrade safety only.
-/// - **Enabled-list** (`openusage.enabledProviders.v1`): only the *enabled* IDs are persisted. Fresh
+/// - **Enabled-list** (`aiusage.enabledProviders.v1`): only the *enabled* IDs are persisted. Fresh
 ///   installs start in this mode with nothing on (see `FirstRunSeeder`) until the welcome screen turns
 ///   on the user's picks; existing installs were migrated into it (settings schema v2).
 ///
 /// When the enabled-list key exists it wins; the legacy key is ignored.
 ///
-/// A third set — **known provider IDs** (`openusage.knownProviders.v1`) — records every provider this
+/// A third set — **known provider IDs** (`aiusage.knownProviders.v1`) — records every provider this
 /// install has ever seen. In enabled-list mode "absent from the enabled set" is ambiguous (deliberately
 /// turned off, or didn't exist yet?); the known set resolves it. `NewProviderSeeder` diffs the registry
 /// against it each launch and credential-probes only the never-seen providers, so a user's choice to
@@ -22,9 +22,9 @@ import Observation
 @MainActor
 @Observable
 final class ProviderEnablementStore {
-    private static let disabledStorageKey = "openusage.disabledProviders.v1"
-    private static let enabledStorageKey = "openusage.enabledProviders.v1"
-    private static let knownStorageKey = "openusage.knownProviders.v1"
+    private static let disabledStorageKey = "aiusage.disabledProviders.v1"
+    private static let enabledStorageKey = "aiusage.enabledProviders.v1"
+    private static let knownStorageKey = "aiusage.knownProviders.v1"
 
     /// Posted when the enabled-provider set actually changes. The refresh loop listens for this to wake
     /// early and fetch a newly-enabled provider promptly, instead of waiting out the full interval —

@@ -1,0 +1,1180 @@
+<title>Khmer New Year Notch Lab</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Noto+Sans+Khmer:wght@500;600&family=JetBrains+Mono:wght@500;600&family=Pixelify+Sans:wght@500;700&display=swap">
+<style>
+/* Layout: a mock top-of-screen stage first, then the proposed settings beside a "showing now" card. */
+:root {
+  --bg: #efedf4;
+  --surface: #ffffff;
+  --fg: #1c1726;
+  --muted: #615a70;
+  --line: #dcd6e6;
+  --chip: #e8e3f0;
+  --accent: #a8243f;      /* maroon: marks what's new */
+  --on: #6b3fa0;          /* festival purple: switches and picks that are on */
+  --knob: #ffffff;
+  --wall-a: #0f1a33;
+  --wall-b: #2a1d4d;
+  --wall-c: #6b2a4a;
+  --wall-d: #8a5a1a;
+  --font-display: "Pixelify Sans", "Courier New", monospace;
+  --font-body: "Figtree", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0f0c15; --surface: #18131f; --fg: #ebe5f3; --muted: #9b91ab; --line: #2b2436;
+    --chip: #221b2c; --accent: #f2c14e; --on: #a47cff; --knob: #f5f2f9; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0f0c15; --surface: #18131f; --fg: #ebe5f3; --muted: #9b91ab; --line: #2b2436;
+  --chip: #221b2c; --accent: #f2c14e; --on: #a47cff; --knob: #f5f2f9; color-scheme: dark;
+}
+body { background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 15px; line-height: 1.5; }
+
+.page {
+  max-width: 1120px; margin: 0 auto; display: grid; gap: 20px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 28px 56px;
+}
+.eyebrow { font: 600 11.5px var(--font-mono); letter-spacing: .09em; text-transform: uppercase; color: var(--muted); margin: 0 0 6px; }
+h1 { font-family: var(--font-display); font-weight: 700; font-size: clamp(28px, 4.4vw, 40px); line-height: 1.05; margin: 0; text-wrap: balance; }
+h1 .pumpkin { color: var(--accent); }
+.lede { margin: 10px 0 0; color: var(--muted); max-width: 68ch; }
+
+.stage-card { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
+.stage {
+  position: relative; width: 100%; overflow: hidden; touch-action: manipulation;
+  background:
+    radial-gradient(70% 120% at 85% 125%, var(--wall-d) 0%, transparent 60%),
+    radial-gradient(60% 110% at 8% 125%, var(--wall-c) 0%, transparent 62%),
+    linear-gradient(180deg, var(--wall-a), var(--wall-b));
+}
+.world { position: absolute; top: 0; left: 0; width: 760px; height: 236px; transform-origin: 0 0; }
+.menubar {
+  position: absolute; left: 0; right: 0; top: 0; height: 32px; display: flex; align-items: center; justify-content: space-between;
+  padding: 0 14px; box-sizing: border-box; background: rgba(10, 6, 20, .38); color: rgba(255, 255, 255, .88);
+  font: 600 11.5px -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
+}
+.menubar span { display: flex; gap: 14px; white-space: nowrap; }
+canvas.layer { position: absolute; left: 0; top: 0; width: 760px; height: 236px; pointer-events: none; }
+
+.content { position: absolute; left: 60px; top: 0; width: 640px; height: 190px; color: #fff;
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", Arial, sans-serif; }
+.content svg { display: block; }
+.tabs { position: absolute; left: 26px; top: 4px; display: flex; gap: 2px; padding: 2px; border-radius: 13px; background: rgba(255, 255, 255, .07); }
+.tab { width: 26px; height: 22px; border-radius: 11px; display: grid; place-items: center; }
+.tab.on { background: #ececf0; }
+.tab svg { width: 15px; height: 15px; }
+.rbtn { position: absolute; top: 4px; width: 26px; height: 26px; border-radius: 50%; background: rgba(255, 255, 255, .09); display: grid; place-items: center; }
+.rbtn svg { width: 14px; height: 14px; }
+.card { position: absolute; box-sizing: border-box; border-radius: 15px; border: 1px solid rgba(255, 255, 255, .22); background: rgba(30, 28, 40, .5); }
+.music .art { position: absolute; left: 10px; top: 10px; width: 50px; height: 50px; border-radius: 12px; display: grid; place-items: center;
+  background: linear-gradient(140deg, #f08a24, #8a2f6b 55%, #2b1846); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .14); }
+.music .meta { position: absolute; left: 68px; right: 8px; top: 11px; display: grid; gap: 4px; justify-items: start; min-width: 0; }
+.meta b, .meta span { max-width: 100%; box-sizing: border-box; background: rgba(0, 0, 0, .38); border-radius: 6px; padding: 1px 5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.meta b { font-size: 12px; }
+.meta span { font-size: 10.5px; font-weight: 600; color: rgba(255, 255, 255, .9); }
+.prog { position: absolute; left: 10px; right: 10px; top: 74px; display: flex; align-items: center; gap: 6px; font-size: 9.5px; color: rgba(255, 255, 255, .72); font-variant-numeric: tabular-nums; }
+.prog i { flex: 1; height: 3px; border-radius: 2px; background: rgba(255, 255, 255, .18); position: relative; overflow: hidden; }
+.prog em, .bar em { position: absolute; top: 0; bottom: 0; left: 0; border-radius: 2px; background: #f2f2f5; }
+.ctrl { position: absolute; left: 8px; right: 8px; bottom: 8px; height: 36px; border-radius: 18px; background: rgba(255, 255, 255, .07); display: flex; align-items: center; justify-content: space-around; }
+.ctrl svg { width: 14px; height: 14px; }
+.ctrl .play { width: 28px; height: 28px; border-radius: 50%; background: #e9e9ee; display: grid; place-items: center; }
+.ai { padding: 8px 10px; display: grid; gap: 3px; align-content: center; }
+.airow { display: flex; align-items: center; gap: 5px; font-size: 11px; }
+.airow .logo { width: 13px; height: 13px; border-radius: 4px; flex: none; }
+.airow .chip { margin-left: auto; font-size: 9.5px; padding: 1px 5px; border-radius: 6px; background: rgba(0, 0, 0, .38); font-variant-numeric: tabular-nums; }
+.airow .pct { font-variant-numeric: tabular-nums; }
+.bar { height: 3px; border-radius: 2px; background: rgba(255, 255, 255, .14); position: relative; overflow: hidden; margin-bottom: 2px; }
+.cpu { padding: 7px 10px; display: grid; align-content: space-between; }
+.cpurow { display: flex; align-items: center; justify-content: space-between; gap: 6px; font-size: 11px; font-weight: 600; }
+.cpurow .who { display: flex; align-items: center; gap: 4px; }
+.temp { font-size: 21px; color: #3ddc84; font-weight: 700; font-variant-numeric: tabular-nums; }
+.rpm { color: #7dbbff; font-variant-numeric: tabular-nums; }
+.fanbtn { width: 40px; height: 22px; border-radius: 11px; background: #ececf0; display: grid; place-items: center; }
+.apps { display: grid; grid-template-columns: repeat(2, 26px); justify-content: center; align-content: center; gap: 15px 13px; }
+.app { width: 26px; height: 26px; border-radius: 7px; position: relative; box-shadow: 0 2px 4px rgba(0, 0, 0, .35), inset 0 0 0 1px rgba(255, 255, 255, .14); }
+.app::after { content: ""; position: absolute; left: 50%; bottom: -6px; width: 3px; height: 3px; margin-left: -1.5px; border-radius: 50%; background: rgba(255, 255, 255, .55); }
+.q { position: absolute; left: 514px; width: 92px; height: 30px; box-sizing: border-box; border-radius: 10px; background: rgba(30, 28, 40, .55); border: 1px solid rgba(255, 255, 255, .1); display: grid; place-items: center; }
+.q svg { width: 15px; height: 15px; }
+
+.toolbar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; padding: 12px 14px; border-top: 1px solid var(--line); }
+.hint { color: var(--muted); font-size: 13px; flex: 1 1 260px; min-width: 0; text-align: right; }
+.seg { display: inline-flex; background: var(--chip); border-radius: 9px; padding: 3px; gap: 2px; flex-wrap: wrap; }
+.seg button { border: 0; background: transparent; color: var(--fg); font: 600 13px var(--font-body); padding: 5px 11px; border-radius: 7px; cursor: pointer; }
+.seg button[aria-pressed="true"] { background: var(--surface); box-shadow: 0 1px 2px rgba(0, 0, 0, .14); }
+.btn { border: 1px solid var(--line); background: var(--surface); color: var(--fg); font: 600 13px var(--font-body); padding: 6px 12px; border-radius: 8px; cursor: pointer; }
+.btn:hover:not(:disabled) { border-color: var(--muted); }
+.btn:disabled { opacity: .45; cursor: not-allowed; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.board { display: grid; grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr); gap: 20px; align-items: start; }
+.main-col { display: grid; gap: 14px; min-width: 0; }
+.settings { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 16px; display: grid; gap: 14px; }
+.set-head { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+.set-head h2, .group h2 { font: 600 11.5px var(--font-mono); letter-spacing: .09em; text-transform: uppercase; color: var(--muted); margin: 0; }
+.set-group { border: 1px solid var(--line); border-radius: 10px; }
+.set-row { display: flex; align-items: center; justify-content: space-between; gap: 10px 14px; padding: 12px 14px; flex-wrap: wrap; }
+.set-row + .set-row { border-top: 1px solid var(--line); }
+.set-label { display: grid; gap: 2px; min-width: 0; flex: 1 1 220px; }
+.set-label b { font-weight: 600; font-size: 14.5px; }
+.set-label small { color: var(--muted); font-size: 12.5px; line-height: 1.4; }
+.set-row select { font: 600 13px var(--font-body); color: var(--fg); background: var(--chip); border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; cursor: pointer; }
+.levels { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.level { text-align: left; border: 1px solid var(--line); background: var(--bg); color: var(--fg); border-radius: 10px; padding: 12px; cursor: pointer; display: grid; gap: 6px; align-content: start; font: inherit; }
+.level:hover { border-color: var(--muted); }
+.level[aria-pressed="true"] { border-color: var(--on); box-shadow: inset 0 0 0 1px var(--on); background: color-mix(in srgb, var(--on) 9%, var(--surface)); }
+.level .lv-name { font-family: var(--font-display); font-size: 19px; font-weight: 700; line-height: 1.1; }
+.level .lv-lead { font-size: 12.5px; color: var(--muted); }
+.level .lv-items { display: grid; gap: 3px; font-size: 13px; }
+.level .lv-items span::before { content: "+ "; color: var(--accent); font-weight: 700; }
+.dim { opacity: .45; }
+.tag { display: inline-block; margin-left: 6px; font: 600 10px var(--font-mono); letter-spacing: .05em; text-transform: uppercase; padding: 1px 6px; border-radius: 5px; vertical-align: 1px; white-space: nowrap; color: var(--accent); background: color-mix(in srgb, var(--accent) 14%, transparent); }
+.group { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; display: grid; gap: 11px; align-content: start; }
+.row { display: flex; align-items: center; gap: 10px; }
+.row label, .row .lbl { flex: 1; min-width: 0; font-size: 14px; line-height: 1.35; cursor: pointer; }
+.row .lbl { cursor: default; }
+.segrow { flex-wrap: wrap; }
+.sw { appearance: none; -webkit-appearance: none; margin: 0; flex: none; width: 34px; height: 20px; border-radius: 10px; background: var(--line); position: relative; cursor: pointer; transition: background .15s; }
+.sw::after { content: ""; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%; background: var(--knob); box-shadow: 0 1px 2px rgba(0, 0, 0, .3); transition: transform .15s; }
+.sw:checked { background: var(--on); }
+.sw:checked::after { transform: translateX(14px); }
+
+.side { display: grid; gap: 14px; }
+.picks ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 5px; }
+.picks li { display: flex; gap: 8px; align-items: baseline; font-size: 14px; }
+.picks li::before { content: ""; flex: none; width: 7px; height: 7px; background: var(--accent); transform: translateY(-1px); }
+.picks .empty::before { background: var(--line); }
+.picks .meta-line { font-size: 13px; color: var(--muted); margin: 0; }
+.picks textarea { width: 100%; box-sizing: border-box; min-height: 90px; font: 500 12px var(--font-mono); color: var(--fg); background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 8px; resize: vertical; }
+.notes ul { margin: 0; padding-left: 18px; display: grid; gap: 7px; font-size: 13.5px; }
+.notes li::marker { color: var(--muted); }
+
+@media (max-width: 860px) {
+  .board { grid-template-columns: minmax(0, 1fr); }
+  .hint { text-align: left; flex-basis: 100%; }
+}
+@media (max-width: 620px) { .levels { grid-template-columns: minmax(0, 1fr); } }
+@media (prefers-reduced-motion: reduce) { .sw, .sw::after { transition: none; } }
+</style>
+
+<div class="page">
+  <header>
+    <p class="eyebrow">Tisa Dynamic Island · Prototype</p>
+    <h1>Khmer New Year Notch <span class="pumpkin">Lab</span></h1>
+    <p class="lede">A preview of Khmer New Year decorations in 16-bit pixel art, drawn on a copy of the Home tab at real size (640 × 190 pt). Nothing here is in the app yet. A boy and a girl in traditional clothes play Chol Chhoung (ចោលឈូង) beside a little pagoda. It works like Christmas and Halloween: one choice for how festive, plus the light colours.</p>
+  </header>
+
+  <section class="stage-card" aria-label="Notch preview">
+    <div class="stage" id="stage" role="img" aria-label="A MacBook notch decorated for Khmer New Year, with festival lights, flags on the cards, a pagoda with sand stupas, a sugar palm and two children playing Chol Chhoung">
+      <div class="world" id="world">
+        <div class="menubar"><span><b>Tisa</b><span>File</span><span>Edit</span><span>View</span></span><span id="clock">Tue 14 Apr 10:00</span></div>
+        <canvas class="layer" id="back"></canvas>
+        <div class="content" id="content" aria-hidden="true">
+          <div class="tabs">
+            <span class="tab on"><svg viewBox="0 0 20 20"><path d="M10 2.6 2.2 9.4h2.3V17h4.3v-4.5h2.4V17h4.3V9.4h2.3z" fill="#141414"/></svg></span>
+            <span class="tab"><svg viewBox="0 0 20 20" fill="#a383ff"><rect x="3" y="3" width="6" height="6" rx="1.7"/><rect x="11" y="3" width="6" height="6" rx="1.7"/><rect x="3" y="11" width="6" height="6" rx="1.7"/><rect x="11" y="11" width="6" height="6" rx="1.7"/></svg></span>
+            <span class="tab"><svg viewBox="0 0 20 20" fill="#ffad42"><path d="M9 3c.6 4 1.9 5.4 5.6 6-3.7.6-5 2-5.6 6-.6-4-1.9-5.4-5.6-6C7.1 8.4 8.4 7 9 3z"/><path d="M15 2c.3 1.6.8 2.2 2.3 2.5-1.5.3-2 .9-2.3 2.5-.3-1.6-.8-2.2-2.3-2.5C14.2 4.2 14.7 3.6 15 2z"/></svg></span>
+            <span class="tab"><svg viewBox="0 0 20 20" fill="#5cb8ff"><ellipse cx="10" cy="5.6" rx="2.9" ry="4"/><ellipse cx="10" cy="5.6" rx="2.9" ry="4" transform="rotate(90 10 10)"/><ellipse cx="10" cy="5.6" rx="2.9" ry="4" transform="rotate(180 10 10)"/><ellipse cx="10" cy="5.6" rx="2.9" ry="4" transform="rotate(270 10 10)"/><circle cx="10" cy="10" r="1.6" fill="#0b0b0f"/></svg></span>
+            <span class="tab"><svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="7.5" fill="#34c759"/><path d="M10 5.5v7m-3-3 3 3 3-3" stroke="#0b0b0f" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+            <span class="tab"><svg viewBox="0 0 20 20"><rect x="3" y="4" width="14" height="12" rx="2.5" fill="none" stroke="#ff5f5f" stroke-width="1.8"/><path d="M3 8h14" stroke="#ff5f5f" stroke-width="1.8"/><g fill="#ff5f5f"><rect x="6" y="10.5" width="2" height="2"/><rect x="9" y="10.5" width="2" height="2"/><rect x="12" y="10.5" width="2" height="2"/></g></svg></span>
+            <span class="tab"><svg viewBox="0 0 20 20"><rect x="4" y="4" width="10" height="13" rx="2" fill="#ffd54a"/><rect x="7" y="2.5" width="9" height="12" rx="2" fill="none" stroke="#ffd54a" stroke-width="1.6"/></svg></span>
+          </div>
+          <span class="rbtn" style="left:552px"><svg viewBox="0 0 20 20"><path d="m4 16 1-4 8-8 3 3-8 8z" fill="#ffd54a"/></svg></span>
+          <span class="rbtn" style="left:580px"><svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="5.6" fill="none" stroke="#3fa3ff" stroke-width="3.2" stroke-dasharray="2.6 1.8"/><circle cx="10" cy="10" r="3.6" fill="#3fa3ff"/><circle cx="10" cy="10" r="1.6" fill="#0b0b0f"/></svg></span>
+
+          <div class="card music" style="left:34px;top:38px;width:180px;height:138px">
+            <div class="art"><svg viewBox="0 0 20 20" width="22" height="22"><path d="M8 4.5 15 3v9.5" stroke="#fff" stroke-width="1.6" fill="none"/><circle cx="6" cy="14" r="2.4" fill="#fff"/><circle cx="13" cy="12.5" r="2.4" fill="#fff"/><path d="M8 14V4.5" stroke="#fff" stroke-width="1.6"/></svg></div>
+            <div class="meta"><b>Chol Chhoung Song</b><span>Paused · Music</span></div>
+            <div class="prog"><span>0:03</span><i><em style="width:8%"></em></i><span>-2:41</span></div>
+            <div class="ctrl">
+              <svg viewBox="0 0 20 20"><path d="M10 16.5S3 12.4 3 7.6A3.6 3.6 0 0 1 10 6a3.6 3.6 0 0 1 7 1.6c0 4.8-7 8.9-7 8.9z" fill="none" stroke="#ff6f8e" stroke-width="1.7"/></svg>
+              <svg viewBox="0 0 20 20" fill="#fff"><path d="M10 10 18 4v12zM2 10l8-6v12z"/></svg>
+              <span class="play"><svg viewBox="0 0 20 20" width="12" height="12"><path d="M6 3.5v13l10.5-6.5z" fill="#141414"/></svg></span>
+              <svg viewBox="0 0 20 20" fill="#fff"><path d="M10 10 2 4v12zm8 0-8-6v12z"/></svg>
+              <svg viewBox="0 0 20 20"><rect x="3" y="3" width="14" height="14" rx="3.5" fill="none" stroke="#fff" stroke-width="1.6"/><path d="M8 12l5-5m-4 0h4v4" stroke="#fff" stroke-width="1.6" fill="none"/></svg>
+            </div>
+          </div>
+
+          <div class="card ai" style="left:222px;top:38px;width:186px;height:66px">
+            <div class="airow"><i class="logo" style="background:#d97757"></i><b style="color:#f2a585">Claude</b><span class="chip">4h 13m</span><b class="pct">82%</b></div>
+            <div class="bar"><em style="width:82%"></em></div>
+            <div class="airow"><i class="logo" style="background:#3a9f6e"></i><b style="color:#8be0a6">Codex</b><span class="chip">2h 11m</span><b class="pct">42% left</b></div>
+            <div class="bar"><em style="width:42%"></em></div>
+          </div>
+
+          <div class="card cpu" style="left:222px;top:112px;width:186px;height:64px">
+            <div class="cpurow"><span class="who"><svg viewBox="0 0 20 20" width="12" height="12" fill="#7dbbff"><ellipse cx="10" cy="5.6" rx="2.9" ry="4"/><ellipse cx="10" cy="5.6" rx="2.9" ry="4" transform="rotate(120 10 10)"/><ellipse cx="10" cy="5.6" rx="2.9" ry="4" transform="rotate(240 10 10)"/></svg>CPU</span><span class="rpm">6,257 rpm</span></div>
+            <div class="cpurow"><b class="temp">62 °C</b><span class="fanbtn"><svg viewBox="0 0 20 20" width="13" height="13"><path d="M3 8h9a2.5 2.5 0 1 0-2.5-2.5M3 12h12a2.5 2.5 0 1 1-2.5 2.5" stroke="#141414" stroke-width="1.7" fill="none" stroke-linecap="round"/></svg></span></div>
+          </div>
+
+          <div class="card apps" style="left:416px;top:38px;width:90px;height:138px">
+            <i class="app" style="background:linear-gradient(150deg,#41a0ff,#1d5fd6)"></i>
+            <i class="app" style="background:linear-gradient(150deg,#3bd16f,#178a43)"></i>
+            <i class="app" style="background:linear-gradient(150deg,#ff9e5a,#e0542c)"></i>
+            <i class="app" style="background:linear-gradient(150deg,#7fd3ff,#2f7fe0)"></i>
+            <i class="app" style="background:conic-gradient(#ea4335 0 33%,#fbbc05 0 66%,#34a853 0)"></i>
+            <i class="app" style="background:linear-gradient(150deg,#ff7a59,#d6342a)"></i>
+          </div>
+
+          <div class="q" style="top:38px"><svg viewBox="0 0 20 20"><rect x="7" y="2.5" width="6" height="10" rx="3" fill="none" stroke="#ff7aa2" stroke-width="1.7"/><path d="M4.5 9.5a5.5 5.5 0 0 0 11 0M10 15v2.5" stroke="#ff7aa2" stroke-width="1.7" fill="none"/></svg></div>
+          <div class="q" style="top:74px"><svg viewBox="0 0 20 20" fill="none" stroke="#5cc8ff" stroke-width="1.7"><circle cx="10" cy="9" r="2"/><path d="M6.3 12.7a5.2 5.2 0 1 1 7.4 0M10 11v6"/></svg></div>
+          <div class="q" style="top:110px"><svg viewBox="0 0 20 20" fill="none" stroke="#ffd54a" stroke-width="1.7"><path d="M3 6.5h3l1.5-2h5L14 6.5h3V16H3z" stroke-linejoin="round"/><circle cx="10" cy="11" r="2.8"/></svg></div>
+          <div class="q" style="top:146px"><svg viewBox="0 0 20 20" fill="none" stroke="#c6a8ff" stroke-width="1.7"><path d="M3 11.5 5 5h10l2 6.5V16H3zM3 11.5h4.5l1 1.8h3l1-1.8H17" stroke-linejoin="round"/></svg></div>
+        </div>
+        <canvas class="layer" id="front"></canvas>
+      </div>
+    </div>
+    <div class="toolbar">
+      <div class="seg" role="group" aria-label="Notch state">
+        <button type="button" id="st-open">Open</button>
+        <button type="button" id="st-closed">Closed</button>
+      </div>
+      <button type="button" class="btn" id="tb-kids">Children visit</button>
+      <button type="button" class="btn" id="tb-kite">Kite</button>
+      <button type="button" class="btn" id="tb-bye">Goodbye</button>
+      <span class="hint">Click a child to cheer. Click the pagoda to call them. Click outside the notch to close it and the girl waves goodbye.</span>
+    </div>
+  </section>
+
+  <div class="board">
+    <div class="main-col">
+      <section class="settings" aria-labelledby="set-title">
+        <div class="set-head"><h2 id="set-title">Settings › Themes › Khmer New Year</h2><span class="tag">Proposed</span></div>
+        <div class="set-group">
+          <div class="set-row">
+            <div class="set-label"><b>Khmer New Year decorations</b><small id="mode-note"></small></div>
+            <select id="set-mode" aria-label="Khmer New Year decorations"><option value="automatic">Automatic</option><option value="on">On</option><option value="off">Off</option></select>
+          </div>
+          <div class="set-row" id="row-level">
+            <div class="set-label"><b>How festive</b><small id="level-note"></small></div>
+            <div class="seg" role="group" aria-label="How festive"><button type="button" data-set="level" data-v="cozy">Cozy</button><button type="button" data-set="level" data-v="festive">Festive</button><button type="button" data-set="level" data-v="full">Full</button></div>
+          </div>
+          <div class="set-row" id="row-lights">
+            <div class="set-label"><b>Light colours</b></div>
+            <div class="seg" role="group" aria-label="Light colours"><button type="button" data-set="lights" data-v="festival">Festival</button><button type="button" data-set="lights" data-v="gold">Gold</button><button type="button" data-set="lights" data-v="lotus">Lotus</button></div>
+          </div>
+        </div>
+        <div class="levels" id="levels"></div>
+      </section>
+      <section class="group">
+        <h2>Preview only</h2>
+        <div class="row segrow"><span class="lbl">Theme</span><div class="seg" role="group" aria-label="Theme"><button type="button" data-set="bg" data-v="classic">Classic</button><button type="button" data-set="bg" data-v="picture">Picture</button></div></div>
+        <div class="row"><input type="checkbox" class="sw" id="set-still"><label for="set-still">Reduce Motion or Low Power Mode (everything stays still)</label></div>
+      </section>
+    </div>
+    <aside class="side">
+      <section class="group picks" aria-live="polite">
+        <h2>Showing now</h2>
+        <ul id="pick-list"></ul>
+        <p class="meta-line" id="pick-meta"></p>
+        <p class="meta-line">The level you leave selected becomes the default. Copy your choice and paste it back to me.</p>
+        <div class="row"><button type="button" class="btn" id="copy">Copy my choice</button></div>
+        <textarea id="copy-text" readonly hidden aria-label="Your choice as text"></textarea>
+      </section>
+      <section class="group notes">
+        <h2>How it fits the app</h2>
+        <ul>
+          <li>It reuses what Christmas and Halloween share: the same kind of settings, pixel art, timings and battery rules. Only one season shows at a time.</li>
+          <li>Automatic shows it from 12 to 17 April, which covers the New Year starting on the 13th or the 14th. This preview is set to On so you can see it now.</li>
+          <li>Each visit leaves one more sand stupa by the pagoda, up to five. The children visit at most every 2 minutes and the kite flies at most every 5 minutes. Here the kite comes every 25 seconds so you can see it.</li>
+          <li>Battery: everything new moves only while the notch is open, except the 3-second goodbye when it closes. The flags under the closed notch stay still.</li>
+        </ul>
+      </section>
+    </aside>
+  </div>
+</div>
+
+<script>
+(() => {
+  const $ = (s) => document.querySelector(s);
+  const LW = 760, LH = 236, CX = 380;
+  const OPEN = { w: 640, h: 190, rt: 19, rb: 24 };
+  const CLOSED = { w: 200, h: 32, rt: 6, rb: 14 };
+  const OX = CX - OPEN.w / 2;
+
+  const stage = $('#stage'), world = $('#world'), content = $('#content');
+  const back = $('#back'), front = $('#front');
+  const bctx = back.getContext('2d'), fctx = front.getContext('2d');
+
+  const clamp01 = (v) => Math.max(0, Math.min(1, v));
+  const easeOut = (u) => 1 - Math.pow(1 - u, 3);
+  const easeOutBack = (u) => { const c = 1.6; return 1 + (c + 1) * Math.pow(u - 1, 3) + c * Math.pow(u - 1, 2); };
+  const nowS = () => performance.now() / 1000;
+  function rng(seed) {
+    let a = seed >>> 0;
+    return () => {
+      a = (a + 0x6D2B79F5) | 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  function hexA(hex, a) {
+    const n = parseInt(hex.slice(1), 16);
+    return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${a})`;
+  }
+
+  // ---------- settings ----------
+  const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const SET = { mode: 'on', level: 'full', lights: 'festival', bg: 'classic', still: reduceMotion };
+  try {
+    const saved = JSON.parse(localStorage.getItem('khmer-new-year-notch-lab') || 'null');
+    if (saved && typeof saved === 'object') for (const k in SET) if (k in saved) SET[k] = saved[k];
+  } catch (e) {}
+  const save = () => { try { localStorage.setItem('khmer-new-year-notch-lab', JSON.stringify(SET)); } catch (e) {} };
+  const LEVELS = {
+    cozy: ['petals', 'closedLights'],
+    festive: ['petals', 'closedLights', 'flags', 'pagoda', 'bow', 'hanging'],
+    full: ['petals', 'closedLights', 'flags', 'pagoda', 'bow', 'hanging', 'kids', 'kite', 'palm', 'village', 'goodbye'],
+  };
+  const PIECE_KEYS = ['petals', 'closedLights', 'flags', 'pagoda', 'bow', 'hanging', 'kids', 'kite', 'palm', 'village', 'goodbye'];
+  const inSeason = (d = new Date()) => d.getMonth() === 3 && d.getDate() >= 12 && d.getDate() <= 17;
+  const showing = () => SET.mode === 'on' || (SET.mode === 'automatic' && inSeason());
+  const S = {};
+  function derive() {
+    const on = new Set(showing() ? LEVELS[SET.level] || [] : []);
+    for (const k of PIECE_KEYS) S[k] = on.has(k);
+    S.lights = showing() ? SET.lights : 'off';
+    S.bg = SET.bg;
+    S.still = SET.still;
+  }
+  derive();
+  const PX = 1.25;
+
+  // ---------- pixel sprites ----------
+  const PAL = {
+    K: '#1e1b24', H: '#2a1a14', S: '#c98e62', s: '#e58f7a', m: '#a8463c', W: '#ffffff', w: '#efe6d2',
+    M: '#8c1c3a', P: '#6b3fa0', G: '#3fae6a', g: '#23774a', Y: '#f2c14e', y: '#c8962a', B: '#5cc0f0',
+    R: '#c8452c', r: '#8f2d1f', T: '#e3c48f', t: '#c9a66b', n: '#6b4a2b', C: '#d8323c', F: '#8c1c3a',
+  };
+  const norm = (rows) => { const w = Math.max(...rows.map((r) => r.length)); return rows.map((r) => r.padEnd(w, '.')); };
+  function patch(rows, edits) {
+    const grid = rows.map((r) => r.split(''));
+    for (const [r, c, ch] of edits) grid[r][c] = ch;
+    return grid.map((r) => r.join(''));
+  }
+  function outline(rows, ch) {
+    const h = rows.length, w = rows[0].length;
+    const filled = (r, c) => r >= 0 && r < h && c >= 0 && c < w && rows[r][c] !== '.';
+    const out = [];
+    for (let r = -1; r <= h; r++) {
+      let line = '';
+      for (let c = -1; c <= w; c++) {
+        if (filled(r, c)) { line += rows[r][c]; continue; }
+        let touch = false;
+        for (let dy = -1; dy <= 1 && !touch; dy++) for (let dx = -1; dx <= 1; dx++) if (filled(r + dy, c + dx)) { touch = true; break; }
+        line += touch ? ch : '.';
+      }
+      out.push(line);
+    }
+    return out;
+  }
+  // Arms raised for throwing, catching and waving.
+  const armsUp = (sleeve) => [[8, 1, '.'], [9, 1, '.'], [10, 1, '.'], [8, 10, '.'], [9, 10, '.'], [10, 10, '.'],
+    [4, 1, 'S'], [5, 1, 'S'], [6, 2, 'S'], [7, 1, sleeve], [4, 10, 'S'], [5, 10, 'S'], [6, 9, 'S'], [7, 10, sleeve]];
+  const BOY_TOP = [
+    '....HHHH....', '...HHHHHH...', '...HSSSSH...', '...SKSSKS...', '...SSSSSS...', '....SmmS....', '.....SS.....',
+    '..WWWWWWWW..', '.SWCWCWWWWS.', '.SWWCWCWWWS.', '.SWWWWWWWWS.', '..MMMMMMMM..', '..MMYMMYMM..', '..MMMMMMMM..',
+  ];
+  const BOY_A = norm([...BOY_TOP, '..MM....MM..', '..SS....SS..']);
+  const BOY_B = norm([...BOY_TOP, '....MMMM....', '....S..S....']);
+  const BOY_STAND = norm([...BOY_TOP, '...MM..MM...', '...SS..SS...']);
+  const BOY_UP = patch(BOY_STAND, armsUp('W'));
+  const GIRL_TOP = [
+    '....YHHY....', '...HHHHHH...', '...HSSSSH...', '..HSKSSKSH..', '..HSsSSsSH..', '..H.SmmS.H..', '.....SS.....',
+    '..YYPPPPPP..', '.SPYYPPPPPS.', '.SPPYYPPPPS.', '.SPPPYYPPPS.', '..GGGGGGGG..', '..GGYGGYGG..', '..GGGGGGGG..',
+  ];
+  const GIRL_A = norm([...GIRL_TOP, '...GGGGGG...', '...S....S...']);
+  const GIRL_B = norm([...GIRL_TOP, '...GGGGGG...', '....S..S....']);
+  const GIRL_STAND = GIRL_B;
+  const GIRL_UP = patch(GIRL_STAND, armsUp('P'));
+  const GIRL_CROUCH = norm([...GIRL_TOP.slice(0, 11), '..GGGGGGGG..', '.GGGGGGGGGG.', '.SS......SS.']);
+  const PAGODA = norm([
+    '........Y........', '........Y........', '.......YYY.......', '.......RyR.......', '.....YRRRRRY.....',
+    '......RRRRR......', '...Y.RRRRRRR.Y...', '....RRRRRRRRR....', '..YRRrrrrrrrRRY..', '...rrrrrrrrrrr...',
+    '...WWWWWWWWWWW...', '...WYWWWMWWWYW...', '...WWWWMMMWWWW...', '...WYWWMMMWWYW...', '...WWWWMMMWWWW...',
+    '.yyyyyyyyyyyyyyy.', 'TTTTTTTTTTTTTTTTT',
+  ]);
+  const STUPA = norm(['..FF.', '..n..', '..T..', '.TTT.', 'TTtTT']);
+  const PALM = norm([
+    '..g...g...g..', '.gGg.gGg.gGg.', 'gGGGgGGGgGGGg', '.gGGGGGGGGGg.', 'gG.gGGGGGg.Gg', 'g...gnnng...g',
+    '....n.n.n....', '......n......', '......n......', '......n......', '......n......', '......n......',
+    '......n......', '......n......', '......n......', '......n......', '.....nnn.....',
+  ]);
+  const KITE = norm([
+    '........Y........', '.YY.....Y.....YY.', 'YMMYY...Y...YYMMY', '.YMMMYY.Y.YYMMMY.', '..YMMMMYYYMMMMY..',
+    '...YYMMMPMMMYY...', '.....YYMPMYY.....', '.......YPY.......', '........Y........',
+  ]);
+  const BOW = outline(norm(['CC.....CC', 'CWCC.CCWC', 'CCWCYCWCC', 'CWCYYYCWC', 'CCWCYCWCC', 'CWCC.CCWC', 'CC.C.C.CC']), 'K');
+
+  let DS = 1;
+  function drawSprite(x, rows, lx, ly, px, opts = {}) {
+    const p = Math.max(1, Math.round(px * DS));
+    const X0 = Math.round(lx * DS), Y0 = Math.round(ly * DS);
+    const map = opts.map || {}, fn = opts.fn, w = rows[0].length;
+    let k = 0;
+    x.save();
+    x.setTransform(1, 0, 0, 1, 0, 0);
+    if (opts.alpha != null) x.globalAlpha *= opts.alpha;
+    for (let r = 0; r < rows.length; r++) {
+      const row = rows[r];
+      let c = 0;
+      while (c < w) {
+        const ch = row[c];
+        if (ch === '.') { c++; continue; }
+        if (fn && fn.chars.includes(ch)) {
+          x.fillStyle = fn.color(ch, k++);
+          x.fillRect(X0 + c * p, Y0 + r * p, p, p);
+          c++;
+          continue;
+        }
+        let run = 1;
+        while (c + run < w && row[c + run] === ch) run++;
+        x.fillStyle = map[ch] || PAL[ch] || '#ff00ff';
+        x.fillRect(X0 + c * p, Y0 + r * p, run * p, p);
+        c += run;
+      }
+    }
+    x.restore();
+  }
+
+  // ---------- notch geometry ----------
+  let p = 1, pv = 0, target = 1, openedAt = -10;
+  function geo() {
+    const q = Math.max(-0.05, Math.min(1.06, p));
+    const l = (a, b) => a + (b - a) * q;
+    const w = l(CLOSED.w, OPEN.w), h = l(CLOSED.h, OPEN.h);
+    return { x0: CX - w / 2, w, h, rt: l(CLOSED.rt, OPEN.rt), rb: l(CLOSED.rb, OPEN.rb) };
+  }
+  function notchPts(g, ox = 0) {
+    const { w, h, rt, rb } = g, x0 = g.x0 - ox;
+    return [
+      ['M', x0, 0], ['Q', x0 + rt, 0, x0 + rt, rt], ['L', x0 + rt, h - rb], ['Q', x0 + rt, h, x0 + rt + rb, h],
+      ['L', x0 + w - rt - rb, h], ['Q', x0 + w - rt, h, x0 + w - rt, h - rb], ['L', x0 + w - rt, rt],
+      ['Q', x0 + w - rt, 0, x0 + w, 0],
+    ];
+  }
+  function notchPath(g) {
+    const P = new Path2D();
+    for (const [c, ...a] of notchPts(g)) {
+      if (c === 'M') P.moveTo(a[0], a[1]); else if (c === 'L') P.lineTo(a[0], a[1]); else P.quadraticCurveTo(a[0], a[1], a[2], a[3]);
+    }
+    P.closePath();
+    return P;
+  }
+  const notchPathString = (g, ox) => notchPts(g, ox).map(([c, ...a]) => c + ' ' + a.map((n) => n.toFixed(2)).join(' ')).join(' ') + ' Z';
+
+  const CARDS = [
+    { x: 34, y: 38, w: 180, h: 138, r: 15 },
+    { x: 222, y: 38, w: 186, h: 66, r: 15 },
+    { x: 222, y: 112, w: 186, h: 64, r: 15 },
+    { x: 416, y: 38, w: 90, h: 138, r: 15 },
+    { x: 514, y: 38, w: 92, h: 30, r: 10 },
+    { x: 514, y: 74, w: 92, h: 30, r: 10 },
+    { x: 514, y: 110, w: 92, h: 30, r: 10 },
+    { x: 514, y: 146, w: 92, h: 30, r: 10 },
+  ];
+
+  function smoothTo(x, pts, move) {
+    if (move) x.moveTo(pts[0][0], pts[0][1]); else x.lineTo(pts[0][0], pts[0][1]);
+    for (let i = 1; i < pts.length - 1; i++) {
+      x.quadraticCurveTo(pts[i][0], pts[i][1], (pts[i][0] + pts[i + 1][0]) / 2, (pts[i][1] + pts[i + 1][1]) / 2);
+    }
+    const L = pts[pts.length - 1];
+    x.lineTo(L[0], L[1]);
+  }
+
+  function quadPts(out, a, c, b) {
+    for (let i = 1; i <= 12; i++) {
+      const s = i / 12, k1 = (1 - s) * (1 - s), k2 = 2 * (1 - s) * s, k3 = s * s;
+      out.push([k1 * a[0] + k2 * c[0] + k3 * b[0], k1 * a[1] + k2 * c[1] + k3 * b[1]]);
+    }
+  }
+  function wirePts(g, open) {
+    const inset = open ? 6 : 3.5;
+    const left = g.x0 + g.rt + inset, right = g.x0 + g.w - g.rt - inset, floor = g.h - inset, corner = Math.max(g.rb - inset, 2);
+    const pts = [];
+    if (open) {
+      const start = g.rt + 26;
+      pts.push([left, start], [left, floor - corner]);
+      quadPts(pts, [left, floor - corner], [left, floor], [left + corner, floor]);
+      pts.push([right - corner, floor]);
+      quadPts(pts, [right - corner, floor], [right, floor], [right, floor - corner]);
+      pts.push([right, start]);
+    } else {
+      const edge = g.h + 1.5;
+      pts.push([left + corner, edge]);
+      quadPts(pts, [left + corner, edge], [(left + right) / 2, edge + 8], [right - corner, edge]);
+    }
+    return pts;
+  }
+  function spaced(pts, spacing) {
+    const segs = [];
+    for (let i = 1; i < pts.length; i++) segs.push([pts[i - 1], pts[i], Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1])]);
+    const total = segs.reduce((s, q) => s + q[2], 0);
+    const count = Math.floor(total / spacing);
+    if (count <= 0) return [];
+    const gap = total / count, out = [];
+    let target = gap / 2, walked = 0;
+    for (const [a, b, len] of segs) {
+      if (len <= 0) continue;
+      while (target <= walked + len && out.length < count) {
+        const s = (target - walked) / len;
+        out.push([a[0] + (b[0] - a[0]) * s, a[1] + (b[1] - a[1]) * s]);
+        target += gap;
+      }
+      walked += len;
+    }
+    return out;
+  }
+  // ---------- flags on the cards ----------
+  const FLAG_COLORS = ['#f2c14e', '#c0305a', '#8a5cd0', '#3fae6a', '#5cc0f0'];
+  function quadAt(a, c, b, u) {
+    const k1 = (1 - u) * (1 - u), k2 = 2 * (1 - u) * u, k3 = u * u;
+    return [k1 * a[0] + k2 * c[0] + k3 * b[0], k1 * a[1] + k2 * c[1] + k3 * b[1]];
+  }
+  function drawBunting(x, left, right, y, sag, span, flagW, flagH, grow, t, colorOffset) {
+    const n = Math.max(1, Math.round((right - left) / span)), step = (right - left) / n;
+    let idx = colorOffset;
+    for (let i = 0; i < n; i++) {
+      const a = [left + i * step, y], b = [left + (i + 1) * step, y], c = [(a[0] + b[0]) / 2, y + sag * 2];
+      x.strokeStyle = 'rgba(255,240,205,0.65)';
+      x.lineWidth = 0.5;
+      x.beginPath();
+      x.moveTo(a[0], a[1]);
+      x.quadraticCurveTo(c[0], c[1], b[0], b[1]);
+      x.stroke();
+      const count = Math.max(1, Math.floor(step / (flagW + 2.2)));
+      for (let j = 0; j < count; j++) {
+        const [px, py] = quadAt(a, c, b, (j + 0.5) / count);
+        const flutter = Math.sin(t * 3 + idx * 1.7) * 0.5;
+        x.fillStyle = FLAG_COLORS[idx % FLAG_COLORS.length];
+        x.beginPath();
+        x.moveTo(px - flagW / 2, py);
+        x.lineTo(px + flagW / 2, py);
+        x.lineTo(px + flutter, py + flagH * grow);
+        x.closePath();
+        x.fill();
+        idx++;
+      }
+    }
+  }
+  function drawFlags(x, grow, t) {
+    CARDS.forEach((c, i) => drawBunting(x, OX + c.x + 7, OX + c.x + c.w - 7, c.y + 1.2, 1.3, 30, 4.6, 5.2, grow, t, i * 2));
+  }
+  function drawHanging(x, g) {
+    const L = g.x0 + g.rt + g.rb * 0.6, R = g.x0 + g.w - g.rt - g.rb * 0.6;
+    drawBunting(x, L, R, g.h - 0.5, 2.2, 32, 3.6, 4.2, 1, 0, 0);
+  }
+
+  // ---------- falling rumdul flowers ----------
+  const PETAL_COLORS = ['#fff4c9', '#f2c14e', '#ffffff', '#f7b6c8'];
+  const PETALS = (() => { const R = rng(0x83d); return Array.from({ length: 26 }, () => ({ x: R(), y: R(), s: 1.4 + R() * 1.1, speed: 7 + R() * 7, sway: 4 + R() * 6, ph: R() * 6.28, rot: R() * 6.28, spin: (R() - 0.5) * 1.6, col: PETAL_COLORS[Math.floor(R() * 4)], o: 0.6 + R() * 0.35 })); })();
+  function drawPetals(x, g, t) {
+    const fall = g.h + 12;
+    for (const f of PETALS) {
+      const y = ((f.y * fall + t * f.speed) % fall) - 6;
+      const fx = g.x0 + f.x * g.w + Math.sin(t * 0.8 + f.ph) * f.sway;
+      x.save();
+      x.globalAlpha *= f.o;
+      x.translate(fx, y);
+      x.rotate(f.rot + t * f.spin);
+      x.fillStyle = f.col;
+      for (let k = 0; k < 6; k++) {
+        const a = k * Math.PI / 3;
+        x.beginPath();
+        x.ellipse(Math.cos(a) * f.s * 0.6, Math.sin(a) * f.s * 0.6, f.s * 0.5, f.s * 0.3, a, 0, Math.PI * 2);
+        x.fill();
+      }
+      x.fillStyle = '#d99a2b';
+      x.fillRect(-0.4, -0.4, 0.8, 0.8);
+      x.restore();
+    }
+  }
+
+  // ---------- village along the bottom ----------
+  const VILLAGE = (() => {
+    const R = rng(77), items = [];
+    let u = 0.02;
+    while (u < 0.98) {
+      const r = R();
+      items.push({ u, kind: r < 0.45 ? 'palm' : r < 0.85 ? 'house' : 'spire', h: 0.7 + R() * 0.3, w: 0.8 + R() * 0.4 });
+      u += 0.035 + R() * 0.045;
+    }
+    return items;
+  })();
+  function drawVillage(x, g, grow) {
+    const base = g.h + (1 - grow) * 16, left = g.x0 + g.rt + 6, right = g.x0 + g.w - g.rt - 6;
+    const glow = x.createLinearGradient(0, g.h - 18, 0, g.h);
+    glow.addColorStop(0, 'rgba(242,193,78,0)');
+    glow.addColorStop(1, `rgba(242,193,78,${0.3 * grow})`);
+    x.fillStyle = glow;
+    x.fillRect(g.x0, g.h - 18, g.w, 18);
+    x.fillStyle = 'rgba(122,84,176,0.9)';
+    x.fillRect(left, base - 2, right - left, 2);
+    for (const it of VILLAGE) {
+      const cx = left + it.u * (right - left);
+      if (it.kind === 'palm') {
+        const h = 11 * it.h;
+        x.fillRect(cx - 0.5, base - h, 1, h);
+        for (let k = 0; k < 5; k++) {
+          const a = Math.PI + (k / 4) * Math.PI;
+          x.beginPath();
+          x.ellipse(cx + Math.cos(a) * 2.4, base - h + Math.sin(a) * 1.2 + 0.6, 2.4, 0.8, a, 0, Math.PI * 2);
+          x.fill();
+        }
+      } else if (it.kind === 'house') {
+        const w = 11 * it.w, bodyY = base - 7;
+        x.fillRect(cx - w / 2 + 1, bodyY + 4, 0.8, 3);
+        x.fillRect(cx + w / 2 - 1.8, bodyY + 4, 0.8, 3);
+        x.fillRect(cx - w / 2, bodyY, w, 4);
+        x.beginPath();
+        x.moveTo(cx - w / 2 - 1.5, bodyY + 0.5);
+        x.lineTo(cx, bodyY - 4.5);
+        x.lineTo(cx + w / 2 + 1.5, bodyY + 0.5);
+        x.closePath();
+        x.fill();
+      } else {
+        x.beginPath();
+        x.moveTo(cx - 4, base - 2);
+        x.lineTo(cx - 2.5, base - 7);
+        x.lineTo(cx - 0.6, base - 8);
+        x.lineTo(cx, base - 14);
+        x.lineTo(cx + 0.6, base - 8);
+        x.lineTo(cx + 2.5, base - 7);
+        x.lineTo(cx + 4, base - 2);
+        x.closePath();
+        x.fill();
+      }
+    }
+  }
+
+  // ---------- festival lights ----------
+  function lightColor(i, n, t) {
+    if (S.lights === 'gold') {
+      const tw = 0.6 + 0.4 * (0.5 + 0.5 * Math.sin(t * 2.2 + i * 2.399));
+      return [255, 200, 80, tw];
+    }
+    if (S.lights === 'lotus') {
+      const tw = 0.7 + 0.3 * (0.5 + 0.5 * Math.sin(t * 1.6 + i * 1.3));
+      return i % 2 ? [255, 246, 236, tw] : [255, 150, 190, tw];
+    }
+    const pal = [[242, 193, 78], [214, 52, 92], [150, 100, 230], [70, 200, 120], [92, 192, 240]];
+    return [...pal[(i + Math.floor(t * 1.25)) % 5], 0.78 + 0.22 * Math.sin(t * 3 + i)];
+  }
+  function drawLights(x, g, open, t) {
+    const pts = wirePts(g, open), bulbs = spaced(pts, open ? 22 : 13), r = open ? 2.6 : 1.6;
+    x.beginPath();
+    pts.forEach((q, i) => (i ? x.lineTo(q[0], q[1]) : x.moveTo(q[0], q[1])));
+    x.strokeStyle = `rgba(110,74,26,${open ? 0.9 : 0.75})`;
+    x.lineWidth = open ? 1.1 : 0.8;
+    x.stroke();
+    const tints = bulbs.map((_, i) => lightColor(i, bulbs.length, t));
+    bulbs.forEach(([bx, by], i) => {
+      const [cr, cg, cb, a] = tints[i], gr = x.createRadialGradient(bx, by, 0, bx, by, r * 3.4);
+      gr.addColorStop(0, `rgba(${cr},${cg},${cb},${0.7 * a})`);
+      gr.addColorStop(1, `rgba(${cr},${cg},${cb},0)`);
+      x.fillStyle = gr;
+      x.fillRect(bx - r * 3.4, by - r * 3.4, r * 6.8, r * 6.8);
+    });
+    bulbs.forEach(([bx, by], i) => {
+      const [cr, cg, cb, a] = tints[i];
+      x.fillStyle = `rgba(${cr},${cg},${cb},${Math.max(0.55, a)})`;
+      x.beginPath();
+      x.ellipse(bx, by, r, r * (open ? 1.2 : 1), 0, 0, Math.PI * 2);
+      x.fill();
+      x.fillStyle = 'rgba(255,255,255,.7)';
+      x.beginPath();
+      x.arc(bx - r * 0.35, by - r * 0.4, r * 0.3, 0, Math.PI * 2);
+      x.fill();
+    });
+  }
+
+  // ---------- the pagoda, sand stupas and sugar palm ----------
+  const PAGODA_X = OX + 418, PALM_X = OX + 534, GROUND = 37.5;
+  const STUPA_SLOTS = [
+    { x: 23, flag: '#8c1c3a' }, { x: 29, flag: '#6b3fa0' }, { x: 35, flag: '#3fae6a' }, { x: 41, flag: '#5cc0f0' }, { x: 47, flag: '#f2c14e' },
+  ];
+  let stupas = 1, stupaAt = -10;
+  function drawPagoda(x, t, now) {
+    const py = GROUND - PAGODA.length * PX;
+    const glow = 0.4 + 0.2 * Math.sin(t * 2);
+    const gr = x.createRadialGradient(PAGODA_X + 8.5 * PX, py + 2, 0, PAGODA_X + 8.5 * PX, py + 2, 10);
+    gr.addColorStop(0, `rgba(255,214,110,${glow})`);
+    gr.addColorStop(1, 'rgba(255,214,110,0)');
+    x.fillStyle = gr;
+    x.fillRect(PAGODA_X + 8.5 * PX - 10, py - 8, 20, 20);
+    drawSprite(x, PAGODA, PAGODA_X, py, PX, { fn: { chars: 'Y', color: (ch, k) => `rgba(255,${200 + Math.round(30 * Math.sin(t * 2.5 + k * 1.3))},80,1)` } });
+    for (let i = 0; i < stupas; i++) {
+      const s = STUPA_SLOTS[i];
+      let yo = 0;
+      if (i === stupas - 1 && now - stupaAt < 0.5) { const u = (now - stupaAt) / 0.5; yo = -(1 - u) * 8 * Math.abs(Math.cos(u * Math.PI * 1.5)); }
+      drawSprite(x, STUPA, PAGODA_X + s.x, GROUND - STUPA.length * PX + yo, PX, { map: { F: s.flag } });
+    }
+  }
+  const PALM_B = PALM.map((r, i) => (i < 5 ? '.' + r.slice(0, -1) : r));
+  function drawPalm(x, t) {
+    const rows = Math.floor(t / 1.4) % 2 ? PALM_B : PALM;
+    drawSprite(x, rows, PALM_X, GROUND - rows.length * PX, PX);
+  }
+  function drawBow(x) { drawSprite(x, BOW, OX + 35, 0.5, PX); }
+
+  // ---------- the children playing Chol Chhoung ----------
+  const ENTER = OX + OPEN.w - OPEN.rt, GIRL_STOP = OX + 476, BOY_STOP = OX + 515, KID_SPEED = 30;
+  const KID_W = 12 * PX;
+  let kids = null, bubble = null, girlJump = -10, boyJump = -10, bye = null, byeRect = null, flight = null, nextFlight = 0;
+  const say = (text, anchor, dur, now, place = 'above') => { bubble = { text, anchor, dur, t0: now, place }; };
+  function addStupa(now) { if (stupas < STUPA_SLOTS.length) { stupas++; stupaAt = now; } }
+  const walkIn = () => (ENTER - GIRL_STOP) / KID_SPEED;
+  function kidsPose(e) {
+    const tw = walkIn(), stay = 5.4, step = Math.floor(e / 0.16) % 2;
+    if (e < 0 || e > 2 * tw + stay + 0.4) return null;
+    let gx, bx, girl, boy, ball = null;
+    if (e < tw) {
+      gx = ENTER - e * KID_SPEED;
+      bx = Math.max(BOY_STOP, gx + 20);
+      girl = step ? GIRL_A : GIRL_B;
+      boy = bx > BOY_STOP ? (step ? BOY_B : BOY_A) : BOY_STAND;
+    } else if (e < tw + 0.8) {
+      gx = GIRL_STOP; bx = BOY_STOP; girl = GIRL_CROUCH; boy = BOY_STAND;
+    } else if (e < tw + 3.6) {
+      gx = GIRL_STOP; bx = BOY_STOP;
+      const k = Math.floor((e - tw - 0.8) / 0.7), u = (e - tw - 0.8) / 0.7 - k, girlThrows = k % 2 === 0;
+      const girlUp = girlThrows ? u < 0.25 : u > 0.75, boyUp = girlThrows ? u > 0.75 : u < 0.25;
+      girl = girlUp ? GIRL_UP : GIRL_STAND;
+      boy = boyUp ? BOY_UP : BOY_STAND;
+      ball = { u, from: girlThrows ? 'girl' : 'boy' };
+    } else if (e < tw + stay) {
+      gx = GIRL_STOP; bx = BOY_STOP;
+      const f = Math.floor(e / 0.25) % 2;
+      girl = f ? GIRL_UP : GIRL_STAND;
+      boy = f ? BOY_STAND : BOY_UP;
+    } else {
+      gx = GIRL_STOP + (e - tw - stay) * KID_SPEED;
+      bx = BOY_STOP + (e - tw - stay) * KID_SPEED;
+      girl = step ? GIRL_A : GIRL_B;
+      boy = step ? BOY_B : BOY_A;
+    }
+    return { gx, bx, girl, boy, ball, tw };
+  }
+  const kidRect = (kx, rows, jumpAt, now) => {
+    const se = now - jumpAt, lift = se >= 0 && se < 0.42 ? Math.sin(Math.PI * se / 0.42) * 9 : 0;
+    const h = rows.length * PX;
+    return { x: kx, y: 36.5 - lift - h, w: KID_W, h, lift };
+  };
+  function drawKids(x, now) {
+    const e = now - kids.t0;
+    if (e < 0) return;
+    const pose = kidsPose(e);
+    if (!pose) { kids = null; return; }
+    const tw = pose.tw;
+    if (!kids.gave && e > tw + 0.45) { kids.gave = true; addStupa(now); }
+    if (!kids.said && e > tw + 3.6) { kids.said = true; say('សួស្តីឆ្នាំថ្មី!', 'pair', 1.8, now); }
+    const g = kidRect(pose.gx, pose.girl, girlJump, now), b = kidRect(pose.bx, pose.boy, boyJump, now);
+    for (const [r, rows] of [[g, pose.girl], [b, pose.boy]]) {
+      x.fillStyle = `rgba(40,20,10,${0.24 * Math.max(0, 1 - r.lift / 14)})`;
+      x.beginPath();
+      x.ellipse(r.x + r.w / 2, 37, r.w * 0.34, 1.2, 0, 0, Math.PI * 2);
+      x.fill();
+      drawSprite(x, rows, r.x, r.y, PX);
+    }
+    kids.girl = g; kids.boy = b;
+    if (pose.ball) {
+      const gh = [g.x + 10.5 * PX, g.y + 4 * PX], bh = [b.x + 1.5 * PX, b.y + 4 * PX];
+      const [a, c] = pose.ball.from === 'girl' ? [gh, bh] : [bh, gh], u = pose.ball.u;
+      const bxp = a[0] + (c[0] - a[0]) * u, byp = a[1] + (c[1] - a[1]) * u - Math.sin(Math.PI * u) * 16;
+      const dir = c[0] > a[0] ? -1 : 1;
+      x.strokeStyle = '#f2c14e';
+      x.lineWidth = 0.8;
+      x.beginPath();
+      x.moveTo(bxp, byp);
+      x.lineTo(bxp + dir * 4, byp + 1.5);
+      x.stroke();
+      x.strokeStyle = '#3fae6a';
+      x.beginPath();
+      x.moveTo(bxp, byp);
+      x.lineTo(bxp + dir * 3.5, byp - 1.2);
+      x.stroke();
+      x.fillStyle = '#d8323c';
+      x.beginPath();
+      x.arc(bxp, byp, 2.2, 0, Math.PI * 2);
+      x.fill();
+      x.fillStyle = 'rgba(255,255,255,.85)';
+      x.fillRect(bxp - 1, byp - 1.2, 0.9, 0.9);
+    }
+  }
+
+  // ---------- the kite ----------
+  function drawKite(x, now) {
+    const u = (now - flight.t0) / 7;
+    if (u < 0) return;
+    if (u > 1) { flight = null; return; }
+    const kw = 17;
+    const kx = OX - kw - 50 + u * (OPEN.w + kw + 80);
+    const ky = 6 + Math.sin(u * Math.PI * 3) * 2.5 + (1 - u) * 3;
+    for (const [col, off] of [['#c0305a', 0], ['#f2c14e', 1.7]]) {
+      x.strokeStyle = col;
+      x.lineWidth = 0.9;
+      x.beginPath();
+      for (let k = 0; k <= 22; k++) {
+        const tx = kx + 8.5 - k * 1.7 - off * 0.3, ty = ky + 9 + k * 0.45 + Math.sin(now * 6 + k * 0.55 + off) * 1.4;
+        if (k === 0) x.moveTo(tx, ty); else x.lineTo(tx, ty);
+      }
+      x.stroke();
+    }
+    x.strokeStyle = 'rgba(242,193,78,.95)';
+    x.lineWidth = 0.8;
+    x.beginPath();
+    x.moveTo(kx + 1, ky + 2);
+    x.quadraticCurveTo(kx + 8.5, ky - 5, kx + 16, ky + 2);
+    x.stroke();
+    drawSprite(x, KITE, kx, ky, 1);
+  }
+
+  // ---------- the goodbye on close ----------
+  function drawBye(x, g, now) {
+    const e = now - bye.t0, D = 3.2;
+    if (e < 0) return;
+    if (e > D) { bye = null; byeRect = null; return; }
+    const reveal = e < 0.35 ? easeOut(e / 0.35) : e > D - 0.45 ? 1 - easeOut((e - (D - 0.45)) / 0.45) : 1;
+    const rows = Math.floor(e / 0.22) % 2 ? GIRL_UP : GIRL_STAND;
+    const gh = rows.length * PX, side = g.x0 + g.w - g.rt;
+    const rx = side - KID_W + reveal * 0.7 * KID_W, ry = g.h - 1 - gh;
+    drawSprite(x, rows, rx, ry, PX);
+    byeRect = { x: rx, y: ry, w: KID_W, h: gh };
+    if (!bye.said && e > 0.35) { bye.said = true; say('សួស្តីឆ្នាំថ្មី!', 'bye', 2.3, now, 'right'); }
+  }
+
+  function drawBubble(x, now) {
+    const b = bubble, e = now - b.t0;
+    if (e > b.dur) { bubble = null; return; }
+    let anchor = null;
+    if (b.anchor === 'bye') anchor = byeRect;
+    else if (kids && kids.girl) {
+      const g = kids.girl, k = kids.boy;
+      anchor = b.anchor === 'girl' ? g : b.anchor === 'boy' ? k
+        : { x: Math.min(g.x, k.x), y: Math.min(g.y, k.y), w: Math.max(g.x + g.w, k.x + k.w) - Math.min(g.x, k.x), h: g.h };
+    }
+    if (!anchor) { bubble = null; return; }
+    const a = Math.max(0, Math.min(1, e / 0.15, (b.dur - e) / 0.25));
+    x.save();
+    x.globalAlpha = a;
+    x.font = '600 9px "Noto Sans Khmer", "Khmer Sangam MN", "Khmer MN", sans-serif';
+    x.textBaseline = 'middle';
+    const bw = Math.ceil(x.measureText(b.text).width + 10), bh = 15, ink = '#1e1b24';
+    let bx, by, tip;
+    if (b.place === 'right') {
+      bx = anchor.x + anchor.w + 3; by = anchor.y - 3;
+    } else {
+      const lo = CX + 92.5 + 4, hi = OX + 548 - 4;
+      bx = Math.max(lo, Math.min(anchor.x + anchor.w / 2 - bw / 2, hi - bw));
+      by = Math.max(1, anchor.y - bh - 5);
+      tip = Math.max(bx + 4, Math.min(anchor.x + anchor.w / 2, bx + bw - 4));
+    }
+    x.fillStyle = ink;
+    x.fillRect(bx + 1, by, bw - 2, bh);
+    x.fillRect(bx, by + 1, bw, bh - 2);
+    x.beginPath();
+    if (b.place === 'right') { x.moveTo(bx + 1, by + bh - 6); x.lineTo(bx - 3, by + bh + 1); x.lineTo(bx + 1, by + bh - 1); }
+    else { x.moveTo(tip - 3, by + bh - 1); x.lineTo(tip, by + bh + 4); x.lineTo(tip + 3, by + bh - 1); }
+    x.fill();
+    x.fillStyle = '#ffffff';
+    x.fillRect(bx + 1, by + 1, bw - 2, bh - 2);
+    x.fillStyle = ink;
+    x.fillText(b.text, bx + 5, by + bh / 2 + 0.5);
+    x.restore();
+  }
+
+  // ---------- frame ----------
+  function drawBack(g, t, now, c) {
+    const x = bctx;
+    x.setTransform(1, 0, 0, 1, 0, 0);
+    x.clearRect(0, 0, back.width, back.height);
+    x.setTransform(DS, 0, 0, DS, 0, 0);
+    if (bye && p < 0.3) drawBye(x, g, now);
+    const P = notchPath(g);
+    x.save();
+    if (c > 0) { x.shadowColor = `rgba(0,0,0,${0.7 * c})`; x.shadowBlur = 6 * DS; }
+    x.fillStyle = '#000';
+    x.fill(P);
+    x.restore();
+    if (c <= 0) return;
+    x.save();
+    x.clip(P);
+    x.globalAlpha = c;
+    if (S.bg === 'picture') {
+      const gr = x.createLinearGradient(0, 0, 0, g.h);
+      gr.addColorStop(0, '#1d3f73');
+      gr.addColorStop(0.55, '#7a4a8c');
+      gr.addColorStop(1, '#e0904a');
+      x.fillStyle = gr;
+      x.fillRect(g.x0, 0, g.w, g.h);
+      const sx = g.x0 + g.w * 0.3, sy = 150;
+      const sg = x.createRadialGradient(sx, sy, 0, sx, sy, 60);
+      sg.addColorStop(0, 'rgba(255,214,140,.45)');
+      sg.addColorStop(1, 'rgba(255,214,140,0)');
+      x.fillStyle = sg;
+      x.fillRect(g.x0, 0, g.w, g.h);
+      x.fillStyle = '#ffd98a';
+      x.beginPath();
+      x.arc(sx, sy, 18, 0, Math.PI * 2);
+      x.fill();
+    } else {
+      const gr = x.createLinearGradient(0, 0, 0, g.h);
+      gr.addColorStop(0, '#000');
+      gr.addColorStop(0.2, '#000');
+      gr.addColorStop(1, '#131313');
+      x.fillStyle = gr;
+      x.fillRect(g.x0, 0, g.w, g.h);
+    }
+    if (S.petals) drawPetals(x, g, t);
+    if (flight) drawKite(x, now);
+    x.globalAlpha = 1;
+    x.fillStyle = '#000';
+    x.beginPath();
+    x.moveTo(CX - 92.5, 0);
+    x.lineTo(CX - 92.5, 23);
+    x.quadraticCurveTo(CX - 92.5, 32, CX - 83.5, 32);
+    x.lineTo(CX + 83.5, 32);
+    x.quadraticCurveTo(CX + 92.5, 32, CX + 92.5, 23);
+    x.lineTo(CX + 92.5, 0);
+    x.closePath();
+    x.fill();
+    x.restore();
+  }
+
+  function drawFront(g, t, now, c) {
+    const x = fctx;
+    x.setTransform(1, 0, 0, 1, 0, 0);
+    x.clearRect(0, 0, front.width, front.height);
+    x.setTransform(DS, 0, 0, DS, 0, 0);
+    const P = notchPath(g);
+    const closedA = 1 - clamp01(p / 0.35);
+    const grow = S.still ? 1 : easeOut(clamp01((now - openedAt - 0.15) / 1.1));
+    if (c > 0.01) {
+      x.save();
+      x.globalAlpha = c;
+      x.clip(P);
+      if (S.village) drawVillage(x, g, grow);
+      if (S.flags) drawFlags(x, grow, t);
+      if (S.pagoda) drawPagoda(x, t, now);
+      if (S.palm) drawPalm(x, t);
+      if (S.bow) drawBow(x);
+      if (kids) drawKids(x, now);
+      x.restore();
+    }
+    if (closedA > 0.01 && S.hanging) { x.save(); x.globalAlpha = closedA; drawHanging(x, g); x.restore(); }
+    if (S.lights !== 'off') {
+      if (p > 0.5 && c > 0.01) { x.save(); x.globalAlpha = c; drawLights(x, g, true, t); x.restore(); }
+      else if (p <= 0.5) {
+        x.save();
+        x.globalAlpha = closedA;
+        drawLights(x, g, false, S.still ? 0 : Math.floor(t / 1.5) * 1.5);
+        x.restore();
+      }
+    }
+    if (bubble) drawBubble(x, now);
+  }
+
+  let lastClip = '';
+  function frame(ms) {
+    const now = ms / 1000;
+    const dt = Math.min(0.05, now - (frame.last || now));
+    frame.last = now;
+    if (S.still) { p = target; pv = 0; }
+    else {
+      const acc = 170 * (target - p) - 20 * pv;
+      pv += acc * dt;
+      p += pv * dt;
+      if (Math.abs(target - p) < 0.0004 && Math.abs(pv) < 0.002) { p = target; pv = 0; }
+    }
+    const t = S.still ? 2 : now;
+    if (target === 1 && S.kite && !S.still && !flight && now > nextFlight && p > 0.9) startKite();
+    const g = geo();
+    const c = clamp01((p - 0.55) / 0.45);
+    const clip = `path('${notchPathString(g, OX)}')`;
+    if (clip !== lastClip) { content.style.clipPath = clip; lastClip = clip; }
+    content.style.opacity = c.toFixed(3);
+    content.style.visibility = c > 0 ? 'visible' : 'hidden';
+    drawBack(g, t, now, c);
+    drawFront(g, t, now, c);
+    requestAnimationFrame(frame);
+  }
+
+  let lastW = 0;
+  function resize(force) {
+    const w = stage.clientWidth;
+    if (!force && w === lastW) return;
+    lastW = w;
+    const scale = Math.min(1.6, w / LW);
+    stage.style.height = Math.round(LH * scale) + 'px';
+    world.style.transform = `scale(${scale})`;
+    world.style.left = ((w - LW * scale) / 2) + 'px';
+    DS = (window.devicePixelRatio || 1) * scale;
+    for (const cv of [back, front]) { cv.width = Math.round(LW * DS); cv.height = Math.round(LH * DS); }
+  }
+  new ResizeObserver(() => resize(false)).observe(stage);
+  window.addEventListener('resize', () => resize(true));
+  resize(true);
+
+  // ---------- actions ----------
+  function setOpen(open) {
+    const now = nowS();
+    if (open && target !== 1) {
+      target = 1;
+      openedAt = now;
+      bye = null; byeRect = null;
+      if (bubble && bubble.anchor === 'bye') bubble = null;
+      if (S.kids && !S.still) kids = { t0: now + 0.9 };
+      nextFlight = Math.max(nextFlight, now + 6);
+    } else if (!open && target !== 0) {
+      target = 0;
+      kids = null; flight = null;
+      if (bubble && bubble.anchor !== 'bye') bubble = null;
+      if (S.goodbye && !S.still) bye = { t0: now + 0.35 };
+    }
+    syncStateSeg();
+  }
+  function startKids() {
+    if (S.still || !S.kids) return;
+    const now = nowS(), wasClosed = target !== 1;
+    if (wasClosed) setOpen(true);
+    kids = { t0: now + (wasClosed ? 0.9 : 0) };
+  }
+  function startKite() {
+    if (S.still || !S.kite) return;
+    const now = nowS(), wasClosed = target !== 1;
+    if (wasClosed) { setOpen(true); kids = null; }
+    flight = { t0: now + (wasClosed ? 0.6 : 0) };
+    nextFlight = now + 25;
+  }
+  function sayGoodbye() {
+    if (S.still || !S.goodbye) return;
+    if (target !== 0) { setOpen(false); return; }
+    bye = { t0: nowS() };
+  }
+
+  const toLogical = (e) => {
+    const r = world.getBoundingClientRect();
+    return [(e.clientX - r.left) / r.width * LW, (e.clientY - r.top) / r.height * LH];
+  };
+  const inside = (x, y, r) => r && x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h;
+  const CLOSED_HIT = { x: CX - CLOSED.w / 2, y: 0, w: CLOSED.w, h: 44 };
+  const PAGODA_HIT = { x: PAGODA_X - 4, y: 12, w: 30, h: 28 };
+
+  stage.addEventListener('click', (e) => {
+    const [lx, ly] = toLogical(e), now = nowS();
+    if (target === 0) { if (inside(lx, ly, CLOSED_HIT)) setOpen(true); return; }
+    if (kids && inside(lx, ly, kids.girl)) { girlJump = now; say('ជយោ!', 'girl', 1.3, now); return; }
+    if (kids && inside(lx, ly, kids.boy)) { boyJump = now; say('ជយោ!', 'boy', 1.3, now); return; }
+    if (S.pagoda && S.kids && !kids && inside(lx, ly, PAGODA_HIT)) { startKids(); return; }
+    if (!(ly < OPEN.h && lx > OX && lx < OX + OPEN.w)) setOpen(false);
+  });
+  stage.addEventListener('pointermove', (e) => {
+    const [lx, ly] = toLogical(e);
+    const hand = (target === 0 && inside(lx, ly, CLOSED_HIT))
+      || (target === 1 && ((kids && (inside(lx, ly, kids.girl) || inside(lx, ly, kids.boy)))
+        || (S.pagoda && S.kids && !kids && inside(lx, ly, PAGODA_HIT))));
+    stage.style.cursor = hand ? 'pointer' : 'default';
+  });
+
+  // ---------- proposed settings ----------
+  const MODE_NAMES = { automatic: 'Automatic', on: 'On', off: 'Off' };
+  const LEVEL_NAMES = { cozy: 'Cozy', festive: 'Festive', full: 'Full' };
+  const LIGHT_NAMES = { festival: 'Festival', gold: 'Gold', lotus: 'Lotus' };
+  const LEVEL_NOTES = {
+    cozy: 'Festival lights and falling rumdul flowers.',
+    festive: 'Adds flags on the cards, a pagoda with sand stupas, a krama bow on the tab and flags under the closed notch.',
+    full: 'Adds the children playing Chol Chhoung, a Khmer kite, a sugar palm, the village along the bottom and a goodbye as the notch closes.',
+  };
+  const LEVEL_CARDS = [
+    ['cozy', 'The quiet one.', ['Festival lights', 'Falling rumdul flowers', 'Lights under the closed notch']],
+    ['festive', 'Everything in Cozy, plus:', ['Flags on the cards', 'Pagoda with sand stupas', 'Krama bow on the tab', 'Flags under the closed notch']],
+    ['full', 'Everything in Festive, plus:', ['Children playing Chol Chhoung', 'Khmer kite', 'Sugar palm', 'Village along the bottom', 'Goodbye on close']],
+  ];
+  $('#levels').innerHTML = LEVEL_CARDS.map(([v, lead, items]) =>
+    `<button type="button" class="level" data-set="level" data-v="${v}"><span class="lv-name">${LEVEL_NAMES[v]}</span>` +
+    `<span class="lv-lead">${lead}</span><span class="lv-items">${items.map((i) => `<span>${i}</span>`).join('')}</span></button>`).join('');
+  const PIECES = [['lights', 'Festival lights'], ['petals', 'Falling rumdul flowers'], ['closedLights', 'Lights under the closed notch'],
+    ['flags', 'Flags on the cards'], ['pagoda', 'Pagoda with sand stupas'], ['bow', 'Krama bow on the tab'], ['hanging', 'Flags under the closed notch'],
+    ['kids', 'Children playing Chol Chhoung'], ['kite', 'Khmer kite'], ['palm', 'Sugar palm'], ['village', 'Village along the bottom'], ['goodbye', 'Goodbye on close']];
+
+  function bindControls() {
+    document.querySelectorAll('[data-set]').forEach((b) => b.addEventListener('click', () => { SET[b.dataset.set] = b.dataset.v; changed(); }));
+    $('#set-mode').addEventListener('change', (e) => { SET.mode = e.target.value; changed(); });
+    $('#set-still').addEventListener('change', (e) => { SET.still = e.target.checked; changed(); });
+  }
+  function syncControls() {
+    document.querySelectorAll('[data-set]').forEach((b) => b.setAttribute('aria-pressed', String(SET[b.dataset.set] === b.dataset.v)));
+    $('#set-mode').value = SET.mode;
+    $('#set-still').checked = SET.still;
+    const shown = showing();
+    $('#mode-note').textContent = SET.mode === 'off' ? 'Hidden.' : SET.mode === 'on' ? 'Always showing.'
+      : shown ? 'Showing now. Automatic runs from 12 to 17 April.' : 'Hidden until 12 April. Choose On to see it now.';
+    $('#level-note').textContent = LEVEL_NOTES[SET.level];
+    for (const id of ['#row-level', '#row-lights', '#levels']) $(id).classList.toggle('dim', !shown);
+    $('#tb-kids').disabled = S.still || !S.kids;
+    $('#tb-kite').disabled = S.still || !S.kite;
+    $('#tb-bye').disabled = S.still || !S.goodbye;
+  }
+  function syncStateSeg() {
+    $('#st-open').setAttribute('aria-pressed', String(target === 1));
+    $('#st-closed').setAttribute('aria-pressed', String(target === 0));
+  }
+  function renderPicks() {
+    const on = PIECES.filter(([k]) => (k === 'lights' ? S.lights !== 'off' : S[k])).map(([, n]) => n);
+    $('#pick-list').innerHTML = on.length ? on.map((s) => `<li>${s}</li>`).join('') : '<li class="empty">Nothing. Khmer New Year decorations are hidden.</li>';
+    $('#pick-meta').textContent = `Khmer New Year: ${MODE_NAMES[SET.mode]} · How festive: ${LEVEL_NAMES[SET.level]} · Lights: ${LIGHT_NAMES[SET.lights]}`;
+  }
+  function changed() {
+    const hadKite = S.kite;
+    derive();
+    save();
+    syncControls();
+    renderPicks();
+    if (!S.kids || S.still) kids = null;
+    if (!S.kite || S.still) flight = null;
+    if (!S.goodbye || S.still) { bye = null; byeRect = null; }
+    if (bubble && ((bubble.anchor === 'bye' && !bye) || (bubble.anchor !== 'bye' && !kids))) bubble = null;
+    if (S.kite && !hadKite) nextFlight = nowS() + 2;
+  }
+
+  $('#st-open').addEventListener('click', () => setOpen(true));
+  $('#st-closed').addEventListener('click', () => setOpen(false));
+  $('#tb-kids').addEventListener('click', startKids);
+  $('#tb-kite').addEventListener('click', startKite);
+  $('#tb-bye').addEventListener('click', sayGoodbye);
+
+  $('#copy').addEventListener('click', () => {
+    const text = `Khmer New Year settings: use the "How festive" picker (Cozy, Festive, Full). Default level: ${LEVEL_NAMES[SET.level]}. Default lights: ${LIGHT_NAMES[SET.lights]}. Khmer New Year: ${MODE_NAMES[SET.mode]}.`;
+    const ta = $('#copy-text'), btn = $('#copy');
+    const fallback = () => { ta.value = text; ta.hidden = false; ta.focus(); ta.select(); btn.textContent = 'Select and copy the text below'; };
+    try {
+      navigator.clipboard.writeText(text).then(() => {
+        btn.textContent = 'Copied';
+        setTimeout(() => { btn.textContent = 'Copy my choice'; }, 1600);
+      }, fallback);
+    } catch (e) { fallback(); }
+  });
+
+  if (document.fonts && document.fonts.load) document.fonts.load('600 9px "Noto Sans Khmer"', 'សួស្តី').catch(() => {});
+
+  bindControls();
+  syncControls();
+  syncStateSeg();
+  renderPicks();
+  target = 0; p = 1;
+  setOpen(true);
+  bye = null;
+  openedAt = nowS() - 2;
+  if (kids) kids.t0 = nowS() + 1.2;
+  nextFlight = nowS() + 9;
+  requestAnimationFrame(frame);
+})();
+</script>

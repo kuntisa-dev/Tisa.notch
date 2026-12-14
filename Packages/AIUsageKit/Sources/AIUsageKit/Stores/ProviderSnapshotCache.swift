@@ -62,7 +62,7 @@ struct ProviderSnapshotCache {
         // so a launch after an account swap at the same home can discard the previous account's cached
         // limits/plan instead of painting them under the new account's card. Refetch on upgrade so every
         // retained entry carries a stamp from its first write.
-        storageKey: String = "openusage.providerSnapshots.v9",
+        storageKey: String = "aiusage.providerSnapshots.v9",
         ttl: TimeInterval = RefreshSetting.interval,
         allowsPersistedFreshness: Bool = false,
         now: @escaping () -> Date = Date.init
@@ -92,7 +92,7 @@ struct ProviderSnapshotCache {
         return loaded
     }
 
-    func snapshot(providerID: String) -> ProviderSnapshot? {
+    func snapshot(providerID: String, maxAge: TimeInterval? = nil) -> ProviderSnapshot? {
         let snapshot = loadPayload().snapshots[providerID]
         guard let snapshot else { return nil }
         // Freshness has two requirements, and disk age alone is not enough: the snapshot must have been
@@ -102,10 +102,11 @@ struct ProviderSnapshotCache {
         let writtenThisSession = sessionWrites.withLock { $0.contains(providerID) }
         let age = now().timeIntervalSince(snapshot.refreshedAt)
         let trusted = allowsPersistedFreshness || writtenThisSession
-        let fresh = trusted && age < ttl
+        let effectiveTTL = min(ttl, maxAge ?? ttl)
+        let fresh = trusted && age < effectiveTTL
         let reason = !trusted ? "stale (not written this session)"
             : fresh ? "fresh" : "stale"
-        AppLog.debug(.cache, "\(providerID) staleness \(Int(age))s vs ttl \(Int(ttl))s -> \(reason)")
+        AppLog.debug(.cache, "\(providerID) staleness \(Int(age))s vs ttl \(Int(effectiveTTL))s -> \(reason)")
         return fresh ? snapshot : nil
     }
 

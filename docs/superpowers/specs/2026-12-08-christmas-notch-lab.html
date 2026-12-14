@@ -1,0 +1,1202 @@
+<title>Christmas Notch Lab</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&family=Pixelify+Sans:wght@500;700&display=swap">
+<style>
+/* Layout: a mock top-of-screen stage first, then a board of switches beside a "your picks" card. */
+:root {
+  --bg: #edf1f4;
+  --surface: #ffffff;
+  --fg: #16212b;
+  --muted: #586774;
+  --line: #d5dde4;
+  --chip: #e5ebf0;
+  --accent: #c22f3c;      /* berry red: marks what's new */
+  --pine: #1d7a4b;        /* pine green: switches that are on */
+  --knob: #ffffff;
+  --wall-a: #0a1630;
+  --wall-b: #123049;
+  --wall-c: #1e4a62;
+  --wall-d: #352a57;
+  --font-display: "Pixelify Sans", "Courier New", monospace;
+  --font-body: "Figtree", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0c1217; --surface: #141c23; --fg: #e4ebf0; --muted: #8e9daa; --line: #26323c;
+    --chip: #1c2730; --accent: #ff5f6a; --pine: #3fbf80; --knob: #f4f7f9; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0c1217; --surface: #141c23; --fg: #e4ebf0; --muted: #8e9daa; --line: #26323c;
+  --chip: #1c2730; --accent: #ff5f6a; --pine: #3fbf80; --knob: #f4f7f9; color-scheme: dark;
+}
+body { background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 15px; line-height: 1.5; }
+
+.page {
+  max-width: 1120px; margin: 0 auto; display: grid; gap: 20px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 28px 56px;
+}
+.eyebrow { font: 600 11.5px var(--font-mono); letter-spacing: .09em; text-transform: uppercase; color: var(--muted); margin: 0 0 6px; }
+h1 { font-family: var(--font-display); font-weight: 700; font-size: clamp(28px, 4.4vw, 40px); line-height: 1.05; margin: 0; text-wrap: balance; }
+h1 .berry { color: var(--accent); }
+.lede { margin: 10px 0 0; color: var(--muted); max-width: 68ch; }
+
+/* Stage: a slice of a Mac screen with the notch at real proportions */
+.stage-card { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
+.stage {
+  position: relative; width: 100%; overflow: hidden; touch-action: manipulation;
+  background:
+    radial-gradient(70% 120% at 85% 120%, var(--wall-c) 0%, transparent 60%),
+    radial-gradient(60% 110% at 8% 125%, var(--wall-d) 0%, transparent 62%),
+    linear-gradient(180deg, var(--wall-a), var(--wall-b));
+}
+.world { position: absolute; top: 0; left: 0; width: 760px; height: 236px; transform-origin: 0 0; }
+.menubar {
+  position: absolute; left: 0; right: 0; top: 0; height: 32px; display: flex; align-items: center; justify-content: space-between;
+  padding: 0 14px; box-sizing: border-box; background: rgba(8, 14, 26, .38); color: rgba(255, 255, 255, .88);
+  font: 600 11.5px -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
+}
+.menubar span { display: flex; gap: 14px; white-space: nowrap; }
+canvas.layer { position: absolute; left: 0; top: 0; width: 760px; height: 236px; pointer-events: none; }
+
+/* The copy of the Home tab inside the notch (notch-local coordinates, 640 × 190) */
+.content { position: absolute; left: 60px; top: 0; width: 640px; height: 190px; color: #fff;
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", Arial, sans-serif; }
+.content svg { display: block; }
+.tabs { position: absolute; left: 26px; top: 4px; display: flex; gap: 2px; padding: 2px; border-radius: 13px; background: rgba(255, 255, 255, .07); }
+.tab { width: 26px; height: 22px; border-radius: 11px; display: grid; place-items: center; }
+.tab.on { background: #ececf0; }
+.tab svg { width: 15px; height: 15px; }
+.rbtn { position: absolute; top: 4px; width: 26px; height: 26px; border-radius: 50%; background: rgba(255, 255, 255, .09); display: grid; place-items: center; }
+.rbtn svg { width: 14px; height: 14px; }
+.card { position: absolute; box-sizing: border-box; border-radius: 15px; border: 1px solid rgba(255, 255, 255, .22); background: rgba(30, 32, 40, .5); }
+.music .art { position: absolute; left: 10px; top: 10px; width: 50px; height: 50px; border-radius: 12px; display: grid; place-items: center;
+  background: linear-gradient(140deg, #c3283b, #6b1631 55%, #18573a); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .14); }
+.music .meta { position: absolute; left: 68px; right: 8px; top: 11px; display: grid; gap: 4px; justify-items: start; min-width: 0; }
+.meta b, .meta span { max-width: 100%; box-sizing: border-box; background: rgba(0, 0, 0, .38); border-radius: 6px; padding: 1px 5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.meta b { font-size: 12px; }
+.meta span { font-size: 10.5px; font-weight: 600; color: rgba(255, 255, 255, .9); }
+.prog { position: absolute; left: 10px; right: 10px; top: 74px; display: flex; align-items: center; gap: 6px; font-size: 9.5px; color: rgba(255, 255, 255, .72); font-variant-numeric: tabular-nums; }
+.prog i { flex: 1; height: 3px; border-radius: 2px; background: rgba(255, 255, 255, .18); position: relative; overflow: hidden; }
+.prog em, .bar em { position: absolute; top: 0; bottom: 0; left: 0; border-radius: 2px; background: #f2f2f5; }
+.ctrl { position: absolute; left: 8px; right: 8px; bottom: 8px; height: 36px; border-radius: 18px; background: rgba(255, 255, 255, .07); display: flex; align-items: center; justify-content: space-around; }
+.ctrl svg { width: 14px; height: 14px; }
+.ctrl .play { width: 28px; height: 28px; border-radius: 50%; background: #e9e9ee; display: grid; place-items: center; }
+.ai { padding: 8px 10px; display: grid; gap: 3px; align-content: center; }
+.airow { display: flex; align-items: center; gap: 5px; font-size: 11px; }
+.airow .logo { width: 13px; height: 13px; border-radius: 4px; flex: none; }
+.airow .chip { margin-left: auto; font-size: 9.5px; padding: 1px 5px; border-radius: 6px; background: rgba(0, 0, 0, .38); font-variant-numeric: tabular-nums; }
+.airow .pct { font-variant-numeric: tabular-nums; }
+.bar { height: 3px; border-radius: 2px; background: rgba(255, 255, 255, .14); position: relative; overflow: hidden; margin-bottom: 2px; }
+.cpu { padding: 7px 10px; display: grid; align-content: space-between; }
+.cpurow { display: flex; align-items: center; justify-content: space-between; gap: 6px; font-size: 11px; font-weight: 600; }
+.cpurow .who { display: flex; align-items: center; gap: 4px; }
+.temp { font-size: 21px; color: #3ddc84; font-weight: 700; font-variant-numeric: tabular-nums; }
+.rpm { color: #7dbbff; font-variant-numeric: tabular-nums; }
+.fanbtn { width: 40px; height: 22px; border-radius: 11px; background: #ececf0; display: grid; place-items: center; }
+.apps { display: grid; grid-template-columns: repeat(2, 26px); justify-content: center; align-content: center; gap: 15px 13px; }
+.app { width: 26px; height: 26px; border-radius: 7px; position: relative; box-shadow: 0 2px 4px rgba(0, 0, 0, .35), inset 0 0 0 1px rgba(255, 255, 255, .14); }
+.app::after { content: ""; position: absolute; left: 50%; bottom: -6px; width: 3px; height: 3px; margin-left: -1.5px; border-radius: 50%; background: rgba(255, 255, 255, .55); }
+.q { position: absolute; left: 514px; width: 92px; height: 30px; box-sizing: border-box; border-radius: 10px; background: rgba(30, 32, 40, .55); border: 1px solid rgba(255, 255, 255, .1); display: grid; place-items: center; }
+.q svg { width: 15px; height: 15px; }
+
+/* Stage toolbar */
+.toolbar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; padding: 12px 14px; border-top: 1px solid var(--line); }
+.hint { color: var(--muted); font-size: 13px; flex: 1 1 260px; min-width: 0; text-align: right; }
+.seg { display: inline-flex; background: var(--chip); border-radius: 9px; padding: 3px; gap: 2px; flex-wrap: wrap; }
+.seg button { border: 0; background: transparent; color: var(--fg); font: 600 13px var(--font-body); padding: 5px 11px; border-radius: 7px; cursor: pointer; }
+.seg button[aria-pressed="true"] { background: var(--surface); box-shadow: 0 1px 2px rgba(0, 0, 0, .14); }
+.btn { border: 1px solid var(--line); background: var(--surface); color: var(--fg); font: 600 13px var(--font-body); padding: 6px 12px; border-radius: 8px; cursor: pointer; }
+.btn:hover:not(:disabled) { border-color: var(--muted); }
+.btn:disabled { opacity: .45; cursor: not-allowed; }
+.btn.mini { font-size: 12px; padding: 3px 9px; flex: none; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* Board */
+.board { display: grid; grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr); gap: 20px; align-items: start; }
+.main-col { display: grid; gap: 14px; min-width: 0; }
+.settings { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 16px; display: grid; gap: 14px; }
+.set-head { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+.set-head h2 { font: 600 11.5px var(--font-mono); letter-spacing: .09em; text-transform: uppercase; color: var(--muted); margin: 0; }
+.set-group { border: 1px solid var(--line); border-radius: 10px; }
+.set-row { display: flex; align-items: center; justify-content: space-between; gap: 10px 14px; padding: 12px 14px; flex-wrap: wrap; }
+.set-row + .set-row { border-top: 1px solid var(--line); }
+.set-label { display: grid; gap: 2px; min-width: 0; flex: 1 1 220px; }
+.set-label b { font-weight: 600; font-size: 14.5px; }
+.set-label small { color: var(--muted); font-size: 12.5px; line-height: 1.4; }
+.set-row select { font: 600 13px var(--font-body); color: var(--fg); background: var(--chip); border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; cursor: pointer; }
+.levels { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.level { text-align: left; border: 1px solid var(--line); background: var(--bg); color: var(--fg); border-radius: 10px; padding: 12px; cursor: pointer; display: grid; gap: 6px; align-content: start; font: inherit; }
+.level:hover { border-color: var(--muted); }
+.level[aria-pressed="true"] { border-color: var(--pine); box-shadow: inset 0 0 0 1px var(--pine); background: color-mix(in srgb, var(--pine) 9%, var(--surface)); }
+.level .lv-name { font-family: var(--font-display); font-size: 19px; font-weight: 700; line-height: 1.1; }
+.level .lv-lead { font-size: 12.5px; color: var(--muted); }
+.level .lv-items { display: grid; gap: 3px; font-size: 13px; }
+.level .lv-items span::before { content: "+ "; color: var(--pine); font-weight: 700; }
+.dim { opacity: .45; }
+.group { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; display: grid; gap: 11px; align-content: start; }
+.group h2 { font: 600 11.5px var(--font-mono); letter-spacing: .09em; text-transform: uppercase; color: var(--muted); margin: 0; }
+.row { display: flex; align-items: center; gap: 10px; }
+.row label, .row .lbl { flex: 1; min-width: 0; font-size: 14px; line-height: 1.35; cursor: pointer; }
+.row .lbl { cursor: default; }
+.segrow { flex-wrap: wrap; }
+.tag { display: inline-block; margin-left: 6px; font: 600 10px var(--font-mono); letter-spacing: .05em; text-transform: uppercase; padding: 1px 6px; border-radius: 5px; vertical-align: 1px; white-space: nowrap; }
+.tag.new { color: var(--accent); background: color-mix(in srgb, var(--accent) 14%, transparent); }
+.tag.app { color: var(--muted); background: var(--chip); }
+.sw { appearance: none; -webkit-appearance: none; margin: 0; flex: none; width: 34px; height: 20px; border-radius: 10px; background: var(--line); position: relative; cursor: pointer; transition: background .15s; }
+.sw::after { content: ""; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%; background: var(--knob); box-shadow: 0 1px 2px rgba(0, 0, 0, .3); transition: transform .15s; }
+.sw:checked { background: var(--pine); }
+.sw:checked::after { transform: translateX(14px); }
+
+.side { display: grid; gap: 14px; }
+.picks ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 5px; }
+.picks li { display: flex; gap: 8px; align-items: baseline; font-size: 14px; }
+.picks li::before { content: ""; flex: none; width: 7px; height: 7px; background: var(--pine); transform: translateY(-1px); }
+.picks .empty::before { background: var(--line); }
+.picks .meta-line { font-size: 13px; color: var(--muted); margin: 0; }
+.picks textarea { width: 100%; box-sizing: border-box; min-height: 90px; font: 500 12px var(--font-mono); color: var(--fg); background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 8px; resize: vertical; }
+.notes ul { margin: 0; padding-left: 18px; display: grid; gap: 7px; font-size: 13.5px; color: var(--fg); }
+.notes li::marker { color: var(--muted); }
+
+@media (max-width: 860px) {
+  .board { grid-template-columns: minmax(0, 1fr); }
+  .hint { text-align: left; flex-basis: 100%; }
+}
+@media (max-width: 620px) { .levels { grid-template-columns: minmax(0, 1fr); } }
+@media (prefers-reduced-motion: reduce) { .sw, .sw::after { transition: none; } }
+</style>
+
+<div class="page">
+  <header>
+    <p class="eyebrow">Tisa Dynamic Island · Prototype</p>
+    <h1>Christmas Notch <span class="berry">Lab</span></h1>
+    <p class="lede">A preview of new Christmas decorations, drawn on a copy of the Home tab at real size (640 × 190 pt). Nothing new here is in the app yet. Try the proposed settings below: one choice for how festive the notch gets, instead of a switch for every piece.</p>
+  </header>
+
+  <section class="stage-card" aria-label="Notch preview">
+    <div class="stage" id="stage" role="img" aria-label="A MacBook notch decorated for Christmas, with lights, snow on the tiles, a pixel tree and a small pixel Santa">
+      <div class="world" id="world">
+        <div class="menubar"><span><b>Tisa</b><span>File</span><span>Edit</span><span>View</span></span><span id="clock">Tue 8 Dec 21:00</span></div>
+        <canvas class="layer" id="back"></canvas>
+        <div class="content" id="content" aria-hidden="true">
+          <div class="tabs">
+            <span class="tab on"><svg viewBox="0 0 20 20"><path d="M10 2.6 2.2 9.4h2.3V17h4.3v-4.5h2.4V17h4.3V9.4h2.3z" fill="#141414"/></svg></span>
+            <span class="tab"><svg viewBox="0 0 20 20" fill="#a383ff"><rect x="3" y="3" width="6" height="6" rx="1.7"/><rect x="11" y="3" width="6" height="6" rx="1.7"/><rect x="3" y="11" width="6" height="6" rx="1.7"/><rect x="11" y="11" width="6" height="6" rx="1.7"/></svg></span>
+            <span class="tab"><svg viewBox="0 0 20 20" fill="#ffad42"><path d="M9 3c.6 4 1.9 5.4 5.6 6-3.7.6-5 2-5.6 6-.6-4-1.9-5.4-5.6-6C7.1 8.4 8.4 7 9 3z"/><path d="M15 2c.3 1.6.8 2.2 2.3 2.5-1.5.3-2 .9-2.3 2.5-.3-1.6-.8-2.2-2.3-2.5C14.2 4.2 14.7 3.6 15 2z"/></svg></span>
+            <span class="tab"><svg viewBox="0 0 20 20" fill="#5cb8ff"><ellipse cx="10" cy="5.6" rx="2.9" ry="4"/><ellipse cx="10" cy="5.6" rx="2.9" ry="4" transform="rotate(90 10 10)"/><ellipse cx="10" cy="5.6" rx="2.9" ry="4" transform="rotate(180 10 10)"/><ellipse cx="10" cy="5.6" rx="2.9" ry="4" transform="rotate(270 10 10)"/><circle cx="10" cy="10" r="1.6" fill="#0b0b0f"/></svg></span>
+            <span class="tab"><svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="7.5" fill="#34c759"/><path d="M10 5.5v7m-3-3 3 3 3-3" stroke="#0b0b0f" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+            <span class="tab"><svg viewBox="0 0 20 20"><rect x="3" y="4" width="14" height="12" rx="2.5" fill="none" stroke="#ff5f5f" stroke-width="1.8"/><path d="M3 8h14" stroke="#ff5f5f" stroke-width="1.8"/><g fill="#ff5f5f"><rect x="6" y="10.5" width="2" height="2"/><rect x="9" y="10.5" width="2" height="2"/><rect x="12" y="10.5" width="2" height="2"/></g></svg></span>
+            <span class="tab"><svg viewBox="0 0 20 20"><rect x="4" y="4" width="10" height="13" rx="2" fill="#ffd54a"/><rect x="7" y="2.5" width="9" height="12" rx="2" fill="none" stroke="#ffd54a" stroke-width="1.6"/></svg></span>
+          </div>
+          <span class="rbtn" style="left:552px"><svg viewBox="0 0 20 20"><path d="m4 16 1-4 8-8 3 3-8 8z" fill="#ffd54a"/></svg></span>
+          <span class="rbtn" style="left:580px"><svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="5.6" fill="none" stroke="#3fa3ff" stroke-width="3.2" stroke-dasharray="2.6 1.8"/><circle cx="10" cy="10" r="3.6" fill="#3fa3ff"/><circle cx="10" cy="10" r="1.6" fill="#0b0b0f"/></svg></span>
+
+          <div class="card music" style="left:34px;top:38px;width:180px;height:138px">
+            <div class="art"><svg viewBox="0 0 20 20" width="22" height="22"><path d="M8 4.5 15 3v9.5" stroke="#fff" stroke-width="1.6" fill="none"/><circle cx="6" cy="14" r="2.4" fill="#fff"/><circle cx="13" cy="12.5" r="2.4" fill="#fff"/><path d="M8 14V4.5" stroke="#fff" stroke-width="1.6"/></svg></div>
+            <div class="meta"><b>Jingle Lo-fi Beats</b><span>Paused · Music</span></div>
+            <div class="prog"><span>0:03</span><i><em style="width:8%"></em></i><span>-2:41</span></div>
+            <div class="ctrl">
+              <svg viewBox="0 0 20 20"><path d="M10 16.5S3 12.4 3 7.6A3.6 3.6 0 0 1 10 6a3.6 3.6 0 0 1 7 1.6c0 4.8-7 8.9-7 8.9z" fill="none" stroke="#ff6f8e" stroke-width="1.7"/></svg>
+              <svg viewBox="0 0 20 20" fill="#fff"><path d="M10 10 18 4v12zM2 10l8-6v12z"/></svg>
+              <span class="play"><svg viewBox="0 0 20 20" width="12" height="12"><path d="M6 3.5v13l10.5-6.5z" fill="#141414"/></svg></span>
+              <svg viewBox="0 0 20 20" fill="#fff"><path d="M10 10 2 4v12zm8 0-8-6v12z"/></svg>
+              <svg viewBox="0 0 20 20"><rect x="3" y="3" width="14" height="14" rx="3.5" fill="none" stroke="#fff" stroke-width="1.6"/><path d="M8 12l5-5m-4 0h4v4" stroke="#fff" stroke-width="1.6" fill="none"/></svg>
+            </div>
+          </div>
+
+          <div class="card ai" style="left:222px;top:38px;width:186px;height:66px">
+            <div class="airow"><i class="logo" style="background:#d97757"></i><b style="color:#f2a585">Claude</b><span class="chip">4h 13m</span><b class="pct">82%</b></div>
+            <div class="bar"><em style="width:82%"></em></div>
+            <div class="airow"><i class="logo" style="background:#3a9f6e"></i><b style="color:#8be0a6">Codex</b><span class="chip">2h 11m</span><b class="pct">42% left</b></div>
+            <div class="bar"><em style="width:42%"></em></div>
+          </div>
+
+          <div class="card cpu" style="left:222px;top:112px;width:186px;height:64px">
+            <div class="cpurow"><span class="who"><svg viewBox="0 0 20 20" width="12" height="12" fill="#7dbbff"><ellipse cx="10" cy="5.6" rx="2.9" ry="4"/><ellipse cx="10" cy="5.6" rx="2.9" ry="4" transform="rotate(120 10 10)"/><ellipse cx="10" cy="5.6" rx="2.9" ry="4" transform="rotate(240 10 10)"/></svg>CPU</span><span class="rpm">6,257 rpm</span></div>
+            <div class="cpurow"><b class="temp">62 °C</b><span class="fanbtn"><svg viewBox="0 0 20 20" width="13" height="13"><path d="M3 8h9a2.5 2.5 0 1 0-2.5-2.5M3 12h12a2.5 2.5 0 1 1-2.5 2.5" stroke="#141414" stroke-width="1.7" fill="none" stroke-linecap="round"/></svg></span></div>
+          </div>
+
+          <div class="card apps" style="left:416px;top:38px;width:90px;height:138px">
+            <i class="app" style="background:linear-gradient(150deg,#41a0ff,#1d5fd6)"></i>
+            <i class="app" style="background:linear-gradient(150deg,#3bd16f,#178a43)"></i>
+            <i class="app" style="background:linear-gradient(150deg,#ff9e5a,#e0542c)"></i>
+            <i class="app" style="background:linear-gradient(150deg,#7fd3ff,#2f7fe0)"></i>
+            <i class="app" style="background:conic-gradient(#ea4335 0 33%,#fbbc05 0 66%,#34a853 0)"></i>
+            <i class="app" style="background:linear-gradient(150deg,#ff7a59,#d6342a)"></i>
+          </div>
+
+          <div class="q" style="top:38px"><svg viewBox="0 0 20 20"><rect x="7" y="2.5" width="6" height="10" rx="3" fill="none" stroke="#ff7aa2" stroke-width="1.7"/><path d="M4.5 9.5a5.5 5.5 0 0 0 11 0M10 15v2.5" stroke="#ff7aa2" stroke-width="1.7" fill="none"/></svg></div>
+          <div class="q" style="top:74px"><svg viewBox="0 0 20 20" fill="none" stroke="#5cc8ff" stroke-width="1.7"><circle cx="10" cy="9" r="2"/><path d="M6.3 12.7a5.2 5.2 0 1 1 7.4 0M10 11v6"/></svg></div>
+          <div class="q" style="top:110px"><svg viewBox="0 0 20 20" fill="none" stroke="#ffd54a" stroke-width="1.7"><path d="M3 6.5h3l1.5-2h5L14 6.5h3V16H3z" stroke-linejoin="round"/><circle cx="10" cy="11" r="2.8"/></svg></div>
+          <div class="q" style="top:146px"><svg viewBox="0 0 20 20" fill="none" stroke="#c6a8ff" stroke-width="1.7"><path d="M3 11.5 5 5h10l2 6.5V16H3zM3 11.5h4.5l1 1.8h3l1-1.8H17" stroke-linejoin="round"/></svg></div>
+        </div>
+        <canvas class="layer" id="front"></canvas>
+      </div>
+    </div>
+    <div class="toolbar">
+      <div class="seg" role="group" aria-label="Notch state">
+        <button type="button" id="st-open">Open</button>
+        <button type="button" id="st-closed">Closed</button>
+      </div>
+      <button type="button" class="btn" id="tb-visit">Santa visit</button>
+      <button type="button" class="btn" id="tb-sleigh">Sleigh</button>
+      <button type="button" class="btn" id="tb-peek">Peek</button>
+      <span class="hint">Click Santa to say hi. Click outside the notch to close it. Hover the closed notch and Santa peeks out.</span>
+    </div>
+  </section>
+
+  <div class="board">
+    <div class="main-col">
+      <section class="settings" aria-labelledby="set-title">
+        <div class="set-head"><h2 id="set-title">Settings › Themes › Christmas</h2><span class="tag new">Proposed</span></div>
+        <div class="set-group">
+          <div class="set-row">
+            <div class="set-label"><b>Christmas decorations</b><small id="mode-note"></small></div>
+            <select id="set-mode" aria-label="Christmas decorations"><option value="automatic">Automatic</option><option value="on">On</option><option value="off">Off</option></select>
+          </div>
+          <div class="set-row" id="row-level">
+            <div class="set-label"><b>How festive</b><small id="level-note"></small></div>
+            <div class="seg" role="group" aria-label="How festive"><button type="button" data-set="level" data-v="cozy">Cozy</button><button type="button" data-set="level" data-v="festive">Festive</button><button type="button" data-set="level" data-v="full">Full</button></div>
+          </div>
+          <div class="set-row" id="row-lights">
+            <div class="set-label"><b>Light colours</b></div>
+            <div class="seg" role="group" aria-label="Light colours"><button type="button" data-set="lights" data-v="rgb">RGB</button><button type="button" data-set="lights" data-v="classic">Classic</button><button type="button" data-set="lights" data-v="warm">Warm white</button></div>
+          </div>
+        </div>
+        <div class="levels" id="levels"></div>
+      </section>
+      <section class="group">
+        <h2>Preview only</h2>
+        <div class="row segrow"><span class="lbl">Theme</span><div class="seg" role="group" aria-label="Theme"><button type="button" data-set="bg" data-v="classic">Classic</button><button type="button" data-set="bg" data-v="picture">Picture</button></div></div>
+        <div class="row"><input type="checkbox" class="sw" id="set-still"><label for="set-still">Reduce Motion or Low Power Mode (everything stays still)</label></div>
+      </section>
+    </div>
+    <aside class="side">
+      <section class="group picks" aria-live="polite">
+        <h2>Showing now</h2>
+        <ul id="pick-list"></ul>
+        <p class="meta-line" id="pick-meta"></p>
+        <p class="meta-line">The level you leave selected becomes the default for new installs. Copy your choice and paste it back to me.</p>
+        <div class="row"><button type="button" class="btn" id="copy">Copy my choice</button></div>
+        <textarea id="copy-text" readonly hidden aria-label="Your picks as text"></textarea>
+      </section>
+      <section class="group notes">
+        <h2>How it fits the app</h2>
+        <ul>
+          <li>Cozy is what Tisa has today. Festive and Full are new. Santa is always Medium size; the size choice and the big front flakes are gone.</li>
+          <li>The right-click Theme menu keeps its single Christmas on/off switch.</li>
+          <li>The black block in the middle of the top edge is the camera. Nothing can be drawn there, so the sleigh flies behind it and the tree stands to its right.</li>
+          <li>Battery: the new pieces only move while the notch is open. On the closed notch the icicles stay still and Santa only peeks when you hover. Reduce Motion and Low Power Mode freeze everything, the same as the lights today.</li>
+          <li>Santa visits once each time the notch opens and leaves a gift, up to five. Here the sleigh flies every 25 seconds so you can see it; in the app it would be rarer.</li>
+        </ul>
+      </section>
+    </aside>
+  </div>
+</div>
+
+<script>
+(() => {
+  const $ = (s) => document.querySelector(s);
+  const LW = 760, LH = 236, CX = 380;
+  const OPEN = { w: 640, h: 190, rt: 19, rb: 24 };
+  const CLOSED = { w: 200, h: 32, rt: 6, rb: 14 };
+  const OX = CX - OPEN.w / 2; // the open notch's left edge, where the Home tab copy starts
+
+  const stage = $('#stage'), world = $('#world'), content = $('#content');
+  const back = $('#back'), front = $('#front');
+  const bctx = back.getContext('2d'), fctx = front.getContext('2d');
+
+  const clamp01 = (v) => Math.max(0, Math.min(1, v));
+  const easeOut = (u) => 1 - Math.pow(1 - u, 3);
+  const nowS = () => performance.now() / 1000;
+  function rng(seed) {
+    let a = seed >>> 0;
+    return () => {
+      a = (a + 0x6D2B79F5) | 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  function hexA(hex, a) {
+    const n = parseInt(hex.slice(1), 16);
+    return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${a})`;
+  }
+
+  // ---------- settings ----------
+  const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  // The proposed settings: when to show, how festive, light colours.
+  const SET = { mode: 'automatic', level: 'full', lights: 'rgb', bg: 'classic', still: reduceMotion };
+  try {
+    const saved = JSON.parse(localStorage.getItem('xmas-notch-lab-v2') || 'null');
+    if (saved && typeof saved === 'object') for (const k in SET) if (k in saved) SET[k] = saved[k];
+  } catch (e) {}
+  const save = () => { try { localStorage.setItem('xmas-notch-lab-v2', JSON.stringify(SET)); } catch (e) {} };
+  // Each level adds to the one before it.
+  const LEVELS = {
+    cozy: ['snow', 'closedLights'],
+    festive: ['snow', 'closedLights', 'caps', 'tree', 'hat', 'icicles'],
+    full: ['snow', 'closedLights', 'caps', 'tree', 'hat', 'icicles', 'santaVisit', 'sleigh', 'snowman', 'drift', 'peek'],
+  };
+  const PIECE_KEYS = ['snow', 'caps', 'drift', 'frontFlakes', 'santaVisit', 'sleigh', 'tree', 'snowman', 'hat', 'closedLights', 'icicles', 'peek'];
+  const inSeason = (d = new Date()) => d.getMonth() === 11 || (d.getMonth() === 0 && d.getDate() <= 6);
+  const showing = () => SET.mode === 'on' || (SET.mode === 'automatic' && inSeason());
+  const S = {}; // what gets drawn, worked out from SET
+  function derive() {
+    const on = new Set(showing() ? LEVELS[SET.level] || [] : []);
+    for (const k of PIECE_KEYS) S[k] = on.has(k);
+    S.lights = showing() ? SET.lights : 'off';
+    S.bg = SET.bg;
+    S.still = SET.still;
+  }
+  derive();
+  const sizePx = () => 1.25;
+
+  // ---------- pixel sprites ----------
+  const PAL = {
+    R: '#e23a44', r: '#a2202c', W: '#ffffff', w: '#cfe0ee', S: '#ffd9bd', s: '#ff9d9d', N: '#f0957c',
+    K: '#1e1b24', E: '#1e1b24', Y: '#ffcc3d', M: '#1f8a4c', G: '#35a862', g: '#1e7040', T: '#7b4b2b',
+    U: '#58b8ff', C: '#ff8a1f', b: '#8a5a3b', B: '#cfa478', v: '#eedfc8', X: '#ff2b2b', P: '#a3713f', Q: '#e23a44',
+  };
+  const norm = (rows) => { const w = Math.max(...rows.map((r) => r.length)); return rows.map((r) => r.padEnd(w, '.')); };
+  const patch = (rows, edits) => {
+    const g = rows.map((s) => s.split(''));
+    for (const [y, x, ch] of edits) g[y][x] = ch;
+    return g.map((a) => a.join(''));
+  };
+  const HEAD = [
+    '..........WW....',
+    '......RRRRWW....',
+    '.....RRRRRR.....',
+    '....RRRRRRRR....',
+    '...WWWWWWWWWW...',
+    '...SSSSSSSSSS...',
+    '...SSKSSSSKSS...',
+    '...SSKSSSSKSS...',
+    '...SsSSNNSSsS...',
+    '..WWWWWSSWWWWW..',
+    '..WWWWWWWWWWWW..',
+  ];
+  const BODY = [
+    '.RRWWWWWWWWWWRR.',
+    'MRRRWWWWWWWWRRRM',
+    'MRRRRWWWWWWRRRRM',
+    '..KKKKKYYKKKKK..',
+    '..RRRRRRRRRRRR..',
+  ];
+  const WALK_A = norm([...HEAD, ...BODY, '..RRRR....RRRR..', '.KKKKK....KKKKK.']);
+  const WALK_B = norm([...HEAD, ...BODY, '...RRRR..RRRR...', '...KKKK..KKKK...']);
+  const armUp = (mittenRows, armRows) => [
+    ...mittenRows.flatMap((y) => [[y, 14, 'M'], [y, 15, 'M']]),
+    ...armRows.flatMap((y) => [[y, 14, 'R'], [y, 15, 'R']]),
+    [12, 15, '.'], [13, 15, '.'],
+  ];
+  const WAVE_A = patch(WALK_B, armUp([4, 5], [6, 7, 8, 9, 10]));
+  const WAVE_B = patch(WALK_B, armUp([5, 6], [7, 8, 9, 10]));
+  const CROUCH = norm([...HEAD,
+    '.RRWWWWWWWWWWRR.',
+    '.RRRWWWWWWWWRRR.',
+    'MMRRRWWWWWWRRRMM',
+    '..KKKKKYYKKKKK..',
+    '.KKKKK....KKKKK.',
+  ]);
+  const SLEIGH = norm([
+    '.......WW',
+    '.......WWRRRR',
+    '........RRRRRR',
+    '.......WWWWWWWW',
+    '.PPP...SSSSSSSS',
+    'PPPPP..SKSSSKSS',
+    'PPPPP..SsSNNSsS',
+    '.PPP..WWWWSSWWWW',
+    '......WWWWWWWWWW',
+    'YY..RRRWWWWWWWRRRM..YY',
+    'YRRRRRRRRRRRRRRRRRRRRY',
+    '.YRRRRRRRRRRRRRRRRRRY',
+    '..YrrrrrrrrrrrrrrrrY.Y',
+    '...Y......Y......Y..Y',
+    'YYYYYYYYYYYYYYYYYYYYY',
+  ]);
+  const DEER_TOP = [
+    '..........B.B...',
+    '..........BBB.B.',
+    '...........BBBB.',
+    '..........bbb...',
+    '..........bKbbX.',
+    '..........bbbb..',
+    '.b..bbbbbbbbb...',
+    '..bbbbbbbbbbb...',
+    '..bbvvvvbbbb....',
+  ];
+  const DEER_A = norm([...DEER_TOP, '..b.b.....b.b...', '.b...b...b...b..']);
+  const DEER_B = norm([...DEER_TOP, '...bb.....bb....', '...b.b....b.b...']);
+  const TREE = norm([
+    '......Y......',
+    '.....YYY.....',
+    '......Y......',
+    '.....gGg.....',
+    '....gGOGg....',
+    '...gGGGGGg...',
+    '....WWGWW....',
+    '...gGGOGGg...',
+    '..gGOGGGGOg..',
+    '.gGGGGGGGGGg.',
+    '..WWWGGGWWW..',
+    '..gGGGOGGGg..',
+    '.gGOGGGGGOGg.',
+    'gGGGGGOGGGGGg',
+    'WWWWWWWWWWWWW',
+    '.....TTT.....',
+  ]);
+  const SNOWMAN = norm([
+    '...KKKKK...',
+    '...KKKKK...',
+    '...RRRRR...',
+    '..KKKKKKK..',
+    '...WWWWW...',
+    '..WWEWEWW..',
+    '..WWWCCWW..',
+    '...WWWWW...',
+    '..RRRRRRR..',
+    'T.WWWWWWR.T',
+    '.TWWWKWWWT.',
+    '.WWWWWWWWW.',
+    '.WWWWKWWWW.',
+    '.wWWWWWWWw.',
+    '..wwwwwww..',
+  ]);
+  const GIFT = norm(['..Y.Y..', '...Y...', 'QQQYQQQ', 'QQQYQQQ', 'QQQYQQQ', 'QQQYQQQ']);
+  const HAT = norm(['.......WW', '.....RRWW', '...RRRR..', '..RRRRR..', '.RRRRRR..', 'WWWWWWWW.']);
+
+  let DS = 1; // device pixels per logical point
+  // Draws a sprite snapped to whole device pixels so it stays crisp at any zoom.
+  function drawSprite(x, rows, lx, ly, px, opts = {}) {
+    const p = Math.max(1, Math.round(px * DS));
+    const X0 = Math.round(lx * DS), Y0 = Math.round(ly * DS);
+    const map = opts.map || {}, fn = opts.fn, w = rows[0].length;
+    let k = 0;
+    x.save();
+    x.setTransform(1, 0, 0, 1, 0, 0);
+    for (let r = 0; r < rows.length; r++) {
+      const row = rows[r];
+      let c = 0;
+      while (c < w) {
+        const ch = row[c];
+        if (ch === '.') { c++; continue; }
+        if (fn && fn.chars.includes(ch)) {
+          x.fillStyle = fn.color(ch, k++);
+          x.fillRect(X0 + c * p, Y0 + r * p, p, p);
+          c++;
+          continue;
+        }
+        let run = 1;
+        while (c + run < w && row[c + run] === ch) run++;
+        x.fillStyle = map[ch] || PAL[ch] || '#ff00ff';
+        x.fillRect(X0 + c * p, Y0 + r * p, run * p, p);
+        c += run;
+      }
+    }
+    x.restore();
+  }
+
+  // ---------- notch geometry ----------
+  let p = 1, pv = 0, target = 1, openedAt = -10;
+  function geo() {
+    const q = Math.max(-0.05, Math.min(1.06, p));
+    const l = (a, b) => a + (b - a) * q;
+    const w = l(CLOSED.w, OPEN.w), h = l(CLOSED.h, OPEN.h);
+    return { x0: CX - w / 2, w, h, rt: l(CLOSED.rt, OPEN.rt), rb: l(CLOSED.rb, OPEN.rb) };
+  }
+  function notchPts(g, ox = 0) {
+    const { w, h, rt, rb } = g, x0 = g.x0 - ox;
+    return [
+      ['M', x0, 0], ['Q', x0 + rt, 0, x0 + rt, rt], ['L', x0 + rt, h - rb], ['Q', x0 + rt, h, x0 + rt + rb, h],
+      ['L', x0 + w - rt - rb, h], ['Q', x0 + w - rt, h, x0 + w - rt, h - rb], ['L', x0 + w - rt, rt],
+      ['Q', x0 + w - rt, 0, x0 + w, 0],
+    ];
+  }
+  function notchPath(g) {
+    const P = new Path2D();
+    for (const [c, ...a] of notchPts(g)) {
+      if (c === 'M') P.moveTo(a[0], a[1]); else if (c === 'L') P.lineTo(a[0], a[1]); else P.quadraticCurveTo(a[0], a[1], a[2], a[3]);
+    }
+    P.closePath();
+    return P;
+  }
+  const notchPathString = (g, ox) => notchPts(g, ox).map(([c, ...a]) => c + ' ' + a.map((n) => n.toFixed(2)).join(' ')).join(' ') + ' Z';
+
+  // ---------- tiles (notch-local) and the snow resting on them ----------
+  const CARDS = [
+    { x: 34, y: 38, w: 180, h: 138, r: 15 },
+    { x: 222, y: 38, w: 186, h: 66, r: 15 },
+    { x: 222, y: 112, w: 186, h: 64, r: 15 },
+    { x: 416, y: 38, w: 90, h: 138, r: 15 },
+    { x: 514, y: 38, w: 92, h: 30, r: 10 },
+    { x: 514, y: 74, w: 92, h: 30, r: 10 },
+    { x: 514, y: 110, w: 92, h: 30, r: 10 },
+    { x: 514, y: 146, w: 92, h: 30, r: 10 },
+  ];
+  const CAPS = CARDS.map((r, i) => {
+    const R = rng(101 + i * 17);
+    const n = Math.max(12, Math.round(r.w / 2.5));
+    const ph = [R() * 6.28, R() * 6.28, R() * 6.28];
+    const drips = Array.from({ length: Math.max(1, Math.round(r.w / 50)) }, () => ({ u: 0.15 + R() * 0.7, len: 1.8 + R() * 3.2, wd: 1 + R() * 1.1 }));
+    const pts = [];
+    for (let j = 0; j <= n; j++) {
+      const u = j / n, x = r.x - 1 + u * (r.w + 2);
+      const dl = Math.max(0, x - r.x), dr = Math.max(0, r.x + r.w - x), rad = r.r;
+      let dip = 0;
+      if (dl < rad) dip = rad - Math.sqrt(Math.max(0, rad * rad - (rad - dl) ** 2));
+      else if (dr < rad) dip = rad - Math.sqrt(Math.max(0, rad * rad - (rad - dr) ** 2));
+      dip = Math.min(dip, rad * 0.55);
+      const taper = Math.sin(Math.min(1, Math.min(u, 1 - u) / 0.14) * Math.PI / 2);
+      const noise = 0.5 + 0.5 * (0.5 * Math.sin(u * 9 + ph[0]) + 0.3 * Math.sin(u * 23 + ph[1]) + 0.2 * Math.sin(u * 41 + ph[2]));
+      const up = taper * (1.4 + 3.0 * noise) * (r.h < 40 ? 0.75 : 1);
+      let down = 0.5 + taper * 1.3;
+      for (const d of drips) { const dd = (u - d.u) * r.w; down += taper * d.len * Math.exp(-(dd * dd) / (2 * d.wd * d.wd)); }
+      pts.push({ x: x + OX, base: r.y + dip, up, down });
+    }
+    const glints = Array.from({ length: 2 + Math.round(r.w / 70) }, () => ({ k: Math.floor((0.12 + R() * 0.76) * n), ph: R() * 6.28, sp: 0.5 + R() * 0.7 }));
+    return { pts, glints };
+  });
+
+  function smoothTo(x, pts, move) {
+    if (move) x.moveTo(pts[0][0], pts[0][1]); else x.lineTo(pts[0][0], pts[0][1]);
+    for (let i = 1; i < pts.length - 1; i++) {
+      x.quadraticCurveTo(pts[i][0], pts[i][1], (pts[i][0] + pts[i + 1][0]) / 2, (pts[i][1] + pts[i + 1][1]) / 2);
+    }
+    const L = pts[pts.length - 1];
+    x.lineTo(L[0], L[1]);
+  }
+
+  function drawCaps(x, t, grow) {
+    for (const cap of CAPS) {
+      const P = cap.pts;
+      const top = P.map((q) => [q.x, q.base - q.up * grow]);
+      const bot = P.map((q) => [q.x, q.base + Math.max(0.3, q.down * grow)]).reverse();
+      x.beginPath();
+      smoothTo(x, top, true);
+      smoothTo(x, bot, false);
+      x.closePath();
+      const y = P[0].base;
+      const gr = x.createLinearGradient(0, y - 6, 0, y + 5);
+      gr.addColorStop(0, '#ffffff');
+      gr.addColorStop(1, '#d6e6f4');
+      x.save();
+      x.shadowColor = 'rgba(0,0,0,.35)';
+      x.shadowBlur = 2 * DS;
+      x.shadowOffsetY = 0.8 * DS;
+      x.fillStyle = gr;
+      x.fill();
+      x.restore();
+      for (const gl of cap.glints) {
+        const a = Math.pow(Math.max(0, Math.sin(t * gl.sp * 2 + gl.ph)), 10);
+        if (a < 0.03) continue;
+        const q = P[gl.k], gx = q.x, gy = q.base - q.up * grow * 0.55;
+        x.fillStyle = `rgba(150,205,255,${a})`;
+        x.fillRect(gx - 1.6, gy - 0.3, 3.2, 0.6);
+        x.fillRect(gx - 0.3, gy - 1.6, 0.6, 3.2);
+      }
+    }
+  }
+
+  const driftPh = (() => { const R = rng(77); return [R() * 6.28, R() * 6.28]; })();
+  const driftH = (u) => 3 + 2.2 * (0.5 + 0.5 * (0.6 * Math.sin(u * 13 + driftPh[0]) + 0.4 * Math.sin(u * 31 + driftPh[1])))
+    + 5 * Math.exp(-(((u - 0.06) / 0.04) ** 2)) + 5 * Math.exp(-(((u - 0.94) / 0.04) ** 2));
+  function drawDrift(x, g, grow) {
+    const L = g.x0 + g.rt, Rr = g.x0 + g.w - g.rt, n = 90;
+    const pts = [];
+    for (let i = 0; i <= n; i++) { const u = i / n; pts.push([L + u * (Rr - L), g.h - driftH(u) * grow]); }
+    x.beginPath();
+    x.moveTo(L, g.h + 2);
+    smoothTo(x, pts, false);
+    x.lineTo(Rr, g.h + 2);
+    x.closePath();
+    const gr = x.createLinearGradient(0, g.h - 12, 0, g.h);
+    gr.addColorStop(0, '#ffffff');
+    gr.addColorStop(1, '#cfe0ef');
+    x.fillStyle = gr;
+    x.fill();
+  }
+
+  // ---------- falling snow (same flakes every time, like the app) ----------
+  const FLAKES = (() => { const R = rng(0x5eedc0de); return Array.from({ length: 46 }, () => ({ x: R(), y: R(), size: 1.2 + R() * 2.4, speed: 9 + R() * 16, sway: 3 + R() * 7, ph: R() * 6.283, o: 0.35 + R() * 0.5 })); })();
+  const BIG = (() => { const R = rng(4242); return Array.from({ length: 9 }, () => ({ x: R(), y: R(), r: 1.8 + R() * 1.6, speed: 7 + R() * 7, sway: 4 + R() * 6, ph: R() * 6.283, o: 0.55 + R() * 0.35 })); })();
+  const STARS = (() => { const R = rng(31); return Array.from({ length: 44 }, () => ({ x: R(), y: R(), s: 0.6 + R() * 0.8, ph: R() * 6.28, o: 0.4 + R() * 0.6 })); })();
+
+  function drawSnow(x, g, t) {
+    const fall = g.h + 12;
+    x.fillStyle = '#fff';
+    for (const f of FLAKES) {
+      const y = ((f.y * fall + t * f.speed * (0.6 + f.size / 4)) % fall) - 6;
+      const fx = g.x0 + f.x * g.w + Math.sin(t * 0.8 + f.ph) * f.sway;
+      x.globalAlpha = f.o;
+      x.beginPath();
+      x.arc(fx, y, f.size / 2, 0, Math.PI * 2);
+      x.fill();
+    }
+    x.globalAlpha = 1;
+  }
+  function drawBigFlakes(x, g, t) {
+    const fall = g.h + 14;
+    for (const f of BIG) {
+      const y = ((f.y * fall + t * f.speed) % fall) - 7;
+      const fx = g.x0 + f.x * g.w + Math.sin(t * 0.6 + f.ph) * f.sway;
+      const gr = x.createRadialGradient(fx, y, 0, fx, y, f.r * 1.7);
+      gr.addColorStop(0, `rgba(255,255,255,${f.o})`);
+      gr.addColorStop(0.55, `rgba(255,255,255,${f.o * 0.7})`);
+      gr.addColorStop(1, 'rgba(255,255,255,0)');
+      x.fillStyle = gr;
+      x.fillRect(fx - f.r * 1.7, y - f.r * 1.7, f.r * 3.4, f.r * 3.4);
+    }
+  }
+
+  // ---------- lights (matches ChristmasLights.swift) ----------
+  function hsv(h, s, v) {
+    const i = Math.floor(h * 6), f = h * 6 - i, pp = v * (1 - s), q = v * (1 - f * s), tt = v * (1 - (1 - f) * s);
+    return [[v, tt, pp], [q, v, pp], [pp, v, tt], [pp, q, v], [tt, pp, v], [v, pp, q]][((i % 6) + 6) % 6].map((c) => Math.round(c * 255));
+  }
+  function lightColor(i, n, t) {
+    const tw = 0.62 + 0.38 * (0.5 + 0.5 * Math.sin(t * 2.4 + i * 2.399));
+    if (S.lights === 'rgb') {
+      const h = ((i / Math.max(n, 1)) * 2 + t * 0.18) % 1;
+      return [...hsv(h, 0.85, 1), 1];
+    }
+    if (S.lights === 'classic') return [[[255, 41, 51], [41, 230, 97], [255, 204, 64]][i % 3], tw].flat();
+    return [255, 219, 158, tw];
+  }
+  function quadPts(out, a, c, b) {
+    for (let i = 1; i <= 12; i++) {
+      const s = i / 12, k1 = (1 - s) * (1 - s), k2 = 2 * (1 - s) * s, k3 = s * s;
+      out.push([k1 * a[0] + k2 * c[0] + k3 * b[0], k1 * a[1] + k2 * c[1] + k3 * b[1]]);
+    }
+  }
+  function wirePts(g, open) {
+    const inset = open ? 6 : 3.5;
+    const left = g.x0 + g.rt + inset, right = g.x0 + g.w - g.rt - inset, floor = g.h - inset, corner = Math.max(g.rb - inset, 2);
+    const pts = [];
+    if (open) {
+      const start = g.rt + 26;
+      pts.push([left, start], [left, floor - corner]);
+      quadPts(pts, [left, floor - corner], [left, floor], [left + corner, floor]);
+      pts.push([right - corner, floor]);
+      quadPts(pts, [right - corner, floor], [right, floor], [right, floor - corner]);
+      pts.push([right, start]);
+    } else {
+      const edge = g.h + 1.5;
+      pts.push([left + corner, edge]);
+      quadPts(pts, [left + corner, edge], [(left + right) / 2, edge + 8], [right - corner, edge]);
+    }
+    return pts;
+  }
+  function spaced(pts, spacing) {
+    const segs = [];
+    for (let i = 1; i < pts.length; i++) segs.push([pts[i - 1], pts[i], Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1])]);
+    const total = segs.reduce((s, q) => s + q[2], 0);
+    const count = Math.floor(total / spacing);
+    if (count <= 0) return [];
+    const gap = total / count, out = [];
+    let target = gap / 2, walked = 0;
+    for (const [a, b, len] of segs) {
+      if (len <= 0) continue;
+      while (target <= walked + len && out.length < count) {
+        const s = (target - walked) / len;
+        out.push([a[0] + (b[0] - a[0]) * s, a[1] + (b[1] - a[1]) * s]);
+        target += gap;
+      }
+      walked += len;
+    }
+    return out;
+  }
+  function drawLights(x, g, open, t) {
+    const pts = wirePts(g, open), bulbs = spaced(pts, open ? 22 : 13), r = open ? 2.6 : 1.6;
+    x.beginPath();
+    pts.forEach((q, i) => (i ? x.lineTo(q[0], q[1]) : x.moveTo(q[0], q[1])));
+    x.strokeStyle = `rgba(26,82,41,${open ? 0.85 : 0.7})`;
+    x.lineWidth = open ? 1.1 : 0.8;
+    x.stroke();
+    const tints = bulbs.map((_, i) => lightColor(i, bulbs.length, t));
+    bulbs.forEach(([bx, by], i) => {
+      const [cr, cg, cb, a] = tints[i], gr = x.createRadialGradient(bx, by, 0, bx, by, r * 3.4);
+      gr.addColorStop(0, `rgba(${cr},${cg},${cb},${0.75 * a})`);
+      gr.addColorStop(1, `rgba(${cr},${cg},${cb},0)`);
+      x.fillStyle = gr;
+      x.fillRect(bx - r * 3.4, by - r * 3.4, r * 6.8, r * 6.8);
+    });
+    bulbs.forEach(([bx, by], i) => {
+      const [cr, cg, cb, a] = tints[i], ry = open ? r * 1.25 : r;
+      x.fillStyle = `rgba(${cr},${cg},${cb},${a})`;
+      x.beginPath();
+      x.ellipse(bx, by, r, ry, 0, 0, Math.PI * 2);
+      x.fill();
+      const sh = r * 0.55;
+      x.fillStyle = 'rgba(255,255,255,.7)';
+      x.beginPath();
+      x.arc(bx - sh * 0.4, by - ry + sh, sh / 2, 0, Math.PI * 2);
+      x.fill();
+    });
+  }
+
+  // ---------- icicles under the closed notch ----------
+  const ICICLES = (() => { const R = rng(9); const n = 15; return Array.from({ length: n }, (_, i) => ({ u: (i + 0.5 + (R() - 0.5) * 0.5) / n, len: (2.5 + R() * 6) * (i % 3 === 1 ? 1.3 : 1), w: 1.4 + R() * 1.2 })); })();
+  function drawIcicles(x, g) {
+    const L = g.x0 + g.rt + g.rb * 0.7, Rr = g.x0 + g.w - g.rt - g.rb * 0.7, by = g.h - 0.6;
+    for (const ic of ICICLES) {
+      const cx = L + ic.u * (Rr - L);
+      const gr = x.createLinearGradient(0, by, 0, by + ic.len);
+      gr.addColorStop(0, 'rgba(240,250,255,.95)');
+      gr.addColorStop(1, 'rgba(160,210,255,.35)');
+      x.fillStyle = gr;
+      x.beginPath();
+      x.moveTo(cx - ic.w / 2, by);
+      x.quadraticCurveTo(cx - ic.w * 0.15, by + ic.len * 0.6, cx, by + ic.len);
+      x.quadraticCurveTo(cx + ic.w * 0.15, by + ic.len * 0.6, cx + ic.w / 2, by);
+      x.closePath();
+      x.fill();
+    }
+  }
+
+  // ---------- the little scene ----------
+  const SCENE_PX = 1.25;
+  const TREE_X = OX + 446, GROUND = 37.5;
+  const GIFT_SLOTS = [
+    { x: 432, yb: GROUND, c: '#e23a44', rib: '#ffcc3d' },
+    { x: 463, yb: GROUND, c: '#35a862', rib: '#ffffff' },
+    { x: 423, yb: GROUND, c: '#58b8ff', rib: '#ffffff' },
+    { x: 472, yb: GROUND, c: '#b46bff', rib: '#ffcc3d' },
+    { x: 433, yb: GROUND - 7.5, c: '#ffcc3d', rib: '#e23a44' },
+  ];
+  let gifts = 1, giftAt = -10;
+  const ORN = ['#ff4d5a', '#ffd24a', '#5cc0ff', '#ff8ad8'];
+  function drawTree(x, t, now) {
+    const px = SCENE_PX, ty = GROUND - TREE.length * px;
+    const sx = TREE_X + 6.5 * px, sy = ty + 1.5 * px, a = 0.45 + 0.25 * Math.sin(t * 2.2);
+    const gr = x.createRadialGradient(sx, sy, 0, sx, sy, 8);
+    gr.addColorStop(0, `rgba(255,210,80,${a})`);
+    gr.addColorStop(1, 'rgba(255,210,80,0)');
+    x.fillStyle = gr;
+    x.fillRect(sx - 8, sy - 8, 16, 16);
+    drawSprite(x, TREE, TREE_X, ty, px, { fn: { chars: 'O', color: (ch, k) => hexA(ORN[k % 4], 0.55 + 0.45 * Math.sin(t * 3 + k * 1.9)) } });
+    for (let i = 0; i < gifts; i++) {
+      const s = GIFT_SLOTS[i];
+      let yo = 0;
+      if (i === gifts - 1 && now - giftAt < 0.5) { const u = (now - giftAt) / 0.5; yo = -(1 - u) * 10 * Math.abs(Math.cos(u * Math.PI * 1.5)); }
+      drawSprite(x, GIFT, OX + s.x, s.yb - GIFT.length * px + yo, px, { map: { Q: s.c, Y: s.rib } });
+    }
+  }
+  function drawSnowman(x, t) {
+    const px = SCENE_PX, blink = (t % 4.2) < 0.14;
+    drawSprite(x, SNOWMAN, OX + 519, GROUND - SNOWMAN.length * px, px, { map: blink ? { E: '#ffffff' } : {} });
+  }
+  function drawHat(x) { drawSprite(x, HAT, OX + 38, 2.5, SCENE_PX); }
+
+  // ---------- Santa ----------
+  let visit = null, jumpAt = -10, sleighRun = null, nextSleigh = 0, peek = null, peekRect = null, lastPeek = -10, bubble = null;
+  const say = (text, anchor, dur, now) => { bubble = { text, anchor, dur, t0: now }; };
+  function addGift(now) { if (gifts < GIFT_SLOTS.length) { gifts++; giftAt = now; } }
+
+  function drawVisit(x, now) {
+    const v = visit, e = now - v.t0;
+    if (e < 0) return;
+    const px = sizePx(), sw = 16 * px, speed = 34;
+    const enter = OX + OPEN.w - OPEN.rt, stop = OX + 484, tw = (enter - stop) / speed;
+    let sx, rows;
+    const step = Math.floor(e / 0.16) % 2 ? WALK_A : WALK_B;
+    if (e < tw) { sx = enter - e * speed; rows = step; }
+    else if (e < tw + 0.8) { sx = stop; rows = CROUCH; if (!v.gave && e > tw + 0.45) { v.gave = true; addGift(now); } }
+    else if (e < tw + 3.0) {
+      sx = stop; rows = Math.floor((e - tw) / 0.22) % 2 ? WAVE_A : WAVE_B;
+      if (!v.said) { v.said = true; say('Merry Christmas!', 'santa', 2.1, now); }
+    }
+    else if (e < 2 * tw + 3.0) { sx = stop + (e - tw - 3.0) * speed; rows = step; }
+    else { visit = null; return; }
+    const cx = sx - OX + sw / 2;
+    let lift = cx > 497 && cx < 523 ? Math.sin(Math.PI * (cx - 497) / 26) * 7 : 0;
+    const je = now - jumpAt;
+    if (je >= 0 && je < 0.42) lift += Math.sin(Math.PI * je / 0.42) * 9;
+    const sh = rows.length * px, sy = 36.5 - lift - sh;
+    x.fillStyle = `rgba(40,60,90,${0.28 * Math.max(0, 1 - lift / 14)})`;
+    x.beginPath();
+    x.ellipse(sx + sw / 2, 37, sw * 0.36, 1.3, 0, 0, Math.PI * 2);
+    x.fill();
+    drawSprite(x, rows, sx, sy, px);
+    v.rect = { x: sx, y: sy, w: sw, h: sh };
+  }
+
+  function drawSleigh(x, now) {
+    const run = sleighRun, u = (now - run.t0) / 7;
+    if (u < 0) return;
+    if (u > 1) { sleighRun = null; return; }
+    const px = 1, totalW = 60 * px;
+    const sx = OX - totalW - 10 + u * (OPEN.w + totalW + 30);
+    const sy = 7 + Math.sin(u * Math.PI * 3) * 2.5 + (1 - u) * 3;
+    const legs = Math.floor(now / 0.12) % 2;
+    run.trail.push({ x: sx + 1, y: sy + 13.5 * px, t: now });
+    run.trail = run.trail.filter((d) => now - d.t < 0.9);
+    for (const d of run.trail) {
+      const age = now - d.t, a = 1 - age / 0.9, j = Math.sin(d.t * 977) * 2;
+      x.fillStyle = (Math.floor(d.t * 60) % 3) ? `rgba(255,214,90,${a})` : `rgba(255,255,255,${a})`;
+      x.fillRect(d.x - age * 6, d.y + j + age * 5, 1.2, 1.2);
+    }
+    const d1x = sx + 26 * px, d2x = d1x + 17 * px, dy = sy + 2 * px;
+    x.strokeStyle = 'rgba(255,214,90,.9)';
+    x.lineWidth = 0.6;
+    x.beginPath();
+    x.moveTo(sx + 17.5 * px, sy + 9.5 * px);
+    x.lineTo(d1x + 11 * px, dy + 6 * px);
+    x.lineTo(d2x + 11 * px, dy + 6 * px);
+    x.stroke();
+    drawSprite(x, SLEIGH, sx, sy, px);
+    drawSprite(x, legs ? DEER_B : DEER_A, d1x, dy + (legs ? 0 : 0.6), px, { map: { X: '#2a1a12' } });
+    const nx = d2x + 14.5 * px, ny = dy + 4.5 * px + (legs ? 0.6 : 0);
+    const gr = x.createRadialGradient(nx, ny, 0, nx, ny, 5);
+    gr.addColorStop(0, 'rgba(255,60,60,.8)');
+    gr.addColorStop(1, 'rgba(255,60,60,0)');
+    x.fillStyle = gr;
+    x.fillRect(nx - 5, ny - 5, 10, 10);
+    drawSprite(x, legs ? DEER_A : DEER_B, d2x, dy + (legs ? 0.6 : 0), px);
+  }
+
+  function drawPeek(x, g, now) {
+    const e = now - peek.t0, D = 3.2;
+    if (e < 0) return;
+    if (e > D) { peek = null; peekRect = null; return; }
+    const px = sizePx(), sw = 16 * px;
+    const rows = Math.floor(e / 0.22) % 2 ? WAVE_A : WAVE_B, sh = rows.length * px;
+    const out = e < 0.35 ? easeOut(e / 0.35) : e > D - 0.45 ? 1 - easeOut((e - (D - 0.45)) / 0.45) : 1;
+    const edge = g.x0 + g.w - g.rt;
+    const sx = edge - sw + out * sw * 0.7, sy = 31 - sh;
+    drawSprite(x, rows, sx, sy, px);
+    peekRect = { x: sx, y: sy, w: sw, h: sh };
+    if (!peek.said && e > 0.35) { peek.said = true; say('Ho ho!', 'peek', 2.3, now); }
+  }
+
+  function drawBubble(x, now) {
+    const b = bubble, e = now - b.t0;
+    if (e > b.dur) { bubble = null; return; }
+    const anchor = b.anchor === 'peek' ? peekRect : visit && visit.rect;
+    if (!anchor) { bubble = null; return; }
+    const a = Math.max(0, Math.min(1, e / 0.15, (b.dur - e) / 0.25));
+    x.save();
+    x.globalAlpha = a;
+    x.font = '700 8.5px "Pixelify Sans", "Courier New", monospace';
+    x.textBaseline = 'middle';
+    const bw = Math.ceil(x.measureText(b.text).width + 9), bh = 12;
+    let bx = b.anchor === 'peek' ? anchor.x + anchor.w + 3 : anchor.x - bw - 2;
+    bx = Math.max(b.anchor === 'peek' ? 2 : OX + 24, Math.min(bx, LW - bw - 2));
+    const by = Math.max(1, anchor.y - 3), ink = '#1e1b24';
+    x.fillStyle = ink;
+    x.fillRect(bx + 1, by, bw - 2, bh);
+    x.fillRect(bx, by + 1, bw, bh - 2);
+    x.beginPath();
+    if (b.anchor === 'peek') { x.moveTo(bx + 1, by + bh - 5); x.lineTo(bx - 3, by + bh + 1); x.lineTo(bx + 1, by + bh - 1); }
+    else { x.moveTo(bx + bw - 1, by + bh - 5); x.lineTo(bx + bw + 3, by + bh + 1); x.lineTo(bx + bw - 1, by + bh - 1); }
+    x.fill();
+    x.fillStyle = '#ffffff';
+    x.fillRect(bx + 1, by + 1, bw - 2, bh - 2);
+    x.fillStyle = ink;
+    x.fillText(b.text, bx + 4.5, by + bh / 2 + 0.5);
+    x.restore();
+  }
+
+  // ---------- frame ----------
+  function drawBack(g, t, now, c) {
+    const x = bctx;
+    x.setTransform(1, 0, 0, 1, 0, 0);
+    x.clearRect(0, 0, back.width, back.height);
+    x.setTransform(DS, 0, 0, DS, 0, 0);
+    const P = notchPath(g);
+    if (peek && p < 0.3) drawPeek(x, g, now);
+    x.save();
+    if (c > 0) { x.shadowColor = `rgba(0,0,0,${0.7 * c})`; x.shadowBlur = 6 * DS; }
+    x.fillStyle = '#000';
+    x.fill(P);
+    x.restore();
+    if (c <= 0) return;
+    x.save();
+    x.clip(P);
+    x.globalAlpha = c;
+    if (S.bg === 'picture') {
+      const gr = x.createLinearGradient(0, 0, 0, g.h);
+      gr.addColorStop(0, '#061021');
+      gr.addColorStop(0.55, '#123158');
+      gr.addColorStop(1, '#25546f');
+      x.fillStyle = gr;
+      x.fillRect(g.x0, 0, g.w, g.h);
+      for (const [ax, ay, col] of [[0.25, 0.75, '64,200,150'], [0.7, 0.55, '90,140,255']]) {
+        const rg = x.createRadialGradient(g.x0 + ax * g.w, ay * g.h, 0, g.x0 + ax * g.w, ay * g.h, 180);
+        rg.addColorStop(0, `rgba(${col},.32)`);
+        rg.addColorStop(1, `rgba(${col},0)`);
+        x.fillStyle = rg;
+        x.fillRect(g.x0, 0, g.w, g.h);
+      }
+      for (const s of STARS) {
+        x.fillStyle = `rgba(255,255,255,${s.o * (0.45 + 0.55 * (0.5 + 0.5 * Math.sin(t * 1.3 + s.ph)))})`;
+        x.fillRect(g.x0 + s.x * g.w, s.y * g.h * 0.8, s.s, s.s);
+      }
+    } else {
+      const gr = x.createLinearGradient(0, 0, 0, g.h);
+      gr.addColorStop(0, '#000');
+      gr.addColorStop(0.2, '#000');
+      gr.addColorStop(1, '#131313');
+      x.fillStyle = gr;
+      x.fillRect(g.x0, 0, g.w, g.h);
+    }
+    if (S.snow) drawSnow(x, g, t);
+    if (sleighRun) drawSleigh(x, now);
+    // The camera housing: no pixels there on a MacBook with a notch.
+    x.globalAlpha = 1;
+    x.fillStyle = '#000';
+    x.beginPath();
+    x.moveTo(CX - 92.5, 0);
+    x.lineTo(CX - 92.5, 23);
+    x.quadraticCurveTo(CX - 92.5, 32, CX - 83.5, 32);
+    x.lineTo(CX + 83.5, 32);
+    x.quadraticCurveTo(CX + 92.5, 32, CX + 92.5, 23);
+    x.lineTo(CX + 92.5, 0);
+    x.closePath();
+    x.fill();
+    x.restore();
+  }
+
+  function drawFront(g, t, now, c) {
+    const x = fctx;
+    x.setTransform(1, 0, 0, 1, 0, 0);
+    x.clearRect(0, 0, front.width, front.height);
+    x.setTransform(DS, 0, 0, DS, 0, 0);
+    const P = notchPath(g);
+    const closedA = 1 - clamp01(p / 0.35);
+    const grow = S.still ? 1 : easeOut(clamp01((now - openedAt - 0.15) / 1.1));
+    if (c > 0.01) {
+      x.save();
+      x.globalAlpha = c;
+      x.clip(P);
+      if (S.drift) drawDrift(x, g, grow);
+      if (S.caps) drawCaps(x, t, grow);
+      if (S.tree) drawTree(x, t, now);
+      if (S.snowman) drawSnowman(x, t);
+      if (S.hat) drawHat(x);
+      if (visit) drawVisit(x, now);
+      x.restore();
+    }
+    if (closedA > 0.01 && S.icicles) { x.save(); x.globalAlpha = closedA; drawIcicles(x, g); x.restore(); }
+    if (S.lights !== 'off') {
+      if (p > 0.5 && c > 0.01) { x.save(); x.globalAlpha = c; drawLights(x, g, true, t); x.restore(); }
+      else if (p <= 0.5 && S.closedLights) {
+        x.save();
+        x.globalAlpha = closedA;
+        // The closed notch is on screen all day: a new colour every 1.5 s, no animation loop.
+        drawLights(x, g, false, S.still ? 0 : Math.floor(t / 1.5) * 1.5);
+        x.restore();
+      }
+    }
+    if (c > 0.01 && S.frontFlakes) { x.save(); x.globalAlpha = c; x.clip(P); drawBigFlakes(x, g, t); x.restore(); }
+    if (bubble) drawBubble(x, now);
+  }
+
+  let lastClip = '';
+  function frame(ms) {
+    const now = ms / 1000;
+    const dt = Math.min(0.05, now - (frame.last || now));
+    frame.last = now;
+    if (S.still) { p = target; pv = 0; }
+    else {
+      const acc = 170 * (target - p) - 20 * pv;
+      pv += acc * dt;
+      p += pv * dt;
+      if (Math.abs(target - p) < 0.0004 && Math.abs(pv) < 0.002) { p = target; pv = 0; }
+    }
+    const t = S.still ? 2 : now;
+    if (target === 1 && S.sleigh && !S.still && !sleighRun && now > nextSleigh && p > 0.9) startSleigh(true);
+    const g = geo();
+    const c = clamp01((p - 0.55) / 0.45);
+    const clip = `path('${notchPathString(g, OX)}')`;
+    if (clip !== lastClip) { content.style.clipPath = clip; lastClip = clip; }
+    content.style.opacity = c.toFixed(3);
+    content.style.visibility = c > 0 ? 'visible' : 'hidden';
+    drawBack(g, t, now, c);
+    drawFront(g, t, now, c);
+    requestAnimationFrame(frame);
+  }
+
+  // ---------- sizing ----------
+  let lastW = 0;
+  function resize(force) {
+    const w = stage.clientWidth;
+    if (!force && w === lastW) return;
+    lastW = w;
+    const scale = Math.min(1.6, w / LW);
+    stage.style.height = Math.round(LH * scale) + 'px';
+    world.style.transform = `scale(${scale})`;
+    world.style.left = ((w - LW * scale) / 2) + 'px';
+    DS = (window.devicePixelRatio || 1) * scale;
+    for (const cv of [back, front]) { cv.width = Math.round(LW * DS); cv.height = Math.round(LH * DS); }
+  }
+  new ResizeObserver(() => resize(false)).observe(stage);
+  window.addEventListener('resize', () => resize(true));
+  resize(true);
+
+  // ---------- actions ----------
+  function setOpen(open) {
+    const now = nowS();
+    if (open && target !== 1) {
+      target = 1;
+      openedAt = now;
+      peek = null; peekRect = null;
+      if (S.santaVisit && !S.still) visit = { t0: now + 0.9 };
+      nextSleigh = Math.max(nextSleigh, now + 6);
+    } else if (!open && target !== 0) {
+      target = 0;
+      visit = null; sleighRun = null;
+      if (bubble && bubble.anchor === 'santa') bubble = null;
+    }
+    syncStateSeg();
+  }
+  function startVisit() {
+    if (S.still) return;
+    const now = nowS(), wasClosed = target !== 1;
+    if (wasClosed) setOpen(true);
+    visit = { t0: now + (wasClosed ? 0.9 : 0) };
+  }
+  function startSleigh(auto) {
+    if (S.still) return;
+    const now = nowS(), wasClosed = target !== 1;
+    if (wasClosed) { setOpen(true); visit = null; }
+    sleighRun = { t0: now + (wasClosed ? 0.6 : 0), trail: [] };
+    nextSleigh = now + 25;
+  }
+  function doPeek() {
+    if (S.still) return;
+    const now = nowS(), wasOpen = target !== 0;
+    if (wasOpen) setOpen(false);
+    peek = { t0: now + (wasOpen ? 0.5 : 0) };
+    lastPeek = now;
+  }
+
+  const toLogical = (e) => {
+    const r = world.getBoundingClientRect();
+    return [(e.clientX - r.left) / r.width * LW, (e.clientY - r.top) / r.height * LH];
+  };
+  const inside = (x, y, r) => r && x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h;
+  const CLOSED_HIT = { x: CX - CLOSED.w / 2, y: 0, w: CLOSED.w, h: 44 };
+  const TREE_HIT = { x: TREE_X - 6, y: 14, w: 30, h: 26 };
+
+  stage.addEventListener('click', (e) => {
+    const [lx, ly] = toLogical(e), now = nowS();
+    if (target === 0) { if (inside(lx, ly, CLOSED_HIT)) setOpen(true); return; }
+    if (visit && inside(lx, ly, visit.rect)) { jumpAt = now; say('Ho ho ho!', 'santa', 1.3, now); return; }
+    if (S.tree && !visit && inside(lx, ly, TREE_HIT)) { startVisit(); return; }
+    if (!(ly < OPEN.h && lx > OX && lx < OX + OPEN.w)) setOpen(false);
+  });
+  stage.addEventListener('pointermove', (e) => {
+    const [lx, ly] = toLogical(e), now = nowS();
+    let hand = false;
+    if (target === 0 && inside(lx, ly, CLOSED_HIT)) {
+      hand = true;
+      if (S.peek && !S.still && !peek && now - lastPeek > 4.5) doPeek();
+    } else if (target === 1 && ((visit && inside(lx, ly, visit.rect)) || (S.tree && !visit && inside(lx, ly, TREE_HIT)))) hand = true;
+    stage.style.cursor = hand ? 'pointer' : 'default';
+  });
+
+  // ---------- proposed settings ----------
+  const MODE_NAMES = { automatic: 'Automatic', on: 'On', off: 'Off' };
+  const LEVEL_NAMES = { cozy: 'Cozy', festive: 'Festive', full: 'Full' };
+  const LIGHT_NAMES = { rgb: 'RGB', classic: 'Classic', warm: 'Warm white' };
+  const LEVEL_NOTES = {
+    cozy: 'Lights and falling snow.',
+    festive: 'Adds snow on the tiles, a tree with gifts, a hat on the tab and icicles.',
+    full: 'Adds Santa’s visits, the sleigh, a snowman, a snow drift and the hover peek.',
+  };
+  const LEVEL_CARDS = [
+    ['cozy', 'What Tisa has today.', ['Lights', 'Falling snow', 'Lights under the closed notch']],
+    ['festive', 'Everything in Cozy, plus:', ['Snow on the tiles', 'Pixel tree with gifts', 'Santa hat on the tab', 'Icicles on the closed notch']],
+    ['full', 'Everything in Festive, plus:', ['Santa visits', 'Sleigh flyby', 'Snowman', 'Snow drift', 'Santa peeks on hover']],
+  ];
+  $('#levels').innerHTML = LEVEL_CARDS.map(([v, lead, items]) =>
+    `<button type="button" class="level" data-set="level" data-v="${v}"><span class="lv-name">${LEVEL_NAMES[v]}</span>` +
+    `<span class="lv-lead">${lead}</span><span class="lv-items">${items.map((i) => `<span>${i}</span>`).join('')}</span></button>`).join('');
+  const PIECES = [['lights', 'Lights'], ['snow', 'Falling snow'], ['closedLights', 'Lights under the closed notch'], ['caps', 'Snow on the tiles'],
+    ['tree', 'Pixel tree with gifts'], ['hat', 'Santa hat on the tab'], ['icicles', 'Icicles'], ['santaVisit', 'Santa visits'],
+    ['sleigh', 'Sleigh flyby'], ['snowman', 'Snowman'], ['drift', 'Snow drift'], ['peek', 'Santa peeks on hover']];
+
+  function bindControls() {
+    document.querySelectorAll('[data-set]').forEach((b) => b.addEventListener('click', () => { SET[b.dataset.set] = b.dataset.v; changed(); }));
+    $('#set-mode').addEventListener('change', (e) => { SET.mode = e.target.value; changed(); });
+    $('#set-still').addEventListener('change', (e) => { SET.still = e.target.checked; changed(); });
+  }
+  function syncControls() {
+    document.querySelectorAll('[data-set]').forEach((b) => b.setAttribute('aria-pressed', String(SET[b.dataset.set] === b.dataset.v)));
+    $('#set-mode').value = SET.mode;
+    $('#set-still').checked = SET.still;
+    const shown = showing();
+    $('#mode-note').textContent = SET.mode === 'off' ? 'Hidden.' : SET.mode === 'on' ? 'Always showing.'
+      : shown ? 'Showing now. Automatic runs from 1 December to 6 January.' : 'Hidden until 1 December. Choose On to see it now.';
+    $('#level-note').textContent = LEVEL_NOTES[SET.level];
+    for (const id of ['#row-level', '#row-lights', '#levels']) $(id).classList.toggle('dim', !shown);
+    $('#tb-visit').disabled = S.still || !S.santaVisit;
+    $('#tb-sleigh').disabled = S.still || !S.sleigh;
+    $('#tb-peek').disabled = S.still || !S.peek;
+  }
+  function syncStateSeg() {
+    $('#st-open').setAttribute('aria-pressed', String(target === 1));
+    $('#st-closed').setAttribute('aria-pressed', String(target === 0));
+  }
+  function renderPicks() {
+    const on = PIECES.filter(([k]) => (k === 'lights' ? S.lights !== 'off' : S[k])).map(([, n]) => n);
+    $('#pick-list').innerHTML = on.length ? on.map((s) => `<li>${s}</li>`).join('') : '<li class="empty">Nothing. Christmas decorations are hidden.</li>';
+    $('#pick-meta').textContent = `Christmas: ${MODE_NAMES[SET.mode]} · How festive: ${LEVEL_NAMES[SET.level]} · Lights: ${LIGHT_NAMES[SET.lights]}`;
+  }
+  function changed() {
+    const hadSleigh = S.sleigh;
+    derive();
+    save();
+    syncControls();
+    renderPicks();
+    if (!S.santaVisit || S.still) visit = null;
+    if (!S.sleigh || S.still) sleighRun = null;
+    if (!S.peek || S.still) { peek = null; peekRect = null; }
+    if (bubble && ((bubble.anchor === 'santa' && !visit) || (bubble.anchor === 'peek' && !peek))) bubble = null;
+    if (S.sleigh && !hadSleigh) nextSleigh = nowS() + 2;
+  }
+
+  $('#st-open').addEventListener('click', () => setOpen(true));
+  $('#st-closed').addEventListener('click', () => setOpen(false));
+  $('#tb-visit').addEventListener('click', startVisit);
+  $('#tb-sleigh').addEventListener('click', () => startSleigh(false));
+  $('#tb-peek').addEventListener('click', doPeek);
+
+  $('#copy').addEventListener('click', () => {
+    const text = `Christmas settings: use the "How festive" picker (Cozy, Festive, Full). Default level: ${LEVEL_NAMES[SET.level]}. Default lights: ${LIGHT_NAMES[SET.lights]}. Christmas: ${MODE_NAMES[SET.mode]}.`;
+    const ta = $('#copy-text'), btn = $('#copy');
+    const fallback = () => { ta.value = text; ta.hidden = false; ta.focus(); ta.select(); btn.textContent = 'Select and copy the text below'; };
+    try {
+      navigator.clipboard.writeText(text).then(() => {
+        btn.textContent = 'Copied';
+        setTimeout(() => { btn.textContent = 'Copy my choice'; }, 1600);
+      }, fallback);
+    } catch (e) { fallback(); }
+  });
+
+  const d = new Date();
+  $('#clock').textContent = d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }) + '  ' +
+    d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+  if (document.fonts && document.fonts.load) document.fonts.load('700 9px "Pixelify Sans"').catch(() => {});
+
+  bindControls();
+  syncControls();
+  syncStateSeg();
+  renderPicks();
+  // Opens like the app does, so the first view shows Santa arriving.
+  target = 0; p = 1;
+  setOpen(true);
+  openedAt = nowS() - 2;
+  if (visit) visit.t0 = nowS() + 1.2;
+  nextSleigh = nowS() + 9;
+  requestAnimationFrame(frame);
+})();
+</script>

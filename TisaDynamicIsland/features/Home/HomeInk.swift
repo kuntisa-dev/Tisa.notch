@@ -2,10 +2,11 @@
 //  HomeInk.swift
 //  TisaDynamicIsland
 //
-//  Readable text over the picture themes. Home's tiles are see-through there, so white text
-//  can vanish over a bright part of the picture. With a picture theme on, each label or number
-//  gets its own color and sits on a small dark glass pill, and list rows get a darker backing.
-//  With any other theme these modifiers leave the view exactly as it was.
+//  Readable text on see-through glass. When the cards are see-through (Card glass Crystal, Smoky
+//  or Liquid), Settings › Themes › Text on glass decides how letters stay readable: with Dark
+//  pills each label or number gets its own colour and sits on a small dark pill, and list rows
+//  get a darker backing; Strong letters keeps the darker rows. Otherwise these modifiers leave
+//  the view exactly as it was.
 //
 
 import Defaults
@@ -41,13 +42,25 @@ enum Ink {
         }
     }
 
-    /// The theme's color, lightened so it reads on the dark pill (artist, details, headers).
-    static var detail: Color { Color.effectiveAccent.mix(with: .white, by: 0.35) }
+    /// The theme's color, lightened so it reads on the glass (artist, details, headers).
+    static var detail: Color { NotchInk.label }
 
-    static var active: Bool { Defaults[.notchTheme].usesPicture }
+    /// The Text on glass choice in use, or nil when the cards aren't see-through. With macOS's
+    /// Reduce transparency on it is Frosted, whose blur then turns solid.
+    static var glassMode: TextOnGlass? {
+        guard TextOnGlass.applies(glassIsSeeThrough: Defaults[.notchTheme].effectiveGlass != nil) else { return nil }
+        if NSWorkspace.shared.accessibilityDisplayShouldReduceTransparency { return .frosted }
+        return Defaults[.textOnGlass]
+    }
 
-    /// Buttons and tab icons in color (Settings › Themes › Colour icons).
-    static var colorIcons: Bool { active && Defaults[.themeColorIcons] }
+    /// Dark pills behind labels and numbers.
+    static var active: Bool { glassMode == .darkPills }
+
+    /// Buttons and tab icons in color (Settings › Themes › Colour icons), on see-through glass
+    /// and on the picture themes.
+    static var colorIcons: Bool {
+        (glassMode != nil || Defaults[.notchTheme].usesPicture) && Defaults[.themeColorIcons]
+    }
 
     /// Music buttons beside the play button: the theme's color, lightened.
     static var control: Color { colorIcons ? detail : .white }
@@ -67,6 +80,7 @@ enum Ink {
         case .home: return .white
         case .apps: return Color(red: 0.75, green: 0.6, blue: 1.0)
         case .aiUsage: return provider("claude")
+        case .healthMonitor: return good
         case .fans: return cool
         case .downloads: return good
         case .calendar: return Color(red: 1.0, green: 0.5, blue: 0.5)
@@ -85,23 +99,25 @@ enum Ink {
         return .white
     }
 
-    /// Backing for rows and small buttons: dark over a picture, the usual faint white otherwise.
-    static var rowFill: Color { active ? Color.black.opacity(0.48) : Color.white.opacity(0.055) }
+    /// Backing for rows and small buttons: dark with Strong letters and Dark pills, the usual
+    /// faint white otherwise.
+    static var rowFill: Color {
+        glassMode == .strongLetters || glassMode == .darkPills ? Color.black.opacity(GlassSpec.pillTint) : Color.white.opacity(0.055)
+    }
 }
 
 private struct InkPill: ViewModifier {
     let color: Color
-    @Default(.notchTheme) private var theme
 
     func body(content: Content) -> some View {
-        if theme.usesPicture {
+        if Ink.active {
             content
                 .foregroundStyle(color)
-                .padding(.horizontal, 5)
-                .padding(.vertical, 1)
+                .padding(.horizontal, GlassSpec.pillPadding.horizontal)
+                .padding(.vertical, GlassSpec.pillPadding.vertical)
                 .background(
                     RoundedRectangle(cornerRadius: 6, style: .continuous)
-                        .fill(Color(red: 0.03, green: 0.04, blue: 0.06).opacity(0.58))
+                        .fill(Color(red: 0.03, green: 0.04, blue: 0.06).opacity(GlassSpec.pillTint))
                         .overlay(
                             RoundedRectangle(cornerRadius: 6, style: .continuous)
                                 .strokeBorder(Color.white.opacity(0.12), lineWidth: 0.5)
@@ -114,16 +130,14 @@ private struct InkPill: ViewModifier {
 }
 
 private struct InkPlate: ViewModifier {
-    @Default(.notchTheme) private var theme
-
     func body(content: Content) -> some View {
-        if theme.usesPicture {
+        if Ink.active {
             content
                 .padding(.horizontal, 6)
                 .padding(.vertical, 4)
                 .background(
                     RoundedRectangle(cornerRadius: 9, style: .continuous)
-                        .fill(Color(red: 0.03, green: 0.04, blue: 0.06).opacity(0.55))
+                        .fill(Color(red: 0.03, green: 0.04, blue: 0.06).opacity(GlassSpec.pillTint))
                 )
         } else {
             content
@@ -134,10 +148,9 @@ private struct InkPlate: ViewModifier {
 private struct InkColor<Normal: ShapeStyle>: ViewModifier {
     let normal: Normal?
     let picture: Color
-    @Default(.notchTheme) private var theme
 
     func body(content: Content) -> some View {
-        if theme.usesPicture {
+        if Ink.active {
             content.foregroundStyle(picture)
         } else if let normal {
             content.foregroundStyle(normal)
@@ -148,7 +161,7 @@ private struct InkColor<Normal: ShapeStyle>: ViewModifier {
 }
 
 extension View {
-    /// On a picture theme: this color, on a small dark pill. Otherwise unchanged.
+    /// With Dark pills: this color, on a small dark pill. Otherwise unchanged.
     func ink(_ picture: Color) -> some View {
         modifier(InkPill(color: picture))
     }
@@ -163,7 +176,7 @@ extension View {
         modifier(InkColor(normal: normal, picture: picture))
     }
 
-    /// A dark plate behind a group, such as a list, on a picture theme.
+    /// A dark plate behind a group, such as a list, with Dark pills.
     func inkPlate() -> some View {
         modifier(InkPlate())
     }

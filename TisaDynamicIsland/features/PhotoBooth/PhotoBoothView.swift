@@ -35,6 +35,7 @@ private struct BoothResult {
 
 struct PhotoBoothView: View {
     @EnvironmentObject var vm: TisaViewModel
+    @State private var cameraClient = UUID()
     @ObservedObject private var camera = PhotoBoothCamera.shared
     @Default(.photoBoothCountdown) private var countdownSetting
     @Default(.photoBoothMode) private var mode
@@ -103,18 +104,19 @@ struct PhotoBoothView: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .task(id: LiveSampleKey(style: currentStyle, count: boothCaptureCount, active: showsLiveSample)) {
+        .task(id: LiveSampleKey(style: currentStyle, count: boothCaptureCount, active: showsLiveSample,
+                                capturing: isCapturing, taken: boothTaken.count)) {
             await runLiveSample()
         }
         .onAppear {
             // The Home tab's mirror and this tab never show together; make sure the mirror lets go.
             WebcamManager.shared.stopSession()
             camera.refreshRecentPhotos()
-            camera.start()
+            camera.start(client: cameraClient)
         }
         .onDisappear {
             captureTask?.cancel()
-            camera.stop()
+            camera.stop(client: cameraClient)
             holdNotch(false)
         }
     }
@@ -143,7 +145,7 @@ struct PhotoBoothView: View {
 
                 if let countdown {
                     Text("\(countdown)")
-                        .font(.system(size: 64, weight: .bold, design: .rounded))
+                        .font(.notchNumber(64))
                         .foregroundStyle(.white)
                         .shadow(color: .black.opacity(0.6), radius: 8)
                         .contentTransition(.numericText(countsDown: true))
@@ -156,8 +158,8 @@ struct PhotoBoothView: View {
                 }
 
                 if mode == .booth && isCapturing && boothShot > 0 {
-                    Text("PHOTO \(boothShot) OF \(boothCaptureCount)")
-                        .font(.system(size: 10, weight: .bold, design: .monospaced))
+                    Text("Photo \(boothShot) of \(boothCaptureCount)")
+                        .font(.notch(.label).monospacedDigit())
                         .foregroundStyle(boothAccent)
                         .padding(.horizontal, 8)
                         .padding(.vertical, 4)
@@ -179,7 +181,7 @@ struct PhotoBoothView: View {
 
             if let message {
                 Text(message)
-                    .font(.system(size: 11, weight: .medium))
+                    .font(.notch(.caption))
                     .foregroundStyle(.white)
                     .padding(.horizontal, 8)
                     .padding(.vertical, 4)
@@ -199,6 +201,7 @@ struct PhotoBoothView: View {
             }
         }
         .contentShape(RoundedRectangle(cornerRadius: 12))
+        .decorationCard()
         .onTapGesture {
             if boothResult == nil && boothPhotos == nil && !isCapturing { shoot() }
         }
@@ -250,7 +253,7 @@ struct PhotoBoothView: View {
                     }
                 } label: {
                     Text(option.title)
-                        .font(.system(size: 10, weight: .semibold))
+                        .font(.notch(.caption).weight(.semibold))
                         .foregroundStyle(mode == option ? .black : .white)
                         .padding(.horizontal, 8)
                         .frame(height: 20)
@@ -277,7 +280,7 @@ struct PhotoBoothView: View {
                     }
                 } label: {
                     Image(systemName: option == .photo ? "camera.fill" : "square.grid.2x2.fill")
-                        .font(.system(size: 10, weight: .semibold))
+                        .font(.system(size: NotchIcon.row, weight: .semibold))
                         .foregroundStyle(mode == option ? .black : .white)
                         .frame(width: 24, height: 20)
                         .background(
@@ -303,7 +306,7 @@ struct PhotoBoothView: View {
 
             VStack(alignment: .leading, spacing: 6) {
                 Text(result.url == nil ? "Not saved" : "Saved to Pictures")
-                    .font(.system(size: 11, weight: .semibold))
+                    .font(.notch(.caption).weight(.semibold))
                     .foregroundStyle(boothAccent)
                     .fixedSize(horizontal: false, vertical: true)
 
@@ -332,7 +335,7 @@ struct PhotoBoothView: View {
     private func resultButton(_ title: LocalizedStringKey, prominent: Bool = false, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Text(title)
-                .font(.system(size: 11, weight: prominent ? .semibold : .medium))
+                .font(.notch(prominent ? .label : .headline, size: 11.5))
                 .foregroundStyle(prominent ? .black : .white)
                 .frame(width: 88, height: 24)
                 .background(Capsule().fill(prominent ? boothAccent : Color.white.opacity(0.12)))
@@ -386,9 +389,9 @@ struct PhotoBoothView: View {
                 ForEach(BoothCategory.allCases) { category in
                     let formats = BoothFormat.available.filter { $0.category == category }
                     if !formats.isEmpty {
-                        Text(category.title.uppercased())
-                            .font(.system(size: 9, weight: .bold, design: .monospaced))
-                            .foregroundStyle(.gray)
+                        Text(category.title)
+                            .font(.notch(.label))
+                            .foregroundStyle(NotchInk.label)
                             .padding(.leading, category == .classic ? 0 : 6)
                         ForEach(formats) { format in
                             formatChip(format)
@@ -456,7 +459,7 @@ struct PhotoBoothView: View {
 
             Button(action: shoot) {
                 Label("Take \(boothCaptureCount) photos", systemImage: "camera.fill")
-                    .font(.system(size: 12, weight: .semibold))
+                    .font(.notch(.headline))
                     .foregroundStyle(.black)
                     .padding(.horizontal, 14)
                     .frame(height: 28)
@@ -473,8 +476,8 @@ struct PhotoBoothView: View {
     private var photoCountPicker: some View {
         if let fixed = boothFormat.requiredPhotoCount {
             Text("\(fixed) photos")
-                .font(.system(size: 11, weight: .medium))
-                .foregroundStyle(.gray)
+                .font(.notch(.caption))
+                .foregroundStyle(NotchInk.secondary)
                 .padding(.horizontal, 6)
                 .help("\(boothFormat.title) always uses \(fixed) photos")
         } else {
@@ -484,7 +487,7 @@ struct PhotoBoothView: View {
                         boothPhotoCount = count
                     } label: {
                         Text("\(count)")
-                            .font(.system(size: 11, weight: .semibold))
+                            .font(.notchNumber(11, weight: .semibold))
                             .monospacedDigit()
                             .foregroundStyle(boothPhotoCount == count ? .black : .white)
                             .frame(width: 24, height: 24)
@@ -511,7 +514,7 @@ struct PhotoBoothView: View {
                 Image(systemName: boothBackdrop.symbol)
                 Text(boothBackdrop.title)
             }
-            .font(.system(size: 11, weight: .medium))
+            .font(.notch(.caption))
             .foregroundStyle(boothBackdrop == .off ? .white : boothAccent)
             .padding(.horizontal, 9)
             .frame(height: 28)
@@ -529,7 +532,7 @@ struct PhotoBoothView: View {
                 withAnimation(.smooth) { resetBooth() }
             } label: {
                 Label("Retake", systemImage: "arrow.counterclockwise")
-                    .font(.system(size: 11, weight: .medium))
+                    .font(.notch(.caption))
                     .foregroundStyle(.white)
                     .padding(.horizontal, 12)
                     .frame(height: 28)
@@ -545,7 +548,7 @@ struct PhotoBoothView: View {
 
             Button(action: createBoothPicture) {
                 Label("Create", systemImage: "sparkles")
-                    .font(.system(size: 12, weight: .semibold))
+                    .font(.notch(.headline))
                     .foregroundStyle(.black)
                     .padding(.horizontal, 16)
                     .frame(height: 28)
@@ -574,12 +577,12 @@ struct PhotoBoothView: View {
             .frame(maxWidth: 220, maxHeight: .infinity)
 
             VStack(alignment: .leading, spacing: 8) {
-                Text(boothShot > 0 ? "PHOTO \(boothShot) OF \(boothCaptureCount)" : "MAKING YOUR PICTURE")
-                    .font(.system(size: 10, weight: .bold, design: .monospaced))
+                Text(boothShot > 0 ? "Photo \(boothShot) of \(boothCaptureCount)" : "Making your picture")
+                    .font(.notch(.label).monospacedDigit())
                     .foregroundStyle(boothAccent)
                 Text(styleSummary)
-                    .font(.system(size: 11))
-                    .foregroundStyle(.gray)
+                    .font(.notch(.caption))
+                    .foregroundStyle(NotchInk.secondary)
                     .fixedSize(horizontal: false, vertical: true)
 
                 if boothShot > 0 {
@@ -587,7 +590,7 @@ struct PhotoBoothView: View {
                         captureTask?.cancel()
                     } label: {
                         Label("Stop", systemImage: "stop.fill")
-                            .font(.system(size: 11, weight: .medium))
+                            .font(.notch(.caption))
                             .foregroundStyle(.white)
                             .padding(.horizontal, 12)
                             .frame(height: 28)
@@ -630,8 +633,8 @@ struct PhotoBoothView: View {
     private func styleRow<Content: View>(_ title: LocalizedStringKey, @ViewBuilder content: () -> Content) -> some View {
         HStack(spacing: 8) {
             Text(title)
-                .font(.system(size: 10, weight: .semibold))
-                .foregroundStyle(.gray)
+                .font(.notch(.label))
+                .foregroundStyle(NotchInk.label)
                 .frame(width: 66, alignment: .leading)
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 6) {
@@ -646,7 +649,7 @@ struct PhotoBoothView: View {
                                             @ViewBuilder label: () -> ChipLabel) -> some View {
         Button(action: action) {
             label()
-                .font(.system(size: 11, weight: .medium))
+                .font(.notch(.caption))
                 .foregroundStyle(selected ? .black : .white)
                 .padding(.horizontal, 10)
                 .frame(height: 24)
@@ -664,7 +667,7 @@ struct PhotoBoothView: View {
                     .font(.system(size: 20))
                     .foregroundStyle(.yellow)
                 Text("Camera access is off")
-                    .font(.caption)
+                    .font(.notch(.caption))
                     .foregroundStyle(.white)
                 Button("Open Settings") {
                     if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Camera") {
@@ -675,17 +678,17 @@ struct PhotoBoothView: View {
             case .noCamera:
                 Image(systemName: "video.slash")
                     .font(.system(size: 20))
-                    .foregroundStyle(.gray)
+                    .foregroundStyle(NotchInk.secondary)
                 Text("No camera found")
-                    .font(.caption)
-                    .foregroundStyle(.gray)
+                    .font(.notch(.caption))
+                    .foregroundStyle(NotchInk.secondary)
             case .failed(let reason):
                 Image(systemName: "exclamationmark.triangle")
                     .font(.system(size: 20))
-                    .foregroundStyle(.gray)
+                    .foregroundStyle(NotchInk.secondary)
                 Text(reason)
-                    .font(.caption2)
-                    .foregroundStyle(.gray)
+                    .font(.notch(.caption))
+                    .foregroundStyle(NotchInk.secondary)
                     .multilineTextAlignment(.center)
                     .lineLimit(3)
                     .padding(.horizontal, 8)
@@ -693,8 +696,8 @@ struct PhotoBoothView: View {
                 ProgressView()
                     .controlSize(.small)
                 Text("Starting camera…")
-                    .font(.caption)
-                    .foregroundStyle(.gray)
+                    .font(.notch(.caption))
+                    .foregroundStyle(NotchInk.secondary)
             }
         }
     }
@@ -710,7 +713,7 @@ struct PhotoBoothView: View {
                             camera.effect = effect
                         } label: {
                             Text(effect.title)
-                                .font(.system(size: 11, weight: .medium))
+                                .font(.notch(.caption))
                                 .foregroundStyle(camera.effect == effect ? .black : .white)
                                 .padding(.horizontal, 10)
                                 .frame(height: 24)
@@ -781,7 +784,7 @@ struct PhotoBoothView: View {
                 Text(seconds == 0 ? "Off" : "\(seconds)s")
                     .monospacedDigit()
             }
-            .font(.system(size: 11, weight: .medium))
+            .font(.notch(.caption))
             .foregroundStyle(seconds == 0 ? .gray : .white)
             .frame(width: 52, height: 28)
             .background(Capsule().fill(Color.white.opacity(0.1)))
@@ -802,6 +805,8 @@ struct PhotoBoothView: View {
         let style: BoothStyle
         let count: Int
         let active: Bool
+        let capturing: Bool
+        let taken: Int
     }
 
     /// Photo Booth mode until the photos are all in: choosing a style, or shooting.
@@ -812,62 +817,53 @@ struct PhotoBoothView: View {
     /// Largest live sample worth drawing, in pixels: it shows at most 260 × 180 pt (Retina 2×).
     private static let liveSampleMaxPixels = CGSize(width: 520, height: 360)
 
-    /// Re-renders the live sample at the camera's 30 fps while it shows. Photos are
+    /// Renders incoming camera frames while the live sample is visible. Photos are
     /// shrunk to 240 px and the picture is drawn only as large as it is shown.
     private func runLiveSample() async {
         // When it stops, the last render stays up while the picture is made.
         guard showsLiveSample else { return }
-        let frameTime = Duration.seconds(1) / 30
-        let clock = ContinuousClock()
         // Starts at the format's sample size and shrinks to the shown size after the first render.
         var scale = currentStyle.format.sampleScale
-        var lastFrame: CGImage?
-        var lastTaken = -1
-        while !Task.isCancelled {
-            let started = clock.now
-            let frame = camera.previewImage
-            if frame !== lastFrame || boothTaken.count != lastTaken, let photos = livePhotos(frame: frame) {
-                lastFrame = frame
-                lastTaken = boothTaken.count
-                let style = currentStyle
-                let renderScale = scale
-                let takenMasks = boothMasks
-                let capturing = isCapturing
-                let (image, backdropFrame) = await Task.detached(priority: .userInitiated) {
-                    // One person mask per camera frame, shared by every window that shows it.
-                    var liveMask: CGImage?
-                    if style.backdrop != .off, let frame {
-                        liveMask = BoothBackdropCompositor.personMask(for: frame, quality: .live)
-                    }
-                    let masks: [CGImage?] = photos.indices.map { index in
-                        if photos[index] === frame { return liveMask }
-                        return index < takenMasks.count ? takenMasks[index] : nil
-                    }
-                    // Before shooting every window holds the same frame; shrink it once.
-                    var shrunk: [ObjectIdentifier: CGImage] = [:]
-                    let small = photos.map { photo in
-                        let key = ObjectIdentifier(photo)
-                        if let done = shrunk[key] { return done }
-                        let done = BoothRenderer.downscaled(photo, maxWidth: 240)
-                        shrunk[key] = done
-                        return done
-                    }
-                    var backdropFrame: CGImage?
-                    if capturing, style.backdrop != .off, let frame {
-                        backdropFrame = BoothBackdropCompositor.apply(style.backdrop, style: style, to: frame, mask: liveMask)
-                    }
-                    return (BoothRenderer.render(style, photos: small, masks: masks, scale: renderScale), backdropFrame)
-                }.value
-                if Task.isCancelled { return }
-                liveSample = image
-                liveBackdropFrame = backdropFrame
-                if let image {
-                    let fit = min(Self.liveSampleMaxPixels.width / CGFloat(image.width),
-                                  Self.liveSampleMaxPixels.height / CGFloat(image.height))
-                    if fit < 1 { scale *= fit }
+        for await frame in camera.$previewImage.values {
+            guard !Task.isCancelled else { return }
+            guard let photos = livePhotos(frame: frame) else { continue }
+            let style = currentStyle
+            let renderScale = scale
+            let takenMasks = boothMasks
+            let capturing = isCapturing
+            let (image, backdropFrame) = await Task.detached(priority: .userInitiated) {
+                // One person mask per camera frame, shared by every window that shows it.
+                var liveMask: CGImage?
+                if style.backdrop != .off, let frame {
+                    liveMask = BoothBackdropCompositor.personMask(for: frame, quality: .live)
                 }
+                let masks: [CGImage?] = photos.indices.map { index in
+                    if photos[index] === frame { return liveMask }
+                    return index < takenMasks.count ? takenMasks[index] : nil
+                }
+                // Before shooting every window holds the same frame; shrink it once.
+                var shrunk: [ObjectIdentifier: CGImage] = [:]
+                let small = photos.map { photo in
+                    let key = ObjectIdentifier(photo)
+                    if let done = shrunk[key] { return done }
+                    let done = BoothRenderer.downscaled(photo, maxWidth: 240)
+                    shrunk[key] = done
+                    return done
+                }
+                var backdropFrame: CGImage?
+                if capturing, style.backdrop != .off, let frame {
+                    backdropFrame = BoothBackdropCompositor.apply(style.backdrop, style: style, to: frame, mask: liveMask)
+                }
+                return (BoothRenderer.render(style, photos: small, masks: masks, scale: renderScale), backdropFrame)
+            }.value
+            if Task.isCancelled { return }
+            liveSample = image
+            liveBackdropFrame = backdropFrame
+            if let image {
+                let fit = min(Self.liveSampleMaxPixels.width / CGFloat(image.width),
+                              Self.liveSampleMaxPixels.height / CGFloat(image.height))
+                if fit < 1 { scale *= fit }
             }
-            try? await clock.sleep(until: started + frameTime)
         }
     }
 
@@ -1122,10 +1118,10 @@ private struct RecentPhotosGrid: View {
             VStack(spacing: 4) {
                 Image(systemName: "photo.on.rectangle")
                     .font(.system(size: 18))
-                    .foregroundStyle(.gray)
+                    .foregroundStyle(NotchInk.secondary)
                 Text("Your photos\nappear here")
-                    .font(.caption2)
-                    .foregroundStyle(.gray)
+                    .font(.notch(.caption))
+                    .foregroundStyle(NotchInk.secondary)
                     .multilineTextAlignment(.center)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)

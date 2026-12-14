@@ -2,7 +2,6 @@
 //  generic.swift
 //  TisaDynamicIsland
 //
-//  Created by Harsh Vardhan  Goswami  on 04/08/24.
 //
 
 import Foundation
@@ -33,6 +32,7 @@ public enum NotchViews {
     case downloads
     case fans
     case aiUsage
+    case healthMonitor
     case photoBooth
 }
 

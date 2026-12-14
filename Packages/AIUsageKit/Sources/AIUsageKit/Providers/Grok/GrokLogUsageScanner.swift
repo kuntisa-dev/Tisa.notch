@@ -160,7 +160,7 @@ actor GrokLogUsageScanner {
             return Date(timeIntervalSince1970: seconds)
         }
         if let value = object["timestamp"] as? String {
-            return OpenUsageISO8601.date(from: value)
+            return AIUsageISO8601.date(from: value)
         }
         return nil
     }

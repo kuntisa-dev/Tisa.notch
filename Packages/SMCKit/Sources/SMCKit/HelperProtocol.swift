@@ -23,7 +23,7 @@ public enum HelperConstants {
     public static let helperExecutableName = "TisaFanHelper"
 
     /// Bumped on every release; the app compares it over XPC and re-registers the
-    /// daemon when it differs (Stats-proven update flow).
+    /// daemon when it differs.
     ///
     /// Kept equal to the app's own `MARKETING_VERSION`, because the two ship together:
     /// both are 1.0.0. The comparison is on inequality, not on ordering, so a daemon left

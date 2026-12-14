@@ -2,7 +2,6 @@
     //  ProgressIndicator.swift
     //  TisaDynamicIsland
     //
-    //  Created by Harsh Vardhan  Goswami  on 11/08/24.
     //
 
 import Foundation

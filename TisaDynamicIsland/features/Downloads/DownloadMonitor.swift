@@ -64,6 +64,7 @@ final class DownloadMonitor: ObservableObject {
     }
 
     private var loopTask: Task<Void, Never>?
+    private var folderSource: DispatchSourceFileSystemObject?
     private var completedTask: Task<Void, Never>?
     private var cancellables = Set<AnyCancellable>()
 
@@ -89,27 +90,70 @@ final class DownloadMonitor: ObservableObject {
                 }
             }
             .store(in: &cancellables)
+        Defaults.publisher(.enableSafariDownloads, options: [])
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] _ in self?.update() }
+            .store(in: &cancellables)
     }
 
     // MARK: - Monitoring
 
+    /// While nothing is downloading, macOS tells us when the folder changes (a browser adds its
+    /// partial file); only a running download is polled. Listing the folder every 2 s
+    /// regardless kept the app waking up all day.
     func start() {
-        guard loopTask == nil, Defaults[.enableDownloadListener] else { return }
-        loopTask = Task { @MainActor [weak self] in
-            while !Task.isCancelled {
-                guard let self = self else { return }
-                self.scan()
-                // Poll quickly while something is downloading, slowly otherwise.
-                let interval: Duration = self.isActive ? .milliseconds(500) : .seconds(2)
-                try? await Task.sleep(for: interval)
+        guard folderSource == nil, loopTask == nil, Defaults[.enableDownloadListener] else { return }
+        let descriptor = open(downloadsURL.path, O_EVTONLY)
+        guard descriptor >= 0 else {
+            // Cannot watch the folder: fall back to listing it every few seconds.
+            loopTask = Task { @MainActor [weak self] in
+                while !Task.isCancelled {
+                    guard let self = self else { return }
+                    self.scan()
+                    try? await Task.sleep(for: self.isActive ? .milliseconds(500) : .seconds(2))
+                }
             }
+            return
         }
+        let source = DispatchSource.makeFileSystemObjectSource(
+            fileDescriptor: descriptor, eventMask: [.write, .rename, .delete], queue: .main
+        )
+        source.setEventHandler { [weak self] in
+            MainActor.assumeIsolated { self?.update() }
+        }
+        source.setCancelHandler { close(descriptor) }
+        source.resume()
+        folderSource = source
+        update()
     }
 
     func stop() {
+        folderSource?.cancel()
+        folderSource = nil
         loopTask?.cancel()
         loopTask = nil
+        completedTask?.cancel()
+        completedTask = nil
+        recentlyCompleted = nil
         downloads = []
+    }
+
+    /// Scans, then keeps scanning every half second for as long as something is downloading.
+    private func update() {
+        guard Defaults[.enableDownloadListener], folderSource != nil || loopTask != nil else { return }
+        scan()
+        guard isActive, loopTask == nil else { return }
+        loopTask = Task { @MainActor [weak self] in
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .milliseconds(500))
+                guard let self, !Task.isCancelled else { return }
+                self.scan()
+                if !self.isActive {
+                    self.loopTask = nil
+                    return
+                }
+            }
+        }
     }
 
     private func scan() {
@@ -139,7 +183,11 @@ final class DownloadMonitor: ObservableObject {
         found.sort { $0.id < $1.id }
 
         // Anything that disappeared and left its final file behind has finished.
-        let finished = downloads.filter { old in !found.contains(where: { $0.id == old.id }) }
+        let finished = downloads.filter { old in
+            (old.source != .safari || Defaults[.enableSafariDownloads])
+                && !found.contains(where: { $0.id == old.id })
+                && !fm.fileExists(atPath: old.id)
+        }
         if let done = finished.first(where: { fm.fileExists(atPath: downloadsURL.appendingPathComponent($0.name).path) }) {
             showCompleted(done.name)
         }

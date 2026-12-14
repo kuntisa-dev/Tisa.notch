@@ -119,8 +119,8 @@ public enum SMCCommand: UInt8, Sendable {
 
 /// IOKit selector for `IOConnectCallStructMethod`.
 ///
-/// Both Stats and the macos-smc-fan RE project use selector 2 (connection type 0);
-/// legacy Intel tools used 2 as well but opened with connection type 2. Both work.
+/// Selector 2 with connection type 0; legacy Intel tools used 2 as well but opened with
+/// connection type 2. Both work.
 public let kSMCKernelSelector: UInt32 = 2
 
 // MARK: - The 80-byte wire struct
@@ -238,7 +238,7 @@ public struct SMCKeyInfo: Equatable, Sendable {
         self.dataAttributes = dataAttributes
     }
 
-    /// VirtualSMC `AppleSmc.h` attribute bits: bit7 = readable, bit6 = writable,
+    /// SMC key attribute bits: bit7 = readable, bit6 = writable,
     /// bit0 = private-write. Fan keys carry 0xC0 / 0xC1.
     public var isReadable: Bool { dataAttributes & 0x80 != 0 }
     public var isWritable: Bool { dataAttributes & 0x40 != 0 }

@@ -113,7 +113,7 @@ enum LocalUsageAPI {
             try container.encode(snapshot.displayName, forKey: .displayName)
             try container.encode(snapshot.plan, forKey: .plan)
             try container.encode(snapshot.lines.map(WireLine.init), forKey: .lines)
-            try container.encode(OpenUsageISO8601.string(from: snapshot.refreshedAt), forKey: .fetchedAt)
+            try container.encode(AIUsageISO8601.string(from: snapshot.refreshedAt), forKey: .fetchedAt)
         }
     }
 
@@ -148,14 +148,14 @@ enum LocalUsageAPI {
                 try container.encodeNil(forKey: .subtitle)
                 // Expose the soonest expiry (Codex reset credits) as ISO-8601 so consumers get the next
                 // one without us baking a display string — same `resetsAt` field a progress row uses.
-                try container.encodeIfPresent(expiriesAt.min().map(OpenUsageISO8601.string(from:)), forKey: .resetsAt)
+                try container.encodeIfPresent(expiriesAt.min().map(AIUsageISO8601.string(from:)), forKey: .resetsAt)
             case .progress(let label, let used, let limit, let format, let resetsAt, let periodDurationMs, let color):
                 try container.encode("progress", forKey: .type)
                 try container.encode(label, forKey: .label)
                 try container.encode(used, forKey: .used)
                 try container.encode(limit, forKey: .limit)
                 try container.encode(format, forKey: .format)      // {"kind": ...} (+ "suffix" for counts)
-                try container.encodeIfPresent(resetsAt.map(OpenUsageISO8601.string(from:)), forKey: .resetsAt)
+                try container.encodeIfPresent(resetsAt.map(AIUsageISO8601.string(from:)), forKey: .resetsAt)
                 try container.encodeIfPresent(periodDurationMs, forKey: .periodDurationMs)
                 try container.encode(color, forKey: .color)
             case .badge(let label, let text, let color, let subtitle):

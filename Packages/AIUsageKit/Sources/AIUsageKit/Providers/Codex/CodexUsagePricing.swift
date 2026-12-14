@@ -8,7 +8,7 @@ enum CodexUsagePricing {
     static let autoReviewModel = "codex-auto-review"
     /// The announcement establishes a calendar date, not a precise activation time. Use that UTC
     /// day's start, without making earlier estimates free: https://x.com/thsottiaux/status/2107368734981517634.
-    static let autoReviewFreeSince = OpenUsageISO8601.date(from: "2026-10-06T00:00:00Z")!
+    static let autoReviewFreeSince = AIUsageISO8601.date(from: "2026-10-06T00:00:00Z")!
 
     /// Preserve the dated model estimates used before auto-review became free.
     private static let autoReviewFallbacks: [(releasedOn: Date, model: String)] = [
@@ -20,7 +20,7 @@ enum CodexUsagePricing {
         ("2025-11-13", "gpt-5.1-codex"),
         ("2025-09-15", "gpt-5-codex"),
         ("2025-08-07", "gpt-5")
-    ].map { (OpenUsageISO8601.date(from: $0.0 + "T00:00:00Z")!, $0.1) }
+    ].map { (AIUsageISO8601.date(from: $0.0 + "T00:00:00Z")!, $0.1) }
 
     static func isFreeAutoReview(model: String, at timestamp: Date) -> Bool {
         model == autoReviewModel && timestamp >= autoReviewFreeSince

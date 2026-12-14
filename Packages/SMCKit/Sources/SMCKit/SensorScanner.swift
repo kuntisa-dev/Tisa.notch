@@ -172,7 +172,7 @@ public enum SensorScanner {
         public var includeFans = true
         /// Adds "CPU average", "CPU hottest", "GPU hottest", "Fastest fan".
         public var includeComputed = true
-        /// Applies the Stats-proven sanity windows (temp ≤ 0 or > 110 °C, current > 100 A).
+        /// Applies the sanity windows (temp ≤ 0 or > 110 °C, current > 100 A).
         public var hideImplausibleValues = true
 
         public init() {}
@@ -313,7 +313,7 @@ public enum SensorScanner {
         }
     }
 
-    /// The Stats-proven sanity windows. A temperature at or below 0 °C, above 110 °C,
+    /// The sanity windows. A temperature at or below 0 °C, above 110 °C,
     /// a current above 100 A or a power above 1000 W is a decoding artefact, not a
     /// reading worth showing.
     public static func isPlausible(_ value: Double, type: SensorType) -> Bool {

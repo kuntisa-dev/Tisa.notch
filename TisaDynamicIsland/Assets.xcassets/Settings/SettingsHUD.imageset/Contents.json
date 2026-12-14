@@ -1,0 +1,18 @@
+{
+  "images" : [
+    {
+      "filename" : "SettingsHUD.png",
+      "idiom" : "mac",
+      "scale" : "1x"
+    },
+    {
+      "filename" : "SettingsHUD@2x.png",
+      "idiom" : "mac",
+      "scale" : "2x"
+    }
+  ],
+  "info" : {
+    "author" : "xcode",
+    "version" : 1
+  }
+}

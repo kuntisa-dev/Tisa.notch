@@ -2,7 +2,6 @@
 //  TemporaryFileStorageService.swift
 //  TisaDynamicIsland
 //
-//  Created by Alexander on 2025-09-24.
 //
 
 import Foundation
@@ -77,7 +76,7 @@ class TemporaryFileStorageService {
             }
             
         case .text(let string):
-            let filename = "\(uuid).txt"
+            let filename = "\(Self.fileName(forText: string)).txt"
             let dirURL = tempDir.appendingPathComponent(uuid, isDirectory: true)
             let fileURL = dirURL.appendingPathComponent(filename)
             
@@ -117,6 +116,26 @@ class TemporaryFileStorageService {
         }
     }
     
+    /// A name from the text's first line, so a text file that is AirDropped or dragged out
+    /// says what is in it instead of arriving as a random id.
+    static func fileName(forText text: String) -> String {
+        let firstLine = text.split(whereSeparator: \.isNewline)
+            .map { $0.trimmingCharacters(in: .whitespaces) }
+            .first { !$0.isEmpty } ?? ""
+        // Only true control characters (tabs and the like); invisible joiners hold emoji and some scripts together.
+        var name = String(String.UnicodeScalarView(firstLine.unicodeScalars.filter { $0.properties.generalCategory != .control }))
+            .replacingOccurrences(of: "/", with: "-")
+            .replacingOccurrences(of: ":", with: "-")
+        // A leading dot would hide the file; list bullets and heading marks aren't part of the title.
+        name = String(name.drop { ".-*•#>".contains($0) || $0.isWhitespace })
+        if name.count > 40 {
+            name = String(name.prefix(40)).trimmingCharacters(in: .whitespaces) + "…"
+        }
+        // File names are limited to 255 bytes, and scripts like Khmer take several per letter.
+        while name.utf8.count > 200 { name.removeLast() }
+        return name.isEmpty ? "Text" : name
+    }
+
     private func createFile(at url: URL, data: Data) -> URL? {
         do {
             try data.write(to: url)

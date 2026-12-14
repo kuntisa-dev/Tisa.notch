@@ -108,6 +108,38 @@ enum NotchTheme: String, CaseIterable, Identifiable, Codable, Defaults.Serializa
         }
     }
 
+    /// The rows of Settings › Themes and the sections of the Theme menu.
+    enum Family: CaseIterable {
+        case classic, drawn, picture
+
+        var title: String {
+            switch self {
+            case .classic: return "Classic"
+            case .drawn: return "Drawn art"
+            case .picture: return "Your picture"
+            }
+        }
+
+        var symbol: String {
+            switch self {
+            case .classic: return "sparkle"
+            case .drawn: return "scribble.variable"
+            case .picture: return "photo.on.rectangle"
+            }
+        }
+
+        var themes: [NotchTheme] { NotchTheme.allCases.filter { $0.family == self } }
+    }
+
+    /// Listed case by case, so a new theme has to pick its row.
+    var family: Family {
+        switch self {
+        case .classic: return .classic
+        case .webHero, .footballLegend, .animalCity, .khmerDusk, .neonNight, .candyPop, .galaxy: return .drawn
+        case .bianconeri, .blueCrystal, .redNight, .myPicture: return .picture
+        }
+    }
+
     /// Home's tiles on see-through glass instead of the darker glowing glass.
     enum CardGlass { case liquid, crystal, smoky }
 
@@ -164,6 +196,8 @@ enum CardGlassChoice: String, CaseIterable, Identifiable, Codable, Defaults.Seri
 
 extension Defaults.Keys {
     static let cardGlassChoice = Key<CardGlassChoice>("cardGlassChoice", default: .automatic)
+    /// How letters stay readable when the cards are see-through glass.
+    static let textOnGlass = Key<TextOnGlass>("textOnGlass", default: .frosted)
     /// On the picture themes, buttons and tab icons in color instead of white.
     static let themeColorIcons = Key<Bool>("themeColorIcons", default: true)
     static let notchTheme = Key<NotchTheme>("notchTheme", default: .classic)
@@ -184,6 +218,16 @@ extension Defaults.Keys {
     static let themePictureDims = Key<[String: Double]>("themePictureDims", default: [:])
     /// How far each picture is moved down, by theme (My Picture too), so faces clear the camera.
     static let themePictureOffsets = Key<[String: Double]>("themePictureOffsets", default: [:])
+    /// The moving part of a picture, by theme (My Picture too). The theme's picture is then
+    /// the Live Photo's still or the video's first frame.
+    static let themePictureMotions = Key<[String: ThemeMotion]>("themePictureMotions", default: [:])
+}
+
+/// A Live Photo's clip, played once each time the notch opens, or a video looped while it is open.
+struct ThemeMotion: Codable, Hashable, Defaults.Serializable {
+    /// File name of the prepared clip in the Themes folder.
+    var file: String
+    var loops: Bool
 }
 
 extension Color {
@@ -242,32 +286,43 @@ enum ThemePicture {
         Defaults[.themePictureOffsets][theme.rawValue] = value
     }
 
-    /// Asks for a picture and keeps a copy, so moving or deleting the original doesn't break the theme.
+    /// The Live Photo clip or video that moves over the picture, if the theme has one.
+    static func motion(for theme: NotchTheme) -> ThemeMotion? {
+        Defaults[.themePictureMotions][theme.rawValue]
+    }
+
+    /// Asks for a picture, a video, or a Live Photo's photo and video together, and keeps a
+    /// copy, so moving or deleting the original doesn't break the theme.
     @MainActor
     static func choose(for theme: NotchTheme = .myPicture) {
+        guard ThemeMediaImporter.shared.busyTheme == nil else { NSSound.beep(); return }
         let panel = NSOpenPanel()
-        panel.allowedContentTypes = [.image]
-        panel.allowsMultipleSelection = false
-        panel.message = "Choose a picture for \(theme.title)"
+        panel.allowedContentTypes = [.image, .movie]
+        panel.allowsMultipleSelection = true
+        panel.message = "Choose a picture or a video for \(theme.title), or a Live Photo's photo and video together"
         NSApp.activate(ignoringOtherApps: true)
-        guard panel.runModal() == .OK, let source = panel.url else { return }
-        do {
-            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-            let name = "picture-\(UUID().uuidString.prefix(8)).\(source.pathExtension.isEmpty ? "png" : source.pathExtension)"
-            try FileManager.default.copyItem(at: source, to: folder.appendingPathComponent(name))
-            if let old = url(for: theme) { try? FileManager.default.removeItem(at: old) }
-            if theme == .myPicture {
-                Defaults[.themePictureFile] = name
-                Defaults[.themePictureAccent] = NSImage(contentsOf: folder.appendingPathComponent(name)).flatMap(strongestColor)
-            } else {
-                Defaults[.themePictures][theme.rawValue] = name
-            }
-            Defaults[.notchTheme] = theme
-            NotificationCenter.default.post(name: .notchThemeChanged, object: nil)
-            NotificationCenter.default.post(name: NSNotification.Name("AccentColorChanged"), object: nil)
-        } catch {
-            NSAlert(error: error).runModal()
+        guard panel.runModal() == .OK, !panel.urls.isEmpty else { return }
+        ThemeMediaImporter.shared.importFiles(panel.urls, for: theme)
+    }
+
+    /// Puts a new picture, and the clip or video that moves over it if any, in place for a
+    /// theme and switches to the theme. The files must already be in the Themes folder.
+    @MainActor
+    static func install(still: String, motion: ThemeMotion?, for theme: NotchTheme) {
+        let oldFiles = [file(for: theme), self.motion(for: theme)?.file].compactMap { $0 }
+        if theme == .myPicture {
+            Defaults[.themePictureFile] = still
+            Defaults[.themePictureAccent] = NSImage(contentsOf: folder.appendingPathComponent(still)).flatMap(strongestColor)
+        } else {
+            Defaults[.themePictures][theme.rawValue] = still
         }
+        Defaults[.themePictureMotions][theme.rawValue] = motion
+        for old in oldFiles where old != still && old != motion?.file {
+            try? FileManager.default.removeItem(at: folder.appendingPathComponent(old))
+        }
+        Defaults[.notchTheme] = theme
+        NotificationCenter.default.post(name: .notchThemeChanged, object: nil)
+        NotificationCenter.default.post(name: NSNotification.Name("AccentColorChanged"), object: nil)
     }
 }
 
@@ -316,6 +371,8 @@ struct ThemeBackdrop: View {
     let theme: NotchTheme
     /// Fade to black at the top so the notch meets the camera housing.
     var fadeTop = true
+    /// Play the picture's Live Photo clip or video (the open notch); previews stay still.
+    var playsMotion = false
 
     @Default(.themePictureDim) private var pictureDim
     @Default(.themePictureBlur) private var pictureBlur
@@ -323,7 +380,9 @@ struct ThemeBackdrop: View {
     @Default(.themePictures) private var pictures
     @Default(.themePictureDims) private var pictureDims
     @Default(.themePictureOffsets) private var pictureOffsets
+    @Default(.themePictureMotions) private var pictureMotions
     @Default(.cardGlassChoice) private var glassChoice
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         art
@@ -365,16 +424,27 @@ struct ThemeBackdrop: View {
     @ViewBuilder
     private var picture: some View {
         // Read here so the view redraws when a picture or its settings change.
-        let _ = (pictureFile, pictures, pictureDims, pictureOffsets, pictureDim, glassChoice)
+        let _ = (pictureFile, pictures, pictureDims, pictureOffsets, pictureMotions, pictureDim, glassChoice)
         if let image = ThemePicture.image(for: theme) {
             GeometryReader { geometry in
                 Color.clear
                     .overlay(alignment: .top) {
-                        Image(nsImage: image)
-                            .resizable()
-                            .scaledToFill()
-                            .frame(width: geometry.size.width, height: geometry.size.height)
-                            .offset(y: ThemePicture.offset(for: theme))
+                        ZStack {
+                            Image(nsImage: image)
+                                .resizable()
+                                .scaledToFill()
+                                .frame(width: geometry.size.width, height: geometry.size.height)
+                            // Exactly the still's filled size, overflow included (Move down shows
+                            // the part above), and the same effects, so the two line up.
+                            if playsMotion, !reduceMotion, let motion = ThemePicture.motion(for: theme) {
+                                let filled = Self.filledSize(of: image.size, in: geometry.size)
+                                ThemeMotionPlayer(url: ThemePicture.folder.appendingPathComponent(motion.file), loops: motion.loops)
+                                    .frame(width: filled.width, height: filled.height)
+                                    .id(motion)
+                            }
+                        }
+                        .frame(width: geometry.size.width, height: geometry.size.height)
+                        .offset(y: ThemePicture.offset(for: theme))
                     }
                     .clipped()
                     .blur(radius: theme == .myPicture ? pictureBlur : 0)
@@ -385,6 +455,13 @@ struct ThemeBackdrop: View {
         } else {
             LinearGradient(colors: [theme.accent?.opacity(0.35) ?? Color(white: 0.16), Color(white: 0.06)], startPoint: .top, endPoint: .bottom)
         }
+    }
+
+    /// The size `scaledToFill` gives a picture of `size` in `bounds`.
+    private static func filledSize(of size: CGSize, in bounds: CGSize) -> CGSize {
+        guard size.width > 0, size.height > 0 else { return bounds }
+        let scale = max(bounds.width / size.width, bounds.height / size.height)
+        return CGSize(width: size.width * scale, height: size.height * scale)
     }
 }
 

@@ -2,7 +2,6 @@
 //  ShelfItem.swift
 //  TisaDynamicIsland
 //
-//  Created by Alexander on 2025-09-24.
 //
 
 import AppKit

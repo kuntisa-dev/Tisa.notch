@@ -7,9 +7,6 @@
 //  the app; the notch shows temperatures and quick modes, and the full Fan Studio
 //  window holds curves, profiles, sensors, settings and diagnostics.
 //
-//  Fan Studio is MIT licensed (built on AutoFansMac by Gary Hooi and the Stats
-//  sensor table by Serhiy Mytrovtsiy); see Packages/SMCKit/LICENSE and LICENSES.md.
-//
 
 import AppKit
 import SMCKit
@@ -76,6 +73,27 @@ final class FanStudio: NSObject, NSWindowDelegate {
         window.center()
         window.setFrameAutosaveName("TisaFanStudio")
         return window
+    }
+
+    /// The window shows live readings, which keeps the sensors read every second. That is only
+    /// needed while some of it can be seen: not while it is minimised, behind other windows,
+    /// on another Space, hidden with the app or the screen is locked.
+    private func updateWatching() {
+        guard let window else { return }
+        let seen = window.isVisible && !window.isMiniaturized && window.occlusionState.contains(.visible)
+        environment.setWatching("fan-studio", seen)
+    }
+
+    func windowDidChangeOcclusionState(_ notification: Notification) {
+        updateWatching()
+    }
+
+    func windowDidMiniaturize(_ notification: Notification) {
+        updateWatching()
+    }
+
+    func windowDidDeminiaturize(_ notification: Notification) {
+        updateWatching()
     }
 
     func windowWillClose(_ notification: Notification) {

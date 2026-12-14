@@ -41,7 +41,7 @@ struct ClipboardHistoryView: View {
                     } label: {
                         Image(systemName: "trash")
                             .font(.system(size: 13, weight: .medium))
-                            .foregroundStyle(Color(white: 0.85))
+                            .foregroundStyle(NotchInk.secondary)
                             .frame(width: 28, height: 28)
                             .background(Circle().fill(Ink.rowFill))
                             .overlay(Circle().strokeBorder(Color.white.opacity(0.14), lineWidth: 1))
@@ -68,10 +68,10 @@ struct ClipboardHistoryView: View {
                 .font(.system(size: 22))
                 .inkColor(HomeStyle.secondary, Ink.detail)
             Text(title)
-                .font(.system(size: 13, weight: .medium))
+                .font(.notch(.headline, size: 13))
                 .foregroundStyle(.white)
             Text(subtitle)
-                .font(.system(size: 11))
+                .font(.notch(.caption))
                 .inkColor(HomeStyle.secondary, Ink.detail)
         }
         .inkPlate()
@@ -86,6 +86,7 @@ private struct ClipboardCard: View {
     let onRemove: () -> Void
 
     @State private var isHovering = false
+    @State private var thumbnail: CGImage?
 
     var body: some View {
         Button(action: onCopy) {
@@ -93,13 +94,13 @@ private struct ClipboardCard: View {
                 content
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
                 HStack(spacing: 4) {
-                    if let bundleID = entry.sourceBundleID, let icon = AppIconAsNSImage(for: bundleID) {
+                    if let icon = entry.sourceIcon {
                         Image(nsImage: icon)
                             .resizable()
                             .frame(width: 12, height: 12)
                     }
                     Text(justCopied ? "Copied" : entry.date.formatted(.relative(presentation: .numeric)))
-                        .font(.system(size: 10))
+                        .font(.notch(.caption).monospacedDigit())
                         .foregroundStyle(justCopied ? Color.green : HomeStyle.secondary)
                         .lineLimit(1)
                     Spacer(minLength: 0)
@@ -119,7 +120,7 @@ private struct ClipboardCard: View {
                 Button(action: onRemove) {
                     Image(systemName: "xmark.circle.fill")
                         .font(.system(size: 13))
-                        .foregroundStyle(Color(white: 0.8))
+                        .foregroundStyle(NotchInk.secondary)
                 }
                 .buttonStyle(.plain)
                 .padding(4)
@@ -132,21 +133,25 @@ private struct ClipboardCard: View {
     @ViewBuilder
     private var content: some View {
         switch entry.content {
-        case .text(let string):
-            Text(string.trimmingCharacters(in: .whitespacesAndNewlines))
-                .font(.system(size: 11))
+        case .text:
+            Text(verbatim: entry.previewText)
+                .font(.notch(.body, size: 12))
                 .foregroundStyle(.white)
                 .lineLimit(5)
                 .multilineTextAlignment(.leading)
-        case .image(let data, _):
-            if let image = NSImage(data: data) {
-                Image(nsImage: image)
+        case .image:
+            if let thumbnail {
+                Image(decorative: thumbnail, scale: 1)
                     .resizable()
                     .scaledToFit()
                     .clipShape(RoundedRectangle(cornerRadius: 6))
             } else {
                 Image(systemName: "photo")
                     .foregroundStyle(HomeStyle.secondary)
+                    .task(id: entry.id) {
+                        let image = await entry.imagePreview?.image()
+                        if !Task.isCancelled { thumbnail = image }
+                    }
             }
         }
     }

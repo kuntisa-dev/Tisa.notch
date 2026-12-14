@@ -99,7 +99,7 @@ struct SystemProcessRunner: ProcessRunning {
     // needs its own queue: sharing one would block stderr behind stdout waiting for EOF.
     static func makeDrainQueue(isStdout: Bool) -> DispatchQueue {
         let stream = isStdout ? "stdout" : "stderr"
-        return DispatchQueue(label: "com.openusage.process-drain.\(stream)", qos: .utility)
+        return DispatchQueue(label: "com.kuntisa.tisadynamicisland.process-drain.\(stream)", qos: .utility)
     }
 
     private func terminateProcessTree(rootPID: Int32) {

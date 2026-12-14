@@ -7,15 +7,15 @@ import os
 /// the `nonisolated`-static-`Logger` precedent in `LocalUsageServer`, plus the lock for the handle.
 ///
 /// Rotation matches the Tauri cap (`.max_file_size(10_000_000)`): when a write would exceed 10 MB the
-/// current file becomes `OpenUsage.1.log` and a fresh `OpenUsage.log` opens — bounding disk to ~20 MB
+/// current file becomes `AIUsage.1.log` and a fresh `AIUsage.log` opens — bounding disk to ~20 MB
 /// while keeping one archive of recent history for user-submitted reports (a deliberate, minor
 /// improvement over Tauri's KeepOne, which discards all history). On launch an already-oversize file is
 /// rotated once before the first write. If opening/rotating fails the sink fails loudly to `os.Logger`
 /// at error and disables itself for the session — never crashes, never silently spins.
 final class LogFile: @unchecked Sendable {
     /// The shared production sink. Other code logs through `AppLog`, which writes here. Resolves
-    /// `~/Library/Logs/OpenUsage/OpenUsage.log` via `FileManager`, never hardcoded from `$HOME`; the
-    /// `Logs/OpenUsage` subfolder is a literal (not bundle-id-keyed), so the dev and release builds
+    /// `~/Library/Logs/Tisa Dynamic Island/AIUsage.log` via `FileManager`, never hardcoded from `$HOME`; the
+    /// `Logs/Tisa Dynamic Island` subfolder is a literal (not bundle-id-keyed), so the dev and release builds
     /// agree on the same file — acceptable since they are separate builds.
     static let shared = LogFile(directory: defaultDirectory(), fileName: "AIUsage.log")
 

@@ -84,7 +84,7 @@ struct DownloadLiveActivity: View {
             if let progress = download.progress {
                 if indicatorStyle == .percentage {
                     Text("\(Int(progress * 100))%")
-                        .font(.system(size: 9, weight: .semibold))
+                        .font(.notchNumber(11, weight: .semibold))
                         .monospacedDigit()
                         .minimumScaleFactor(0.6)
                         .lineLimit(1)

@@ -2,7 +2,6 @@
 //  TisaDynamicIslandWindow.swift
 //  TisaDynamicIsland
 //
-//  Created by Harsh Vardhan  Goswami  on 06/08/24.
 //
 
 import Cocoa

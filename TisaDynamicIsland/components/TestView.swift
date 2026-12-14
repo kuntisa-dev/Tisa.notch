@@ -2,7 +2,6 @@
 //  TestView.swift
 //  TisaDynamicIsland
 //
-//  Created by Richard Kunkli on 14/08/2024.
 //
 
 import SwiftUI

@@ -2,7 +2,6 @@
 //  sizeMatters.swift
 //  TisaDynamicIsland
 //
-//  Created by Harsh Vardhan  Goswami  on 05/08/24.
 //
 
 import Defaults

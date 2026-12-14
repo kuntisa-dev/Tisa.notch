@@ -2,7 +2,6 @@
 //  TisaViewModel.swift
 //  TisaDynamicIsland
 //
-//  Created by Harsh Vardhan  Goswami  on 04/08/24.
 //
 
 import Combine
@@ -30,13 +29,17 @@ class TisaViewModel: NSObject, ObservableObject {
 
     @Published var edgeAutoOpenActive: Bool = false
     @Published var isHoveringCalendar: Bool = false
+    var isHoveringLyrics = false
     @Published var isBatteryPopoverActive: Bool = false
 
     @Published var screenUUID: String?
 
     @Published var notchSize: CGSize = getClosedNotchSize()
     @Published var closedNotchSize: CGSize = getClosedNotchSize()
-    
+    /// Left edge (window coordinates) of the open header's right-hand buttons, so decorations
+    /// standing on the tiles can keep out from under them.
+    @Published var headerControlsMinX: CGFloat?
+
     let webcamManager = WebcamManager.shared
     @Published var isCameraExpanded: Bool = false
     @Published var isRequestingAuthorization: Bool = false

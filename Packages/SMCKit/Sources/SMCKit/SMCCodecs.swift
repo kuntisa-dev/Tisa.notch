@@ -3,8 +3,7 @@
 //  SMCKit
 //
 //  Value codecs keyed by the SMC `dataType` FourCC. Ported from the documented
-//  formats in PROMPT.md §4.3 (cross-checked against Stats' `SMC/smc.swift`,
-//  beltex/SMCKit and the VirtualSMC SDK).
+//  formats in PROMPT.md §4.3.
 //
 //  Endianness rules that trip people up:
 //    * `fpe2`, `ui16`, `ui32`, `sp78`, every `spXY`, `fp2e` → BIG-endian.

@@ -44,27 +44,27 @@ struct RoutinePopout: View {
             VStack(alignment: .leading, spacing: 3) {
                 HStack(spacing: 6) {
                     Text(kicker(occurrence, routine))
-                        .font(.system(size: 10.5, weight: .bold))
+                        .font(.notch(.label))
                         .tracking(0.6)
                         .foregroundStyle(tint)
                     if reminders.count > 1 {
                         Text("1 of \(reminders.count)")
-                            .font(.system(size: 10, weight: .semibold))
+                            .font(.notchNumber(11, weight: .semibold))
                             .padding(.horizontal, 6)
                             .padding(.vertical, 1)
                             .background(Capsule().fill(Color.white.opacity(0.12)))
-                            .foregroundStyle(Color(white: 0.85))
+                            .foregroundStyle(NotchInk.secondary)
                     }
                 }
                 HStack(alignment: .firstTextBaseline, spacing: 6) {
                     Text(routine.title)
-                        .font(.system(size: 17, weight: .bold))
+                        .font(.notch(.title, size: 17))
                         .lineLimit(1)
                         .minimumScaleFactor(0.75)
                         .ink(Color.white, Ink.title)
                     if !isDue {
                         Text(RoutineBackups.timeText(routine))
-                            .font(.system(size: 14, weight: .semibold))
+                            .font(.notchNumber(14, weight: .semibold))
                             .monospacedDigit()
                             .inkColor(HomeStyle.secondary, Ink.time)
                     }
@@ -80,7 +80,7 @@ struct RoutinePopout: View {
                                 .foregroundStyle(Self.readyColor)
                         }
                     }
-                    .font(.system(size: 11))
+                    .font(.notch(.caption))
                 }
             }
 
@@ -105,16 +105,16 @@ struct RoutinePopout: View {
         }
     }
 
-    /// "GET READY · IN 30 MIN" or "05:30 · NOW" ("05:30 · 40 MIN AGO" after a sleep).
+    /// "Get ready · in 30 min" or "05:30 · now" ("05:30 · 40 min ago" after a sleep).
     private func kicker(_ occurrence: RoutineOccurrence, _ routine: Routine) -> String {
         let late = Int(Date().timeIntervalSince(occurrence.fireDate) / 60)
         switch occurrence.kind {
         case .getReady:
             let left = max(0, routine.getReadyMinutes - late)
-            return left > 0 ? "GET READY · IN \(left) MIN" : "GET READY · NOW"
+            return left > 0 ? "Get ready · in \(left) min" : "Get ready · now"
         case .due:
-            let time = RoutineBackups.timeText(routine).uppercased()
-            return late >= 2 ? "\(time) · \(late) MIN AGO" : "\(time) · NOW"
+            let time = RoutineBackups.timeText(routine)
+            return late >= 2 ? "\(time) · \(late) min ago" : "\(time) · now"
         }
     }
 }

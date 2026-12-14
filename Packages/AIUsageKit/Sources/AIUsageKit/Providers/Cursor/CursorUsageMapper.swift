@@ -103,8 +103,8 @@ enum CursorUsageMapper {
             return nil
         }
 
-        let reset = (usage["nextResetTimestampUtc"] as? String).flatMap(OpenUsageISO8601.date(from:))
-        let start = (usage["currentPeriodStart"] as? String).flatMap(OpenUsageISO8601.date(from:))
+        let reset = (usage["nextResetTimestampUtc"] as? String).flatMap(AIUsageISO8601.date(from:))
+        let start = (usage["currentPeriodStart"] as? String).flatMap(AIUsageISO8601.date(from:))
         let periodDurationMs: Int
         if let start, let reset, reset > start {
             periodDurationMs = Int(reset.timeIntervalSince(start) * 1000)
@@ -261,7 +261,7 @@ enum CursorUsageMapper {
            let limit = ProviderParse.number(gpt4["maxRequestUsage"]),
            limit > 0 {
             let used = ProviderParse.number(gpt4["numRequests"]) ?? 0
-            let cycleStart = (usage?["startOfMonth"] as? String).flatMap(OpenUsageISO8601.date(from:))
+            let cycleStart = (usage?["startOfMonth"] as? String).flatMap(AIUsageISO8601.date(from:))
             lines.append(.progress(
                 label: "Requests",
                 used: used,

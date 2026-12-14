@@ -484,7 +484,7 @@ final class FanControlSession {
     // MARK: - Power notifications
 
     /// Sleep resets `Ftst` in firmware, so manual control is ALWAYS lost on wake; the
-    /// daemon re-unlocks and re-applies ~2 s after power-on (ThermalForge pattern).
+    /// daemon re-unlocks and re-applies ~2 s after power-on.
     private func registerPowerNotifications() {
         let refcon = Unmanaged.passUnretained(self).toOpaque()
         let callback: IOServiceInterestCallback = { refcon, _, message, argument in

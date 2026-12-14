@@ -96,12 +96,13 @@ final class FanEnvironment: ObservableObject {
 
     private var tickTimer: DispatchSourceTimer?
     private var tickInterval: TimeInterval = 1.0
-    /// The interval the timers are running at now (`tickInterval`, or slower while idle).
-    private var pacedInterval: TimeInterval = 1.0
+    /// The interval the timers are running at now, or nil while reading is paused.
+    private var pacedInterval: TimeInterval?
+    /// Between `start()` and `shutdown()`; pacing changes are ignored outside it.
+    private var isRunning = false
     /// What is showing fan data right now: the open notch, the Fan Studio window, Settings.
     private var watchers: Set<String> = []
-    /// Seconds between readings while nothing shows them and macOS is driving the fans.
-    private static let idleInterval: TimeInterval = 5
+    private var thermalObserver: NSObjectProtocol?
     private var isApplyingProfile = false
     private let tickQueue = DispatchQueue(label: "com.kuntisa.tick", qos: .utility)
     private var wakeObserver: NSObjectProtocol?
@@ -138,6 +139,7 @@ final class FanEnvironment: ObservableObject {
         self.safety = SafetyMonitor(log: log)
 
         observeChildServices()
+        fans.onControlChange = { [weak self] in self?.applyPacing() }
     }
 
     /// Re-emits every child service's changes as this environment's own.
@@ -188,8 +190,10 @@ final class FanEnvironment: ObservableObject {
             log.warning("app", "start() ignored: running under XCTest")
             return
         }
-        FanAppSettings.markRunStarted()
+        // Read before marking this run as started, or every launch looks like a crash and
+        // "Apply at launch" never applies.
         uncleanExitDetected = FanAppSettings.previousRunWasUnclean
+        FanAppSettings.markRunStarted()
 
         // The expert override that disables RPM clamping is per-session by design
         // (§6.7.1) and the Settings pane says so — enforce it here.
@@ -224,12 +228,15 @@ final class FanEnvironment: ObservableObject {
         }
 
         observeWake()
+        observeThermalState()
+        isRunning = true
         startTicking()
-        log.info("app", "reading sensors every \(Int(pacedInterval)) s at launch, watchers: \(watchers.sorted()), manual fans: \(fans.manualFanIndices)")
+        log.info("app", "\(pacingDescription) at launch, watchers: \(watchers.sorted()), manual fans: \(fans.manualFanIndices)")
     }
 
     /// Called from `applicationWillTerminate` (best effort, see §6.7.3).
     func shutdown() async {
+        isRunning = false
         stopTicking()
         safety.stop()
 
@@ -274,31 +281,72 @@ final class FanEnvironment: ObservableObject {
     // MARK: - Tick loop
 
     /// Something on screen started or stopped showing fan data. With nothing watching and no
-    /// fan under the app's control, sensors are read every few seconds instead of every tick.
+    /// fan under the app's control, sensors are not read at all (see `wantedInterval`).
     func setWatching(_ watcher: String, _ on: Bool) {
         if on { watchers.insert(watcher) } else { watchers.remove(watcher) }
         applyPacing()
     }
 
-    private var wantedInterval: TimeInterval {
-        let controlling = !fans.manualFanIndices.isEmpty || fans.isSafetyOverrideActive
-        return watchers.isEmpty && !controlling ? max(tickInterval, Self.idleInterval) : tickInterval
+    /// How often to read sensors, or nil to stop reading them (the rules are in `FanPacing`).
+    /// Sensor reads were most of the app's idle CPU time.
+    private var wantedInterval: TimeInterval? {
+        let settings = fans.desiredSettings
+        return FanPacing.interval(
+            tickInterval: tickInterval,
+            isShown: !watchers.isEmpty,
+            followsSensor: settings.contains { $0.mode == .sensor },
+            holdsFixedSpeed: settings.contains { $0.mode == .constant },
+            safetyOverride: fans.isSafetyOverrideActive,
+            seriousHeat: thermalStateNeedsWatching
+        )
+    }
+
+    private var thermalStateNeedsWatching: Bool {
+        let state = ProcessInfo.processInfo.thermalState
+        return FanAppSettings.thermalStateOverrideEnabled && (state == .serious || state == .critical)
+    }
+
+    private var pacingDescription: String {
+        guard let pacedInterval else { return "sensor reading paused (nothing shows it, macOS drives the fans)" }
+        let seconds = pacedInterval < 1 ? String(format: "%.1f", pacedInterval) : "\(Int(pacedInterval))"
+        if pacedInterval > tickInterval {
+            return "reading sensors every \(seconds) s for the safety check (fans held at fixed speeds)"
+        }
+        return "reading sensors every \(seconds) s"
     }
 
     private func applyPacing() {
-        guard tickTimer != nil, wantedInterval != pacedInterval else { return }
+        guard isRunning, wantedInterval != pacedInterval else { return }
         stopTicking()
         startTicking()
-        log.info("app", "reading sensors every \(Int(pacedInterval)) s "
-                 + (watchers.isEmpty ? "(nothing on screen shows them)" : "(shown by \(watchers.sorted().joined(separator: ", ")))"))
+        log.info("app", pacingDescription
+                 + (watchers.isEmpty ? "" : " (shown by \(watchers.sorted().joined(separator: ", ")))"))
+    }
+
+    private func observeThermalState() {
+        thermalObserver = NotificationCenter.default.addObserver(
+            forName: ProcessInfo.thermalStateDidChangeNotification,
+            object: nil,
+            queue: .main
+        ) { [weak self] _ in
+            Task { @MainActor in self?.applyPacing() }
+        }
     }
 
     private func startTicking() {
         tickInterval = FanAppSettings.pollingInterval
         pacedInterval = wantedInterval
+        guard let pacedInterval else {
+            sensors.stop()
+            return
+        }
         sensors.setPollingInterval(pacedInterval)
         let timer = DispatchSource.makeTimerSource(queue: tickQueue)
-        timer.schedule(deadline: .now() + min(pacedInterval, tickInterval), repeating: pacedInterval)
+        // The sensors are read at once and then every interval; each tick comes a little
+        // after a read (more than the timers' 10 % leeway plus a usual read), so the safety
+        // check judges fresh readings rather than ones an interval old.
+        timer.schedule(deadline: .now() + pacedInterval * 0.3, repeating: pacedInterval,
+                       leeway: .milliseconds(Int(pacedInterval * 100)))
         timer.setEventHandler { [weak self] in
             guard let self else { return }
             Task { @MainActor in await self.tick() }
@@ -309,6 +357,7 @@ final class FanEnvironment: ObservableObject {
 
     func setPollingInterval(_ interval: TimeInterval) {
         tickInterval = interval
+        guard isRunning else { return }
         stopTicking()
         startTicking()
     }

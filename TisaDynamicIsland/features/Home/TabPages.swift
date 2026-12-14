@@ -43,7 +43,7 @@ struct AppsTabView: View {
                     if !hidden.isEmpty {
                         Button("Show \(hidden.count) hidden") { manager.showHiddenApps() }
                             .buttonStyle(.plain)
-                            .font(.system(size: 10))
+                            .font(.notch(.caption))
                             .foregroundStyle(HomeStyle.secondary)
                     }
                     Picker("Sort", selection: $sortByUse) {
@@ -60,7 +60,7 @@ struct AppsTabView: View {
                 let recent = manager.recentApps(sortByUse: sortByUse, excluding: Set(kept.map(\.bundleID)))
                 if recent.isEmpty {
                     Text("Apps you switch to show up here.")
-                        .font(.system(size: 11))
+                        .font(.notch(.body))
                         .foregroundStyle(HomeStyle.secondary)
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                 } else {
@@ -113,15 +113,14 @@ struct DownloadsTabView: View {
                 VStack(spacing: 5) {
                     ForEach(downloads.downloads) { download in
                         HStack(spacing: 8) {
-                            Image(nsImage: NSWorkspace.shared.icon(forFile: feed.folder.path))
-                                .resizable()
+                            DownloadFileIcon(url: feed.folder)
                                 .frame(width: 22, height: 22)
                             VStack(alignment: .leading, spacing: 3) {
                                 HStack {
-                                    Text(download.name).font(.system(size: 11, weight: .medium)).lineLimit(1)
+                                    Text(download.name).font(.notch(.headline, size: 12)).lineLimit(1)
                                     Spacer(minLength: 4)
                                     Text(Self.progressText(download))
-                                        .font(.system(size: 10))
+                                        .font(.notch(.caption).monospacedDigit())
                                         .foregroundStyle(HomeStyle.secondary)
                                         .monospacedDigit()
                                 }
@@ -141,13 +140,13 @@ struct DownloadsTabView: View {
 
             if feed.files.isEmpty {
                 Text("Nothing in Downloads yet.")
-                    .font(.system(size: 11))
+                    .font(.notch(.body))
                     .inkColor(HomeStyle.secondary, Ink.detail)
                     .inkPlate()
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
                 ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: 6) {
+                    LazyHStack(spacing: 6) {
                         ForEach(feed.files) { file in
                             DownloadedFileTile(file: file)
                         }
@@ -182,16 +181,15 @@ private struct DownloadedFileTile: View {
             NSWorkspace.shared.open(file.url)
         } label: {
             VStack(spacing: 4) {
-                Image(nsImage: NSWorkspace.shared.icon(forFile: file.url.path))
-                    .resizable()
+                DownloadFileIcon(url: file.url)
                     .frame(width: 40, height: 40)
                 Text(file.name)
-                    .font(.system(size: 10))
+                    .font(.notch(.caption))
                     .multilineTextAlignment(.center)
                     .lineLimit(2)
                     .truncationMode(.middle)
                 Text(file.added.formatted(.relative(presentation: .numeric, unitsStyle: .abbreviated)))
-                    .font(.system(size: 9))
+                    .font(.notch(.caption))
                     .foregroundStyle(HomeStyle.tertiary)
             }
             .padding(7)
@@ -209,5 +207,24 @@ private struct DownloadedFileTile: View {
             Button("Show in Finder") { NSWorkspace.shared.activateFileViewerSelecting([file.url]) }
         }
         .help("\(file.name) · \(ByteCountFormatter.string(fromByteCount: file.size, countStyle: .file))")
+    }
+}
+
+/// Finder can take time to resolve custom icons. Keep these lookups out of SwiftUI layout.
+struct DownloadFileIcon: View {
+    let url: URL
+    @State private var icon: NSImage?
+
+    var body: some View {
+        let image = icon.map { Image(nsImage: $0) } ?? Image(systemName: "doc")
+        image.resizable()
+            .task(id: url) {
+                icon = nil
+                let path = url.path
+                let loaded = await Task.detached(priority: .utility) {
+                    NSWorkspace.shared.icon(forFile: path)
+                }.value
+                if !Task.isCancelled { icon = loaded }
+            }
     }
 }

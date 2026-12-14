@@ -2,7 +2,6 @@
 //  TisaDynamicIslandApp.swift
 //  TisaDynamicIslandApp
 //
-//  Created by Harsh Vardhan  Goswami  on 02/08/24.
 //
 
 import AIUsageKit
@@ -19,14 +18,21 @@ struct TisaDynamicIslandApp: App {
     @Default(.menubarIcon) var showMenuBarIcon
     @Environment(\.openWindow) var openWindow
 
-    let updaterController: SPUStandardUpdaterController
+    // No updater until a Tisa appcast and its signing key are configured.
+    private let updaterController: SPUStandardUpdaterController?
 
     init() {
-        updaterController = SPUStandardUpdaterController(
+        guard let feed = Bundle.main.object(forInfoDictionaryKey: "SUFeedURL") as? String,
+              let url = URL(string: feed), url.scheme == "https", url.host != nil,
+              let key = Bundle.main.object(forInfoDictionaryKey: "SUPublicEDKey") as? String,
+              Data(base64Encoded: key)?.count == 32 else {
+            updaterController = nil
+            return
+        }
+        let controller = SPUStandardUpdaterController(
             startingUpdater: true, updaterDelegate: nil, userDriverDelegate: nil)
-
-        // Initialize the settings window controller with the updater controller
-        SettingsWindowController.shared.setUpdaterController(updaterController)
+        updaterController = controller
+        SettingsWindowController.shared.setUpdaterController(controller)
     }
 
     var body: some Scene {
@@ -47,12 +53,19 @@ struct TisaDynamicIslandApp: App {
                     AIUsageWindow.shared.show()
                 }
             }
+            Button("Health Monitor") {
+                DispatchQueue.main.async {
+                    appDelegate.openNotchUnderMouse(tab: .healthMonitor)
+                }
+            }
             Button("Tisa Fan Studio") {
                 DispatchQueue.main.async {
                     FanStudio.shared.showWindow()
                 }
             }
-            CheckForUpdatesView(updater: updaterController.updater)
+            if let updaterController {
+                CheckForUpdatesView(updater: updaterController.updater)
+            }
             Divider()
             Button("Restart Tisa Dynamic Island") {
                 ApplicationRelauncher.restart()
@@ -68,6 +81,7 @@ struct TisaDynamicIslandApp: App {
 class AppDelegate: NSObject, NSApplicationDelegate {
     /// Runs before anything else reads a setting: the app used to be sandboxed.
     private let migratedSettings: Void = SandboxMigration.run()
+    private let framePacing = WindowFramePacing()
     var statusItem: NSStatusItem?
     var windows: [String: NSWindow] = [:] // UUID -> NSWindow
     var viewModels: [String: TisaViewModel] = [:] // UUID -> TisaViewModel
@@ -102,6 +116,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func applicationWillTerminate(_ notification: Notification) {
+        framePacing.stop()
         NotificationCenter.default.removeObserver(self)
         if let observer = screenLockedObserver {
             DistributedNotificationCenter.default().removeObserver(observer)
@@ -249,6 +264,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     private func handleDragEntersNotchRegion(onScreen screen: NSScreen) {
+        guard Defaults[.tisaShelf] else { return }
         guard let uuid = screen.displayUUID else { return }
         
         if Defaults[.showOnAllDisplays], let viewModel = viewModels[uuid] {
@@ -326,8 +342,10 @@ class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         quitOtherCopies()
+        framePacing.start()
         HomeBox.migrateToGridIfNeeded()
         MainActor.assumeIsolated {
+            HUDEvents.shared.start()
             FanStudio.shared.start()
             if Defaults[.notchTabs].contains(.aiUsage) || Defaults[.homeBoxes].contains(where: { $0.members.contains(.aiUsage) }) {
                 AIUsageCenter.shared.start()
@@ -443,7 +461,6 @@ class AppDelegate: NSObject, NSApplicationDelegate {
                     self.coordinator.toggleSneakPeek(
                         status: true,
                         type: .mic,
-                        duration: 1.5,
                         value: muted ? 0 : 1
                     )
                 } else {

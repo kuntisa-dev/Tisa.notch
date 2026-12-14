@@ -39,10 +39,10 @@ struct RoutineEditor: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 7) {
             HStack(spacing: 10) {
-                fieldLabel(target.routine == nil ? "NEW ROUTINE" : "EDIT ROUTINE")
+                fieldLabel(target.routine == nil ? "New routine" : "Edit routine")
                 TextField("Name, e.g. Run", text: $title)
                     .textFieldStyle(.plain)
-                    .font(.system(size: 12.5, weight: .semibold))
+                    .font(.notch(.headline))
                     .foregroundStyle(.white)
                     .padding(.horizontal, 8)
                     .frame(height: 24)
@@ -57,7 +57,7 @@ struct RoutineEditor: View {
             }
 
             HStack(spacing: 10) {
-                fieldLabel("TIME")
+                fieldLabel("Time")
                 DatePicker("Time", selection: $time, displayedComponents: .hourAndMinute)
                     .labelsHidden()
                     .datePickerStyle(.stepperField)
@@ -73,12 +73,12 @@ struct RoutineEditor: View {
             }
 
             HStack(spacing: 10) {
-                fieldLabel("GET READY")
+                fieldLabel("Get ready")
                 capsuleChoices(Routine.getReadyChoices.map { minutes in
                     (minutes == 0 ? "Off" : "\(minutes) min", getReady == minutes, { getReady = minutes })
                 }, tint: RoutinePopout.readyColor)
                 Text(RoutineDraft.getReadyNote(time: time, getReady: getReady))
-                    .font(.system(size: 10.5))
+                    .font(.notch(.caption))
                     .inkColor(HomeStyle.secondary, Ink.detail)
                     .lineLimit(1)
             }
@@ -117,9 +117,8 @@ struct RoutineEditor: View {
 
     private func fieldLabel(_ text: String) -> some View {
         Text(text)
-            .font(.system(size: 9, weight: .bold))
-            .tracking(0.8)
-            .inkColor(HomeStyle.secondary, Ink.detail)
+            .font(.notch(.label))
+            .inkColor(NotchInk.label, NotchInk.label)
             .lineLimit(1)
             .fixedSize()
             .frame(width: 86, alignment: .leading)
@@ -131,8 +130,8 @@ struct RoutineEditor: View {
                 let (label, on, pick) = choices[index]
                 Button(action: pick) {
                     Text(label)
-                        .font(.system(size: 10, weight: .semibold))
-                        .foregroundStyle(on ? Color.black : Color(white: 0.9))
+                        .font(.notch(.caption).weight(.semibold))
+                        .foregroundStyle(on ? Color.black : NotchInk.primary)
                         .padding(.horizontal, 8)
                         .frame(height: 20)
                         .background(Capsule().fill(on ? tint : Color.clear))
@@ -156,8 +155,8 @@ struct RoutineEditor: View {
             if on, weekdays.count > 1 { weekdays.remove(day) } else { weekdays.insert(day) }
         } label: {
             Text(KhmerFormat.weekdayName(day, short: true, script: .current))
-                .font(.system(size: 9, weight: .bold))
-                .foregroundStyle(on ? Color.black : (sunday ? KhmerCalendarStyle.red : Color(white: 0.85)))
+                .font(.notch(.label))
+                .foregroundStyle(on ? Color.black : (sunday ? KhmerCalendarStyle.red : NotchInk.secondary))
                 .frame(width: 21, height: 21)
                 .background(Circle().fill(on ? (sunday ? KhmerCalendarStyle.red : RoutinePopout.dueColor) : Color.clear))
                 .overlay(Circle().strokeBorder(on ? Color.clear : Color.white.opacity(0.25), lineWidth: 1))

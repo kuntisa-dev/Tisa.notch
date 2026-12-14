@@ -31,6 +31,10 @@ struct KhmerCalendarTab: View {
         .onHover { vm.isHoveringCalendar = $0 }
         // The model is shared now, so start each visit on today as before.
         .onAppear { model.goToToday() }
+        .onReceive(NotificationCenter.default.publisher(for: .tisaCalendarSourcesChanged)) { _ in
+            Task { await model.loadEvents() }
+        }
+        .task(id: model.selected) { await model.loadEvents() }
         .onDisappear {
             vm.isHoveringCalendar = false
             model.routineEditor = nil
@@ -58,7 +62,7 @@ struct KhmerCalendarTab: View {
 /// Colors the calendar shares between its two cards.
 enum KhmerCalendarStyle {
     /// Sundays and holidays.
-    static var red: Color { Ink.tab(.calendar) }
+    static var red: Color { NotchInk.readable(Ink.tab(.calendar)) }
     /// ថ្ងៃសីល.
     static let holy = Ink.reset
     /// A day where every routine was done.

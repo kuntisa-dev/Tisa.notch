@@ -1,6 +1,6 @@
 import Foundation
 
-/// The slice of Grok's credits config OpenUsage renders: the shared-pool usage percent and the
+/// The slice of Grok's credits config AI Usage renders: the shared-pool usage percent and the
 /// period it applies to. Decoded from `GET /v1/billing?format=credits` (proto-JSON).
 struct GrokCreditsConfig: Equatable, Sendable {
     /// `USAGE_PERIOD_TYPE_*` enum name; see `GrokCreditsConfigDecoder.weeklyPeriodType`.
@@ -87,6 +87,6 @@ enum GrokCreditsConfigDecoder {
         guard let raw = (value as? String)?.trimmingCharacters(in: .whitespacesAndNewlines), !raw.isEmpty else {
             return nil
         }
-        return OpenUsageISO8601.date(from: raw)
+        return AIUsageISO8601.date(from: raw)
     }
 }

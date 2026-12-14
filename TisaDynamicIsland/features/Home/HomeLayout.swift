@@ -20,6 +20,7 @@ enum HomeWidget: String, CaseIterable, Identifiable, Codable, Defaults.Serializa
     case battery
     case fans
     case aiUsage
+    case healthMonitor
     case dropZone
     case mirror
 
@@ -37,6 +38,7 @@ enum HomeWidget: String, CaseIterable, Identifiable, Codable, Defaults.Serializa
         case .battery: return "Battery"
         case .fans: return "Fans"
         case .aiUsage: return "AI Usage"
+        case .healthMonitor: return "Health Monitor"
         case .dropZone: return "Drop zone"
         case .mirror: return "Mirror view"
         }
@@ -54,6 +56,7 @@ enum HomeWidget: String, CaseIterable, Identifiable, Codable, Defaults.Serializa
         case .battery: return "battery.75percent"
         case .fans: return "fan"
         case .aiUsage: return "sparkles"
+        case .healthMonitor: return "waveform.path.ecg"
         case .dropZone: return "tray.and.arrow.down"
         case .mirror: return "web.camera"
         }
@@ -72,6 +75,7 @@ enum HomeWidget: String, CaseIterable, Identifiable, Codable, Defaults.Serializa
         case .battery: return [.small, .wide, .tall]
         case .fans: return [.small, .wide, .tall, .medium]
         case .aiUsage: return [.small, .wide, .tall, .medium, .large]
+        case .healthMonitor: return [.small, .wide, .tall, .medium, .large]
         case .dropZone: return [.small, .wide, .tall, .medium]
         case .mirror: return [.tall, .medium, .large]
         }
@@ -104,6 +108,7 @@ enum HomeWidget: String, CaseIterable, Identifiable, Codable, Defaults.Serializa
         case .battery: return "Charge and time left"
         case .fans: return "CPU heat, fan speed, Auto or Full Blast"
         case .aiUsage: return "Claude, Codex, Cursor limits"
+        case .healthMonitor: return "CPU, memory and GPU use"
         case .dropZone: return "Drop files for the Shelf"
         case .mirror: return "Camera preview"
         }
@@ -234,13 +239,38 @@ struct HomeBox: Codable, Hashable, Identifiable, Defaults.Serializable {
         HomeBox(widget: .battery, size: .small),
         HomeBox(widget: .quick, size: .tall),
     ]
+
+    static func layout(largeNotch: Bool) -> [HomeBox] {
+        var boxes = defaultLayout
+        if !largeNotch { boxes[0].size = .wide }
+        return boxes
+    }
+
+    /// A saved stock layout can have different IDs after a relaunch. Keep those IDs
+    /// and never replace the user's stacks, order or custom sizes.
+    static func resizedStock(_ boxes: [HomeBox], largeNotch: Bool) -> [HomeBox] {
+        let previous = layout(largeNotch: !largeNotch)
+        guard boxes.elementsEqual(previous, by: {
+            $0.widget == $1.widget && $0.size == $1.size && $0.stack == $1.stack
+        }) else { return boxes }
+        var result = boxes
+        result[0].size = layout(largeNotch: largeNotch)[0].size
+        return result
+    }
 }
 
 extension HomeBox {
     /// Home used to be one row of up to three full-height boxes sized S/M/L/XL. On the grid
     /// those sizes mean something else, so convert them once: narrow boxes become Tall, the
     /// rest Medium (Extra large becomes Large), then shrink the biggest until all fit.
+    static func resizeStockLayout() {
+        let current = Defaults[.homeBoxes]
+        let resized = resizedStock(current, largeNotch: Defaults[.largeNotch])
+        if current != resized { Defaults[.homeBoxes] = resized }
+    }
+
     static func migrateToGridIfNeeded() {
+        defer { resizeStockLayout() }
         guard !Defaults[.homeGridMigrated] else { return }
         Defaults[.homeGridMigrated] = true
         guard Defaults[.homeBoxes] != defaultLayout else { return }

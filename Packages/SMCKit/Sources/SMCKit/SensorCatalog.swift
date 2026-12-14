@@ -2,8 +2,8 @@
 //  SensorCatalog.swift
 //  SMCKit
 //
-//  Key → friendly name / group / platform lookup, seeded from the Stats sensor table
-//  (see `SensorCatalogTable.swift`, generated, MIT attribution preserved).
+//  Key → friendly name / group / platform lookup, seeded from the table in
+//  `SensorCatalogTable.swift`.
 //
 //  Matching supports `%`-wildcard keys (one `%` per character), which is how the
 //  source table covers key families such as `TC%c` or `TA%P`. Unknown keys are not an
@@ -148,7 +148,7 @@ public struct SensorCatalogEntry: Sendable, Codable, Equatable, Identifiable {
     public let group: SensorGroup
     public let type: SensorType
     public let platforms: SensorPlatformScope
-    /// True for keys that participate in the Stats "average" aggregates (core sensors).
+    /// True for keys that participate in the "average" aggregates (core sensors).
     public var average: Bool = false
 
     public var id: String { key }

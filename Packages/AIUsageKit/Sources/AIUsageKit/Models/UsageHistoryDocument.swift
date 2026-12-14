@@ -2,8 +2,13 @@ import Foundation
 
 /// One Mac's presentation-free usage history in the private iCloud container.
 struct UsageHistoryDocument: Hashable, Sendable, Codable, Identifiable {
-    static let currentSchema = "openusage.history.v1"
-    static let accountSchema = "openusage.history.v2"
+    static let currentSchema = "aiusage.history.v1"
+    static let accountSchema = "aiusage.history.v2"
+
+    /// Maps a schema written by builds before the rename to its current name.
+    static func normalizedSchema(_ schema: String) -> String {
+        schema.hasPrefix(legacyKeyPrefix) ? "aiusage." + schema.dropFirst(legacyKeyPrefix.count) : schema
+    }
 
     var schema: String = currentSchema
     var deviceID: String
@@ -151,5 +156,18 @@ enum UsageHistoryDocumentError: Error, LocalizedError, Equatable {
         case .duplicateModel: "The synced history contains the same model more than once."
         case .invalidValue: "The synced history contains an invalid usage value."
         }
+    }
+}
+
+extension UsageHistoryDocument {
+    /// Decodes normally, renaming a schema written before the rename so older files still validate.
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        schema = Self.normalizedSchema(try container.decode(String.self, forKey: .schema))
+        deviceID = try container.decode(String.self, forKey: .deviceID)
+        deviceName = try container.decode(String.self, forKey: .deviceName)
+        updatedAt = try container.decode(Date.self, forKey: .updatedAt)
+        providers = try container.decode([String: ProviderUsageHistory].self, forKey: .providers)
+        identities = try container.decodeIfPresent([String: String].self, forKey: .identities)
     }
 }

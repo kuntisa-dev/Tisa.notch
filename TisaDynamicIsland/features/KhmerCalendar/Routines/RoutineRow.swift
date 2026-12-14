@@ -58,7 +58,7 @@ struct RoutineRow: View {
                         .lineLimit(1)
                     Spacer(minLength: 4)
                     Text(RoutineRepeatText.text(routine.weekdays))
-                        .font(.system(size: 9))
+                        .font(.notch(.caption))
                         .inkColor(HomeStyle.secondary, Ink.detail)
                         .lineLimit(1)
                     if streak > 0 {
@@ -66,19 +66,19 @@ struct RoutineRow: View {
                             Image(systemName: "flame.fill")
                             Text("\(streak)")
                         }
-                        .font(.system(size: 9.5, weight: .bold))
+                        .font(.notchNumber(11))
                         .foregroundStyle(RoutinePopout.readyColor)
                         .accessibilityLabel("\(streak) day streak")
                     }
                 }
-                .font(.system(size: 11))
+                .font(.notch(.body, size: 11.5))
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             .help("Edit routine")
         }
         .padding(.horizontal, 5)
-        .frame(height: 20)
+        .frame(height: 22)
         .background(RoundedRectangle(cornerRadius: 6, style: .continuous).fill(Ink.rowFill))
     }
 

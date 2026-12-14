@@ -1,7 +1,6 @@
 //  BrightnessManager.swift
 //  TisaDynamicIsland
 //
-//  Created by JeanLouis on 08/22/24.
 
 import AppKit
 
@@ -14,6 +13,7 @@ final class BrightnessManager: ObservableObject {
 
 	private let visibleDuration: TimeInterval = 1.2
 	private let client = XPCHelperClient.shared
+	@MainActor private lazy var writes = HUDBrightnessQueue()
 
 	private init() { refresh() }
 
@@ -27,23 +27,24 @@ final class BrightnessManager: ObservableObject {
 		}
 	}
 
-	@MainActor func setRelative(delta: Float) {
-		Task { @MainActor in
+	@MainActor func setRelative(delta: Float, explicit: Bool = false) {
+		writes.enqueue { [self] in
 			let starting = await client.currentScreenBrightness() ?? rawBrightness
 			let target = max(0, min(1, starting + delta))
+			HUDMotion.shared.press(.brightness, old: starting, new: target, delta: delta)
 			let ok = await client.setScreenBrightness(target)
 			if ok {
 				publish(brightness: target, touchDate: true)
 			} else {
 				refresh()
 			}
-			TisaViewCoordinator.shared.toggleSneakPeek(status: true, type: .brightness, value: CGFloat(target))
+			TisaViewCoordinator.shared.toggleSneakPeek(status: true, type: .brightness, value: CGFloat(target), explicit: explicit)
 		}
 	}
 
-	func setAbsolute(value: Float) {
+	@MainActor func setAbsolute(value: Float) {
 		let clamped = max(0, min(1, value))
-		Task { @MainActor in
+		writes.enqueue(replace: true) { [self] in
 			let ok = await client.setScreenBrightness(clamped)
 			if ok {
 				publish(brightness: clamped, touchDate: true)
@@ -75,6 +76,7 @@ final class KeyboardBacklightManager: ObservableObject {
 
 	private let visibleDuration: TimeInterval = 1.2
 	private let client = XPCHelperClient.shared
+	@MainActor private lazy var writes = HUDBrightnessQueue()
 
 	private init() { refresh() }
 
@@ -88,10 +90,11 @@ final class KeyboardBacklightManager: ObservableObject {
 		}
 	}
 
-	@MainActor func setRelative(delta: Float) {
-		Task { @MainActor in
+	@MainActor func setRelative(delta: Float, explicit: Bool = false) {
+		writes.enqueue { [self] in
 			let starting = await client.currentKeyboardBrightness() ?? rawBrightness
 			let target = max(0, min(1, starting + delta))
+			HUDMotion.shared.press(.backlight, old: starting, new: target, delta: delta)
 			let ok = await client.setKeyboardBrightness(target)
 			if ok {
 				publish(brightness: target, touchDate: true)
@@ -101,14 +104,14 @@ final class KeyboardBacklightManager: ObservableObject {
 			TisaViewCoordinator.shared.toggleSneakPeek(
 				status: true,
 				type: .backlight,
-				value: CGFloat(target)
+				value: CGFloat(target), explicit: explicit
 			)
 		}
 	}
 
-	func setAbsolute(value: Float) {
+	@MainActor func setAbsolute(value: Float) {
 		let clamped = max(0, min(1, value))
-		Task { @MainActor in
+		writes.enqueue(replace: true) { [self] in
 			let ok = await client.setKeyboardBrightness(clamped)
 			if ok {
 				publish(brightness: clamped, touchDate: true)

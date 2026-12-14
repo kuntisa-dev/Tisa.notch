@@ -21,30 +21,38 @@ struct KhmerMonthCard: View {
 
     private var script: CalendarScript { latin ? .latin : .khmer }
 
-    private let columns = Array(repeating: GridItem(.flexible(), spacing: 2), count: 7)
-
     var body: some View {
         VStack(spacing: 3) {
             header
             weekdays
             GeometryReader { proxy in
                 let rowHeight = max(12, (proxy.size.height - 5 * 2) / 6)
+                let cellWidth = max(0, (proxy.size.width - 6 * 2) / 7)
                 let showLunar = showLunarDay && proxy.size.width / 7 >= 44
-                LazyVGrid(columns: columns, spacing: 2) {
-                    ForEach(model.cells) { cell in
-                        KhmerDayCell(
-                            cell: cell,
-                            isToday: cell.key == model.today,
-                            isSelected: cell.key == model.selected,
-                            hasNotes: notes.book.daysWithNotes.contains(cell.key.string),
-                            mark: routines.book.mark(on: cell.key, today: model.today),
-                            showLunar: showLunar,
-                            showHolidays: showHolidays,
-                            showHolyDays: showHolyDays,
-                            script: script
-                        )
-                        .frame(height: rowHeight)
-                        .onTapGesture { model.select(cell.key) }
+                let daysWithNotes = notes.book.daysWithNotes
+                // Plain rows of fixed cells, not a LazyVGrid: the lazy grid's measuring made
+                // opening the tab and changing month stall. Cells are kept by their place in the
+                // grid, so a new month updates the 42 cells instead of building new ones.
+                VStack(spacing: 2) {
+                    ForEach(0..<model.cells.count / 7, id: \.self) { row in
+                        HStack(spacing: 2) {
+                            ForEach(0..<7, id: \.self) { column in
+                                let cell = model.cells[row * 7 + column]
+                                KhmerDayCell(
+                                    cell: cell,
+                                    isToday: cell.key == model.today,
+                                    isSelected: cell.key == model.selected,
+                                    hasNotes: daysWithNotes.contains(cell.key.string),
+                                    mark: routines.book.mark(on: cell.key, today: model.today),
+                                    showLunar: showLunar,
+                                    showHolidays: showHolidays,
+                                    showHolyDays: showHolyDays,
+                                    script: script
+                                )
+                                .frame(width: cellWidth, height: rowHeight)
+                                .onTapGesture { model.select(cell.key) }
+                            }
+                        }
                     }
                 }
             }
@@ -55,7 +63,7 @@ struct KhmerMonthCard: View {
     private var header: some View {
         HStack(spacing: 6) {
             Text(model.monthTitle(script))
-                .font(.system(size: 12, weight: .semibold))
+                .font(.notch(.title, size: 14))
                 .lineLimit(1)
                 .ink(Color.white, Ink.title)
             Spacer(minLength: 4)
@@ -91,7 +99,7 @@ struct KhmerMonthCard: View {
                 Text("Missed")
             }
         }
-        .font(.system(size: 8.5, weight: .medium))
+        .font(.notch(.caption))
         .inkColor(HomeStyle.secondary, Ink.detail)
         .fixedSize()
         .accessibilityElement(children: .combine)
@@ -101,24 +109,24 @@ struct KhmerMonthCard: View {
         HStack(spacing: 2) {
             ForEach(1...7, id: \.self) { weekday in
                 Text(KhmerFormat.weekdayName(weekday, short: true, script: script))
-                    .font(.system(size: 8.5, weight: .semibold))
+                    .font(.notch(.caption).weight(.semibold))
                     .inkColor(weekday == 7 ? KhmerCalendarStyle.red : HomeStyle.secondary,
                               weekday == 7 ? KhmerCalendarStyle.red : Ink.detail)
                     .frame(maxWidth: .infinity)
                     .accessibilityLabel(KhmerFormat.weekdayName(weekday, short: false))
             }
         }
-        .frame(height: 11)
+        .frame(height: 14)
     }
 }
 
 struct KhmerHeaderButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(.system(size: 9.5, weight: .semibold))
-            .foregroundStyle(Color(white: 0.9))
+            .font(.notch(.caption).weight(.semibold))
+            .foregroundStyle(NotchInk.primary)
             .padding(.horizontal, 6)
-            .frame(minWidth: 18, minHeight: 18)
+            .frame(minWidth: 20, minHeight: 20)
             .background(Capsule().fill(Ink.rowFill))
             .opacity(configuration.isPressed ? 0.6 : 1)
             .contentShape(Capsule())
@@ -151,7 +159,7 @@ private struct KhmerDayCell: View {
         let shape = RoundedRectangle(cornerRadius: 6, style: .continuous)
         HStack(spacing: 3) {
             Text(KhmerFormat.numerals(cell.key.day, script: script))
-                .font(.system(size: 11.5, weight: isToday || isSelected ? .bold : .semibold))
+                .font(.notchNumber(12, weight: isToday || isSelected ? .bold : .semibold))
                 .foregroundStyle(isRed ? KhmerCalendarStyle.red : Color.white)
             if showLunar {
                 HStack(spacing: 1.5) {
@@ -159,9 +167,9 @@ private struct KhmerDayCell: View {
                         Image(systemName: "moon.fill").font(.system(size: 5.5))
                     }
                     Text(KhmerFormat.lunarDay(cell.khmer, script: script))
-                        .font(.system(size: 8))
+                        .font(.notch(.caption, size: 10))
                         .lineLimit(1)
-                        .minimumScaleFactor(0.8)
+                        .minimumScaleFactor(0.9)
                 }
                 .foregroundStyle(isHoly ? KhmerCalendarStyle.holy : HomeStyle.secondary)
             } else if isHoly {

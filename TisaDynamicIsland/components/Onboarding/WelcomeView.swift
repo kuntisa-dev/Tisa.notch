@@ -2,7 +2,6 @@
 //  WelcomeView.swift
 //  TisaDynamicIsland
 //
-//  Created by Richard Kunkli on 2024. 09. 26..
 //
 
 import SwiftUI
@@ -62,7 +61,7 @@ struct WelcomeView: View {
                 .padding(.top)
             }
             
-            Text("Based on Tisa Dynamic Island by TheBoredTeam")
+            Text("Made by Tisa")
                 .font(.caption)
                 .foregroundStyle(.secondary)
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)

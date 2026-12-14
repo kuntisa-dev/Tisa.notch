@@ -2,7 +2,6 @@
     //  DataTypes+Extensions.swift
     //  TisaDynamicIsland
     //
-    //  Created by Harsh Vardhan  Goswami  on 27/08/24.
     //
 
 import Foundation

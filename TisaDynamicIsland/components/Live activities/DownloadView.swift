@@ -2,7 +2,6 @@
 //  DownloadView.swift
 //  TisaDynamicIsland
 //
-//  Created by Harsh Vardhan  Goswami  on 17/08/24.
 //
 
 import Foundation
@@ -37,14 +36,14 @@ struct DownloadArea: View {
                 }
                 VStack(alignment: .leading) {
                     Text("Download")
-                    Text("In progress").font(.system(.footnote)).foregroundStyle(.gray)
+                    Text("In progress").font(.notch(.caption)).foregroundStyle(NotchInk.secondary)
                 }
             }
             Spacer()
             HStack(spacing: 12) {
                 VStack(alignment: .trailing) {
                     Text(watcher.downloadFiles.first!.formattedSize)
-                    Text(watcher.downloadFiles.first!.name).font(.caption2).foregroundStyle(.gray)
+                    Text(watcher.downloadFiles.first!.name).font(.notch(.caption)).foregroundStyle(NotchInk.secondary)
                 }
             }
         }

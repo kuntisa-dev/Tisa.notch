@@ -122,7 +122,7 @@ struct AntigravityAuthStore: Sendable {
         }
     }
 
-    /// Remove only OpenUsage's derived token; Antigravity's Keychain entry is never modified.
+    /// Remove only AI Usage's derived token; Antigravity's Keychain entry is never modified.
     func discardCachedToken() {
         do {
             try files.remove(Self.cachePath)
@@ -182,7 +182,7 @@ struct AntigravityAuthStore: Sendable {
         let source = (object["token"] as? [String: Any]) ?? object
         let access = firstString(source, ["access_token", "accessToken", "token", "id_token", "idToken", "bearerToken", "auth_token", "authToken"])
         let refresh = firstString(source, ["refresh_token", "refreshToken"])
-        let expiry = firstString(source, ["expiry", "expires_at", "expiresAt"]).flatMap { OpenUsageISO8601.date(from: $0) }
+        let expiry = firstString(source, ["expiry", "expires_at", "expiresAt"]).flatMap { AIUsageISO8601.date(from: $0) }
 
         if access == nil, refresh == nil {
             for key in ["tokens", "oauth", "oauth2", "credentials", "auth"] {

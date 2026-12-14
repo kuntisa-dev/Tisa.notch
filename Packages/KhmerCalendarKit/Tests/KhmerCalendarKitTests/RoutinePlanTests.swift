@@ -99,6 +99,20 @@ final class RoutinePlanTests: XCTestCase {
         XCTAssertEqual(rest.count, 3)
     }
 
+    func testSnoozeRequiresAnActiveUnfinishedOccurrence() {
+        let r = routine(lead: 10)
+        let day = DayKey(year: 2026, month: 11, day: 12)
+        let reminders = RoutinePlan.occurrences(of: r, on: day, calendar: calendar)
+        var book = RoutineBook(routines: [r])
+        XCTAssertTrue(reminders.allSatisfy { RoutinePlan.canSnooze($0.id, in: book) })
+        XCTAssertFalse(RoutinePlan.canSnooze(reminders[0].id, in: RoutineBook()))
+        var edited = r
+        edited.getReadyMinutes = 0
+        XCTAssertFalse(RoutinePlan.canSnooze(reminders[0].id, in: RoutineBook(routines: [edited])))
+        book.setDone(r.id, on: day)
+        XCTAssertFalse(reminders.contains { RoutinePlan.canSnooze($0.id, in: book) })
+    }
+
     func testIDRoundTrip() {
         let occ = RoutinePlan.occurrences(of: routine(lead: 30), on: DayKey(year: 2026, month: 11, day: 12), calendar: calendar)[0]
         let parts = RoutinePlan.occurrenceID(parsing: occ.id)

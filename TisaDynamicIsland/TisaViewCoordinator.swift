@@ -2,7 +2,6 @@
 //  TisaViewCoordinator.swift
 //  TisaDynamicIsland
 //
-//  Created by Alexander on 2024-11-20.
 //
 
 import AppKit
@@ -18,6 +17,7 @@ enum SneakContentType {
     case mic
     case battery
     case download
+    case notice
 }
 
 struct sneakPeek {
@@ -25,6 +25,7 @@ struct sneakPeek {
     var type: SneakContentType = .music
     var value: CGFloat = 0
     var icon: String = ""
+    var limited = false
 }
 
 struct SharedSneakPeek: Codable {
@@ -50,7 +51,12 @@ struct ExpandedItem {
 class TisaViewCoordinator: ObservableObject {
     static let shared = TisaViewCoordinator()
 
-    @Published var currentView: NotchViews = .home
+    @Published private var selectedView: NotchViews = .home
+    private var tabObservers = Set<AnyCancellable>()
+    var currentView: NotchViews {
+        get { NotchTab.allowedView(selectedView) }
+        set { selectedView = NotchTab.allowedView(newValue) }
+    }
     @Published var helloAnimationRunning: Bool = false
     private var sneakPeekDispatch: DispatchWorkItem?
     private var expandingViewDispatch: DispatchWorkItem?
@@ -122,6 +128,17 @@ class TisaViewCoordinator: ObservableObject {
         }
         
         selectedScreenUUID = preferredScreenUUID ?? NSScreen.main?.displayUUID ?? ""
+        // Revalidate remembered and visible tabs, including when the notch is closed.
+        for key in [Defaults.Keys.tisaShelf, .enablePhotoBooth, .enableClipboardHistory] {
+            Defaults.publisher(key, options: [])
+                .receive(on: DispatchQueue.main)
+                .sink { [weak self] _ in
+                    guard let self else { return }
+                    if self.selectedView != self.currentView { self.selectedView = .home }
+                    else { self.objectWillChange.send() }
+                }
+                .store(in: &tabObservers)
+        }
         // Observe changes to accessibility authorization and react accordingly
         accessibilityObserver = NotificationCenter.default.addObserver(
             forName: Notification.Name.accessibilityAuthorizationChanged,
@@ -136,7 +153,7 @@ class TisaViewCoordinator: ObservableObject {
         }
 
         // Observe changes to hudReplacement
-        hudReplacementCancellable = Defaults.publisher(.hudReplacement)
+        hudReplacementCancellable = Defaults.publisher(.hudReplacement, options: [])
             .sink { [weak self] change in
                 Task { @MainActor in
                     guard let self = self else { return }
@@ -206,24 +223,19 @@ class TisaViewCoordinator: ObservableObject {
     }
 
     func toggleSneakPeek(
-        status: Bool, type: SneakContentType, duration: TimeInterval = 1.5, value: CGFloat = 0,
-        icon: String = ""
+        status: Bool, type: SneakContentType, duration: TimeInterval? = nil, value: CGFloat = 0,
+        icon: String = "", explicit: Bool = false, limited: Bool = false
     ) {
-        sneakPeekDuration = duration
         // Mic toggles come from an explicit shortcut, so show them even without HUD replacement.
-        if type != .music && type != .mic {
+        if !explicit && type != .music && type != .mic {
             // close()
             if !Defaults[.hudReplacement] {
                 return
             }
         }
-        Task { @MainActor in
-            withAnimation(.smooth) {
-                self.sneakPeek.show = status
-                self.sneakPeek.type = type
-                self.sneakPeek.value = value
-                self.sneakPeek.icon = icon
-            }
+        sneakPeekDuration = duration ?? (type == .music ? 1.5 : HUDTiming.seconds(Defaults[.hudSeconds]))
+        withAnimation(DecorationScene.shared.motionAllowed ? .smooth : nil) {
+            self.sneakPeek = .init(show: status, type: type, value: value, icon: icon, limited: limited)
         }
 
         if type == .mic {
@@ -233,6 +245,18 @@ class TisaViewCoordinator: ObservableObject {
 
     private var sneakPeekDuration: TimeInterval = 1.5
     private var sneakPeekTask: Task<Void, Never>?
+    private var sneakPeekHeld = false
+
+    /// While hovered the HUD stays up. Leaving starts its full configured timeout.
+    func holdSneakPeek(_ held: Bool) {
+        guard held != sneakPeekHeld else { return }
+        sneakPeekHeld = held
+        if held {
+            sneakPeekTask?.cancel()
+        } else if sneakPeek.show {
+            scheduleSneakPeekHide(after: sneakPeekDuration)
+        }
+    }
 
     // Helper function to manage sneakPeek timer using Swift Concurrency
     private func scheduleSneakPeekHide(after duration: TimeInterval) {
@@ -253,8 +277,9 @@ class TisaViewCoordinator: ObservableObject {
     @Published var sneakPeek: sneakPeek = .init() {
         didSet {
             if sneakPeek.show {
-                scheduleSneakPeekHide(after: sneakPeekDuration)
+                if !sneakPeekHeld { scheduleSneakPeekHide(after: sneakPeekDuration) }
             } else {
+                sneakPeekHeld = false
                 sneakPeekTask?.cancel()
             }
         }

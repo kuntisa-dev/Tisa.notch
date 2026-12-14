@@ -30,7 +30,9 @@ final class FanService: ObservableObject {
     /// Per-fan UI state (hardware + desired setting + last command result).
     @Published private(set) var states: [FanState] = []
     /// True when the safety monitor is currently overriding profiles.
-    @Published private(set) var isSafetyOverrideActive = false
+    @Published private(set) var isSafetyOverrideActive = false {
+        didSet { onControlChange?() }
+    }
     /// False when no daemon is available, i.e. the app is monitoring only. Kept in sync
     /// by `FanEnvironment` so the UI never shows "Applying…" for a command that cannot
     /// be sent.
@@ -44,7 +46,12 @@ final class FanService: ObservableObject {
     private let queue = DispatchQueue(label: "com.kuntisa.fans", qos: .userInitiated)
 
     /// The desired settings, one per fan, mirroring the active profile.
-    private var settings: [Int: FanSetting] = [:]
+    private var settings: [Int: FanSetting] = [:] {
+        didSet { onControlChange?() }
+    }
+    /// Called whenever the desired settings change, so the environment can start reading
+    /// sensors as soon as a fan comes under the app's control, from whichever screen.
+    var onControlChange: (() -> Void)?
     /// Per-fan command status as last reported by the helper.
     private var statuses: [Int: FanCommandStatus] = [:]
     /// Last RPM the curve engine actually sent, to enforce the write-rate limit.

@@ -152,7 +152,7 @@ final class ChhankitekTests: XCTestCase {
         XCTAssertEqual(KhmerFormat.lunarLine(date), "១៥ កើត ខែកត្ដិក ឆ្នាំម្សាញ់ ព.ស. ២៥៦៩")
     }
 
-    // MARK: Against momentkh's own data
+    // MARK: Against reference data
 
     private func fixture(_ name: String) throws -> [String: String] {
         let url = try XCTUnwrap(Bundle.module.url(forResource: name, withExtension: "json", subdirectory: "Fixtures"))

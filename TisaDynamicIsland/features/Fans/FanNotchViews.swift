@@ -49,13 +49,13 @@ struct FansTabView: View {
     private func reading(_ title: String, _ celsius: Double?, big: Bool) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: 6) {
             Text(env.temperatureText(celsius))
-                .font(.system(size: big ? 28 : 18, weight: .bold))
+                .font(.notchNumber(big ? 28 : 18))
                 .monospacedDigit()
-                .foregroundStyle(FanHeat.color(celsius))
+                .foregroundStyle(NotchInk.readable(FanHeat.color(celsius)))
                 .contentTransition(.numericText())
-                .ink(FanHeat.color(celsius))
+                .ink(NotchInk.readable(FanHeat.color(celsius)))
             Text(title)
-                .font(.system(size: 11, weight: .medium))
+                .font(.notch(.caption))
                 .ink(HomeStyle.secondary, Ink.cool)
         }
     }
@@ -65,7 +65,7 @@ struct FansTabView: View {
             HomeLabel(title: "Fans", trailing: env.fans.states.isEmpty ? nil : env.modeSummary)
             if env.fans.states.isEmpty {
                 Text("This Mac has no fans to show.")
-                    .font(.system(size: 11))
+                    .font(.notch(.body))
                     .foregroundStyle(HomeStyle.secondary)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
@@ -127,9 +127,9 @@ private struct QuickModeTile: View {
                 Image(systemName: mode.symbol)
                     .font(.system(size: 17, weight: .semibold))
                 Text(mode.title)
-                    .font(.system(size: 11, weight: .semibold))
+                    .font(.notch(.caption).weight(.semibold))
             }
-            .foregroundStyle(active ? HomeStyle.onAccent : Color(white: 0.9))
+            .foregroundStyle(active ? HomeStyle.onAccent : NotchInk.primary)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .background(RoundedRectangle(cornerRadius: 11, style: .continuous)
                 .fill(active ? Color.effectiveAccent : Color.white.opacity(0.08)))
@@ -160,11 +160,11 @@ private struct FanRow: View {
                 Image(systemName: "fan")
                     .font(.system(size: 11))
                 Text(fan.name)
-                    .font(.system(size: 11.5, weight: .semibold))
+                    .font(.notch(.headline))
                     .ink(Ink.cool)
                 Spacer(minLength: 4)
                 Text("\(Int(descriptor.currentRPM.rounded())) rpm")
-                    .font(.system(size: 13, weight: .bold))
+                    .font(.notchNumber(13))
                     .monospacedDigit()
                     .contentTransition(.numericText())
                     .ink(Ink.title)
@@ -180,7 +180,7 @@ private struct FanRow: View {
                     .foregroundStyle(HomeStyle.tertiary)
                     .monospacedDigit()
             }
-            .font(.system(size: 9.5))
+            .font(.notch(.caption))
             .inkPlate()
             .lineLimit(1)
         }
@@ -200,13 +200,13 @@ struct FansBox: View {
             Spacer(minLength: 0)
             HStack(alignment: .firstTextBaseline, spacing: 5) {
                 Text(env.temperatureText(env.cpuTemperature))
-                    .font(.system(size: 26, weight: .bold))
+                    .font(.notchNumber(26))
                     .monospacedDigit()
                     .foregroundStyle(FanHeat.color(env.cpuTemperature))
                     .contentTransition(.numericText())
                     .ink(FanHeat.color(env.cpuTemperature))
                 Text("CPU")
-                    .font(.system(size: 10.5, weight: .medium))
+                    .font(.notch(.caption))
                     .ink(HomeStyle.secondary, Ink.cool)
             }
             HStack(spacing: 10) {
@@ -217,7 +217,7 @@ struct FansBox: View {
                     Label(env.temperatureText(env.gpuTemperature), systemImage: "cpu")
                 }
             }
-            .font(.system(size: 10.5, weight: .medium))
+            .font(.notch(.caption))
             .ink(HomeStyle.secondary, Ink.cool)
             .monospacedDigit()
             .lineLimit(1)
@@ -229,7 +229,7 @@ struct FansBox: View {
         .homeCard(highlight: (env.cpuTemperature ?? 0) >= 85 ? HomeStyle.alert : nil)
         .contentShape(Rectangle())
         .onTapGesture {
-            withAnimation(.smooth) { coordinator.currentView = .fans }
+            coordinator.currentView = .fans
         }
     }
 }
@@ -313,7 +313,7 @@ struct FanModeControl: View {
                 }
             }
         }
-        .font(.system(size: 10, weight: .semibold))
+        .font(.notch(.caption).weight(.semibold))
     }
 
     private func button<Content: View>(_ mode: FanEnvironment.QuickMode, @ViewBuilder label: () -> Content) -> some View {

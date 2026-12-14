@@ -23,36 +23,34 @@ final class MicrophoneManager {
     var isMuted: Bool {
         let device = defaultInputDevice()
         guard device != kAudioObjectUnknown else { return false }
-        if let muted = readMute(device) { return muted }
-        if let volume = readVolume(device) { return volume <= 0.001 }
-        return false
+        return readMute(device) == true || (readVolume(device) ?? 1) <= 0.001
     }
 
-    /// Toggles the microphone. Returns the new muted state, or nil if no input device could be changed.
+    /// Returns nil if neither control could be changed.
     @discardableResult
     func toggle() -> Bool? {
         let device = defaultInputDevice()
         guard device != kAudioObjectUnknown else { return nil }
-
-        let shouldMute = !isMuted
-
-        // Prefer the device's own mute switch.
-        if isSettable(device, selector: kAudioDevicePropertyMute), writeMute(device, muted: shouldMute) {
-            return shouldMute
+        let muted = readMute(device)
+        let gain = readVolume(device)
+        if muted == true {
+            guard isSettable(device, selector: kAudioDevicePropertyMute),
+                  writeMute(device, muted: false) else { return nil }
+            return isMuted
         }
-
-        // Fall back to input volume (0 when muted, the remembered level when unmuted).
-        if isSettable(device, selector: kAudioDevicePropertyVolumeScalar) {
-            if shouldMute {
-                volumeBeforeMute[device] = readVolume(device) ?? 1.0
-                if writeVolume(device, 0) { return true }
-            } else {
-                let restored = max(volumeBeforeMute[device] ?? 0.75, 0.1)
-                if writeVolume(device, restored) { return false }
-            }
+        if let gain, gain <= 0.001 {
+            guard isSettable(device, selector: kAudioDevicePropertyVolumeScalar),
+                  writeVolume(device, volumeBeforeMute[device] ?? 0.75) else { return nil }
+            if !isMuted { volumeBeforeMute[device] = nil }
+            return isMuted
         }
-
-        return nil
+        if isSettable(device, selector: kAudioDevicePropertyMute), writeMute(device, muted: true) {
+            return isMuted
+        }
+        guard let gain, isSettable(device, selector: kAudioDevicePropertyVolumeScalar),
+              writeVolume(device, 0) else { return nil }
+        volumeBeforeMute[device] = gain
+        return isMuted
     }
 
     // MARK: - CoreAudio helpers

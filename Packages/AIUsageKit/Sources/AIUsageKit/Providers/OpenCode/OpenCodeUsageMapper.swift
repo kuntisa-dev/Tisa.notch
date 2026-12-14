@@ -69,7 +69,7 @@ enum OpenCodeUsageMapper {
         guard let object = raw as? [String: Any],
               let percent = ProviderParse.number(object["percent"]),
               let resetString = object["resetsAt"] as? String,
-              let reportedReset = OpenUsageISO8601.date(from: resetString)
+              let reportedReset = AIUsageISO8601.date(from: resetString)
         else {
             throw OpenCodeUsageError.invalidResponse
         }

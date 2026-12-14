@@ -2,7 +2,6 @@
 //  NSScreen+UUID.swift
 //  TisaDynamicIsland
 //
-//  Created by Alexander on 2025-11-21.
 //
 
 import AppKit

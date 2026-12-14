@@ -141,17 +141,29 @@ struct TisaHomeView: View {
 
     private var gridView: some View {
         GeometryReader { geometry in
-            let grid = self.grid
+            // The saved tiles are decoded on every read, and this runs on every frame of the
+            // notch opening: read them once here, not again for each tile and its menu.
+            let boxes = self.boxes
+            let grid = HomeGrid(boxes, columns: columns)
+            let several = boxes.count > 1
             TimelineView(.animation(paused: !editor.isEditing || reduceMotion)) { context in
                 let time = context.date.timeIntervalSinceReferenceDate
                 ZStack(alignment: .topLeading) {
                     ForEach(Array(boxes.enumerated()), id: \.element.id) { index, box in
                         if let frame = grid.frame(of: box.id, in: geometry.size, gap: HomeMetrics.gap) {
-                            tile(box, index: index, frame: frame, time: time)
+                            tile(box, index: index, frame: frame, time: time, canRemove: several || box.isStack)
                         }
                     }
                 }
                 .frame(width: geometry.size.width, height: geometry.size.height, alignment: .topLeading)
+            }
+            .overlay(alignment: .topLeading) {
+                // The season's decorations on the tiles; out of the way while tiles are moved.
+                if !editor.isEditing {
+                    SeasonalCardsOverlay(
+                        tiles: boxes.compactMap { grid.frame(of: $0.id, in: geometry.size, gap: HomeMetrics.gap) },
+                        gridSize: geometry.size, gridMaxX: geometry.frame(in: .global).maxX)
+                }
             }
             .coordinateSpace(name: "homeGrid")
             .onAppear { gridSize = geometry.size }
@@ -159,7 +171,7 @@ struct TisaHomeView: View {
         }
     }
 
-    private func tile(_ box: HomeBox, index: Int, frame: CGRect, time: TimeInterval) -> some View {
+    private func tile(_ box: HomeBox, index: Int, frame: CGRect, time: TimeInterval, canRemove: Bool) -> some View {
         let editing = editor.isEditing
         let lifted = draggingID == box.id
         let still = !editing || lifted || reduceMotion || confirmingRemoval == box.id
@@ -167,7 +179,7 @@ struct TisaHomeView: View {
         let origin = lifted ? dragOrigin : frame.origin
 
         return EditableBox(
-            box: box, shown: stacks.current(in: box), editing: editing, canRemove: boxes.count > 1 || box.isStack,
+            box: box, shown: stacks.current(in: box), editing: editing, canRemove: canRemove,
             resizing: resizingID == box.id, noRoom: noRoomID == box.id, confirming: confirmingRemoval == box.id,
             onRemove: { withAnimation(.smooth(duration: 0.2)) { confirmingRemoval = box.id } },
             onConfirmRemove: { remove(box) },
@@ -187,7 +199,7 @@ struct TisaHomeView: View {
         .gesture(moveGesture(for: box), including: editing ? .all : .subviews)
         .simultaneousGesture(holdGesture(for: box))
         .simultaneousGesture(pressGesture(for: box))
-        .contextMenu { menu(for: box) }
+        .contextMenu { menu(for: box, canRemove: canRemove) }
     }
 
     private var bottomBar: some View {
@@ -219,7 +231,7 @@ struct TisaHomeView: View {
                         .foregroundStyle(HomeStyle.secondary)
                 }
             }
-            .font(.system(size: 10))
+            .font(.notch(.caption))
             .lineLimit(1)
 
             Spacer(minLength: 4)
@@ -265,9 +277,12 @@ struct TisaHomeView: View {
     }
 
     @ViewBuilder
-    private func menu(for box: HomeBox) -> some View {
+    private func menu(for box: HomeBox, canRemove: Bool) -> some View {
         Button(editor.isEditing ? "Done Editing" : "Edit Home") {
             withAnimation(settle) { editor.setEditing(!editor.isEditing) }
+        }
+        if stacks.current(in: box) == .nowPlaying {
+            Defaults.Toggle("Live lyrics", key: .enableLyrics)
         }
         Button("Change Widget…") {
             withAnimation(settle) { editor.setEditing(true) }
@@ -292,7 +307,7 @@ struct TisaHomeView: View {
                 confirmingRemoval = box.id
             }
         }
-        .disabled(boxes.count <= 1 && !box.isStack)
+        .disabled(!canRemove)
     }
 
     // MARK: Moving
@@ -468,7 +483,7 @@ struct TisaHomeView: View {
         checkpoint()
         withAnimation(.spring(response: 0.4, dampingFraction: 0.8)) {
             confirmingRemoval = nil
-            boxes = HomeBox.defaultLayout
+            boxes = HomeBox.layout(largeNotch: largeNotch)
             tiles = [.mic, .mirror]
         }
         dropCheckpointIfUnchanged()
@@ -594,7 +609,7 @@ private struct EditableBox: View {
             .overlay {
                 if resizing || noRoom {
                     Text(noRoom ? "No room" : "\(box.size.title) · \(box.size.label)")
-                        .font(.system(size: 10.5, weight: .semibold))
+                        .font(.notch(.caption).weight(.semibold))
                         .foregroundStyle(noRoom ? .white : HomeStyle.onAccent)
                         .padding(.horizontal, 9)
                         .frame(height: 20)
@@ -641,12 +656,12 @@ private struct EditableBox: View {
     private var removeQuestion: some View {
         VStack(spacing: 5) {
             Text("Remove \(shown.title)?")
-                .font(.system(size: 11.5, weight: .semibold))
+                .font(.notch(.headline))
                 .lineLimit(1)
                 .minimumScaleFactor(0.8)
             if !box.size.isCompact {
                 Text(box.isStack ? "The rest of the stack stays." : "Nothing is deleted. Add it back with +.")
-                    .font(.system(size: 10))
+                    .font(.notch(.caption))
                     .foregroundStyle(HomeStyle.secondary)
             }
             ViewThatFits {
@@ -821,7 +836,7 @@ private struct WidgetGallery: View {
                 HStack(spacing: 6) {
                     if choosingStack {
                         Text("Pick a tile for \(selected.title)")
-                            .font(.system(size: 10.5))
+                            .font(.notch(.caption))
                             .foregroundStyle(HomeStyle.secondary)
                         Spacer(minLength: 4)
                         Button("Back") {
@@ -879,7 +894,7 @@ private struct WidgetGallery: View {
         Spacer(minLength: 4)
         if !room && !taken.contains(selected) {
             Text("No room")
-                .font(.system(size: 10, weight: .semibold))
+                .font(.notch(.caption).weight(.semibold))
                 .foregroundStyle(HomeStyle.warning)
         }
         Button("Cancel", action: onCancel)
@@ -926,9 +941,9 @@ private struct WidgetGallery: View {
                     .background(RoundedRectangle(cornerRadius: 6).fill(Color.white.opacity(0.1)))
                 VStack(alignment: .leading, spacing: 0) {
                     Text(widget.title)
-                        .font(.system(size: 11, weight: .semibold))
+                        .font(.notch(.headline, size: 12))
                     Text(taken.contains(widget) ? "On Home" : widget.summary)
-                        .font(.system(size: 9))
+                        .font(.notch(.caption))
                         .foregroundStyle(HomeStyle.secondary)
                 }
                 .lineLimit(1)
@@ -953,7 +968,7 @@ private struct WidgetGallery: View {
                     size = option
                 } label: {
                     Text(option.label)
-                        .font(.system(size: 10, weight: .bold))
+                        .font(.notch(.label))
                         .monospacedDigit()
                         .foregroundStyle(size == option ? HomeStyle.onAccent : Color(white: room ? 0.85 : 0.45))
                         .frame(minWidth: 28)
@@ -986,12 +1001,14 @@ private struct WidgetGallery: View {
                             Text("· tab").foregroundStyle(HomeStyle.warning)
                         }
                     }
-                    .font(.system(size: 10, weight: .medium))
+                    .font(.notch(.caption))
                     .padding(.horizontal, 7)
                     .frame(height: 20)
                     .background(Capsule().fill(on ? Color.white.opacity(0.14) : Color.white.opacity(0.05)))
                 }
                 .buttonStyle(.plain)
+                .disabled(!on && ((tile == .shelf && !NotchTab.shelf.isAvailable)
+                    || (tile == .photoBooth && !NotchTab.photoBooth.isAvailable)))
                 .help(tile.isAlsoATab ? "\(tile.title) is also a tab in the top bar" : "Show \(tile.title) in the Quick box")
             }
         }
@@ -1003,7 +1020,7 @@ private struct WidgetGallery: View {
     private func stackStrip(_ box: HomeBox) -> some View {
         HStack(spacing: 4) {
             Image(systemName: "square.stack")
-                .font(.system(size: 10, weight: .semibold))
+                .font(.system(size: NotchIcon.row, weight: .semibold))
                 .foregroundStyle(HomeStyle.secondary)
                 .help("This tile is a stack")
             ForEach(box.members) { member in
@@ -1025,12 +1042,12 @@ private struct WidgetGallery: View {
                         takeOut(member)
                     } label: {
                         Image(systemName: "minus.circle.fill")
-                            .foregroundStyle(Color(white: 0.7))
+                            .foregroundStyle(NotchInk.secondary)
                     }
                     .buttonStyle(.plain)
                     .help("Take \(member.title) out of the stack")
                 }
-                .font(.system(size: 10, weight: .medium))
+                .font(.notch(.caption))
                 .padding(.horizontal, 7)
                 .frame(height: 20)
                 .background(Capsule().fill(current ? Color.effectiveAccent.opacity(0.3) : Color.white.opacity(0.07)))
@@ -1073,13 +1090,13 @@ private struct WidgetGallery: View {
                     }
                     if open {
                         Image(systemName: "plus")
-                            .foregroundStyle(Color.effectiveAccent)
+                            .foregroundStyle(NotchInk.label)
                     }
                 }
-                .font(.system(size: 10, weight: .semibold))
+                .font(.notch(.caption).weight(.semibold))
                 if !box.size.isCompact {
                     Text(box.members.count > 1 ? "\(box.members.count) widgets" : box.widget.title)
-                        .font(.system(size: 9))
+                        .font(.notch(.caption))
                         .foregroundStyle(HomeStyle.secondary)
                         .lineLimit(1)
                 }
@@ -1144,8 +1161,8 @@ private struct WidgetGallery: View {
 // MARK: - Shared style
 
 enum HomeStyle {
-    static let secondary = Color(white: 0.63)
-    static let tertiary = Color(white: 0.55)
+    static let secondary = NotchInk.secondary
+    static let tertiary = NotchInk.tertiary
     static let warning = Color(red: 0.96, green: 0.73, blue: 0.44)
     static let alert = Color(red: 1.0, green: 0.54, blue: 0.46)
     static let destructive = Color(red: 0.92, green: 0.27, blue: 0.24)
@@ -1165,6 +1182,13 @@ struct HomeCardModifier: ViewModifier {
     @Default(.cardGlassChoice) private var glassChoice
 
     func body(content: Content) -> some View {
+        styled(content)
+            // Where the card is, so seasonal decorations can rest on it on any tab.
+            .anchorPreference(key: DecorationCardsKey.self, value: .bounds) { [$0] }
+    }
+
+    @ViewBuilder
+    private func styled(_ content: Content) -> some View {
         let shape = RoundedRectangle(cornerRadius: HomeMetrics.cornerRadius, style: .continuous)
         let _ = glassChoice
         if let glass = theme.effectiveGlass {
@@ -1181,8 +1205,8 @@ struct HomeCardModifier: ViewModifier {
         let glow = highlight ?? Color.effectiveAccent
         return content
             .background {
-                shape.fill(Color.black.opacity(theme.cardShade + 0.06))
-                shape.fill(LinearGradient(colors: [Color.white.opacity(0.13), Color.white.opacity(0.03), .clear],
+                shape.fill(Color.black.opacity(GlassSpec.darkCardTint(themeShade: theme.cardShade + 0.06, overArt: true)))
+                shape.fill(LinearGradient(colors: [Color.white.opacity(GlassSpec.glowSheen), Color.white.opacity(0.02), .clear],
                                           startPoint: .top, endPoint: .center))
                 if highlight != nil { shape.fill(glow.opacity(0.16)) }
             }
@@ -1197,16 +1221,35 @@ struct HomeCardModifier: ViewModifier {
             .shadow(color: glow.opacity(0.32), radius: 9)
     }
 
-    /// See-through glass for the picture themes: a light tint, a shine across the top-left,
-    /// a bright rim like the edge of a lens, and a shadow under the text so it reads over the picture.
-    /// Crystal is the clearest; liquid is a touch more tinted; smoky is tinted dark instead of
-    /// white, so a white shirt or sky behind the tile is darkened rather than brightened.
+    /// See-through glass. With Frosted (Settings › Themes › Text on glass) the picture is blurred
+    /// and darkened behind the card. Otherwise it stays clear: a light tint, a shine across the
+    /// top-left, a bright rim like the edge of a lens, and a shadow under the text so it reads
+    /// over the picture; Strong letters darkens the tint and the shadow. Crystal is the clearest;
+    /// liquid is a touch more tinted; smoky is tinted dark instead of white, so a white shirt or
+    /// sky behind the tile is darkened rather than brightened.
+    @ViewBuilder
     private func clear(_ content: Content, shape: RoundedRectangle, glass: NotchTheme.CardGlass) -> some View {
-        let tint: Double = glass == .crystal ? 0.1 : glass == .liquid ? 0.2 : 0.36
+        if Ink.glassMode == .frosted {
+            content
+                .glassTextShadow()
+                .background {
+                    FrostedGlass(shape: shape)
+                    if let highlight { shape.fill(highlight.opacity(0.16)) }
+                }
+                .clipShape(shape)
+                .shadow(color: .black.opacity(0.28), radius: 10, y: 5)
+        } else {
+            seeThrough(content, shape: shape, glass: glass)
+        }
+    }
+
+    private func seeThrough(_ content: Content, shape: RoundedRectangle, glass: NotchTheme.CardGlass) -> some View {
+        let strong = Ink.glassMode == .strongLetters
+        let tint: Double = strong ? max(GlassSpec.strongTint, glass == .smoky ? 0.36 : 0) : glass == .crystal ? 0.1 : glass == .liquid ? 0.2 : 0.36
         let shine: Double = glass == .smoky ? 0.1 : glass == .crystal ? 0.2 : 0.24
         let rim: Double = glass == .smoky ? 0.35 : 0.7
         return content
-            .shadow(color: .black.opacity(0.75), radius: 1.5, y: 1)
+            .modifier(SeeThroughTextShadow(strong: strong))
             .background {
                 shape.fill(glass == .smoky ? Color(red: 0.02, green: 0.04, blue: 0.07).opacity(tint) : Color.black.opacity(tint))
                 shape.fill(LinearGradient(
@@ -1233,19 +1276,33 @@ struct HomeCardModifier: ViewModifier {
     private func plain(_ content: Content, shape: RoundedRectangle) -> some View {
         content
             .background {
-                // Over a theme's art the card gets darker glass, so text stays readable.
-                if theme.cardShade > 0 {
-                    shape.fill(Color.black.opacity(theme.cardShade))
+                // Over a theme's art or picture the card gets darker glass, so text stays readable.
+                let shade = GlassSpec.darkCardTint(themeShade: theme.cardShade, overArt: theme != .classic)
+                if shade > 0 {
+                    shape.fill(Color.black.opacity(shade))
                 }
                 if let highlight {
                     shape.fill(highlight.opacity(0.16))
                         .overlay(shape.strokeBorder(highlight.opacity(0.5), lineWidth: 1))
                 } else {
-                    shape.fill(Color.white.opacity(theme.cardShade > 0 ? 0.07 : 0.055))
-                        .overlay(shape.strokeBorder(Color.white.opacity(theme.cardShade > 0 ? 0.14 : 0.07), lineWidth: 1))
+                    shape.fill(Color.white.opacity(theme != .classic ? 0.07 : 0.055))
+                        .overlay(shape.strokeBorder(Color.white.opacity(theme != .classic ? 0.14 : 0.07), lineWidth: 1))
                 }
             }
             .clipShape(shape)
+    }
+}
+
+/// The shadow under text on clear glass: Strong letters' close shadow and halo, or the usual one.
+private struct SeeThroughTextShadow: ViewModifier {
+    let strong: Bool
+
+    func body(content: Content) -> some View {
+        if strong {
+            content.glassTextShadow()
+        } else {
+            content.shadow(color: .black.opacity(0.75), radius: 1.5, y: 1)
+        }
     }
 }
 
@@ -1261,8 +1318,8 @@ struct HomePillButtonStyle: ButtonStyle {
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(.system(size: 11, weight: prominent ? .semibold : .medium))
-            .foregroundStyle(destructive ? Color.white : prominent ? HomeStyle.onAccent : Color(white: 0.9))
+            .font(.notch(prominent ? .label : .headline, size: 11.5))
+            .foregroundStyle(destructive ? Color.white : prominent ? HomeStyle.onAccent : NotchInk.primary)
             .padding(.horizontal, 11)
             .frame(height: 24)
             .background(Capsule().fill(destructive ? HomeStyle.destructive : prominent ? Color.effectiveAccent : Color.white.opacity(0.1)))
@@ -1277,16 +1334,16 @@ struct HomeLabel: View {
 
     var body: some View {
         HStack {
-            Text(title.uppercased())
-                .font(.system(size: 9.5, weight: .semibold))
-                .tracking(0.6)
-                .ink(Color.effectiveAccent, Ink.detail)
+            Text(title)
+                .font(.notch(.label))
+                .lineLimit(1)
+                .ink(NotchInk.label, NotchInk.label)
             Spacer(minLength: 4)
             if let trailing {
                 Text(trailing)
-                    .font(.system(size: 9.5))
+                    .font(.notch(.caption))
                     .lineLimit(1)
-                    .ink(HomeStyle.secondary, Ink.reset)
+                    .ink(NotchInk.secondary, Ink.reset)
             }
         }
     }

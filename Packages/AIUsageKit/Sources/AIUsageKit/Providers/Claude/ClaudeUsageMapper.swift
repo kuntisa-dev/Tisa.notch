@@ -234,7 +234,7 @@ enum ClaudeUsageMapper {
     static func resetDate(_ value: Any?) -> Date? {
         if let text = (value as? String)?.trimmingCharacters(in: .whitespacesAndNewlines),
            !text.isEmpty,
-           let date = OpenUsageISO8601.date(from: text) {
+           let date = AIUsageISO8601.date(from: text) {
             return date
         }
         guard let number = ProviderParse.number(value), number.isFinite else {

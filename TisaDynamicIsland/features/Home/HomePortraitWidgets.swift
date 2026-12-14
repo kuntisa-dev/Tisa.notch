@@ -28,6 +28,7 @@ struct PortraitWidgetView: View {
             case .battery: PortraitBattery()
             case .fans: PortraitFans()
             case .aiUsage: PortraitAIUsage()
+            case .healthMonitor: PortraitHealthMonitor()
             case .dropZone: DropZoneBox()
             case .mirror: MirrorBox()
             }
@@ -62,12 +63,11 @@ private struct PortraitCaption: View {
             if let symbol {
                 Image(systemName: symbol)
             }
-            Text(title.uppercased())
-                .tracking(0.5)
+            Text(title)
         }
-        .font(.system(size: 9, weight: .semibold))
+        .font(.notch(.label))
         .lineLimit(1)
-        .ink(Color.effectiveAccent, Ink.detail)
+        .ink(NotchInk.label, NotchInk.label)
     }
 }
 
@@ -75,9 +75,10 @@ private struct PortraitCaption: View {
 
 private struct PortraitNowPlaying: View {
     @ObservedObject private var music = MusicManager.shared
+    @Default(.enableLyrics) private var enableLyrics
 
     var body: some View {
-        if music.isPlayerIdle && !music.isPlaying {
+        if music.isPlayerIdle && !music.isPlaying && !(enableLyrics && music.showsLyrics && music.bundleIdentifier != nil && !music.songTitle.isEmpty) {
             idle
         } else {
             playing
@@ -89,20 +90,25 @@ private struct PortraitNowPlaying: View {
         GeometryReader { geometry in
             let art = max(28, min(geometry.size.width, geometry.size.height - 76))
             VStack(spacing: 5) {
-                Image(nsImage: music.albumArt)
-                    .resizable()
-                    .aspectRatio(contentMode: .fill)
-                    .frame(width: art, height: art)
-                    .clipShape(RoundedRectangle(cornerRadius: 9, style: .continuous))
-                    .shadow(color: Color(nsColor: music.avgColor).opacity(0.5), radius: 8, y: 3)
-                    .onTapGesture { music.openMusicApp() }
-                    .help("Open the music app")
+                if enableLyrics && music.showsLyrics {
+                    LiveLyricsView(music: music)
+                        .frame(height: art)
+                } else {
+                    Image(nsImage: music.albumArt)
+                        .resizable()
+                        .aspectRatio(contentMode: .fill)
+                        .frame(width: art, height: art)
+                        .clipShape(RoundedRectangle(cornerRadius: 9, style: .continuous))
+                        .shadow(color: Color(nsColor: music.avgColor).opacity(0.5), radius: 8, y: 3)
+                        .onTapGesture { music.openMusicApp() }
+                        .help("Open the music app")
+                }
                 VStack(spacing: 0) {
                     Text(music.songTitle)
-                        .font(.system(size: 11, weight: .semibold))
+                        .font(.notch(.headline, size: 12))
                         .ink(Ink.title)
                     Text(music.artistName)
-                        .font(.system(size: 9.5, weight: Ink.active ? .semibold : .regular))
+                        .font(.notch(.caption).weight(Ink.active ? .semibold : .medium))
                         .ink(HomeStyle.secondary, Ink.detail)
                 }
                 .lineLimit(1)
@@ -157,11 +163,11 @@ private struct PortraitNowPlaying: View {
                 .frame(width: 40, height: 40)
                 .background(Circle().fill(Color.white.opacity(0.08)))
             Text("Nothing playing")
-                .font(.system(size: 10.5, weight: .semibold))
+                .font(.notch(.caption).weight(.semibold))
                 .multilineTextAlignment(.center)
             if music.bundleIdentifier != nil {
                 Text(music.songTitle)
-                    .font(.system(size: 9))
+                    .font(.notch(.caption))
                     .ink(HomeStyle.secondary, Ink.detail)
                     .lineLimit(1)
             }
@@ -182,7 +188,7 @@ private struct PortraitProgress: View {
     @ObservedObject private var music = MusicManager.shared
 
     var body: some View {
-        TimelineView(.periodic(from: .now, by: 0.5)) { context in
+        TimelineView(.playbackProgress(music)) { context in
             let duration = max(music.songDuration, 0)
             let position = min(duration, music.estimatedPlaybackPosition(at: context.date))
             let fraction = duration > 0 ? position / duration : 0
@@ -217,7 +223,7 @@ private struct PortraitUpNext: View {
             PortraitCard {
                 PortraitCaption(title: "Up next")
                 Text("Show your next meeting here")
-                    .font(.system(size: 10.5, weight: .semibold))
+                    .font(.notch(.caption).weight(.semibold))
                     .fixedSize(horizontal: false, vertical: true)
                 Spacer(minLength: 0)
                 Button("Allow") { feed.requestAccess() }
@@ -232,18 +238,18 @@ private struct PortraitUpNext: View {
                 Text(soon ? UpNextBox.countdown(startsIn)
                      : live ? "until \(next.end.formatted(date: .omitted, time: .shortened))"
                      : next.start.formatted(date: .omitted, time: .shortened))
-                    .font(.system(size: live ? 12 : 19, weight: .bold))
+                    .font(.notchNumber(live ? 12.5 : 19))
                     .monospacedDigit()
                     .ink(Ink.reset)
                     .lineLimit(1)
                     .minimumScaleFactor(0.7)
                 if !live && !soon {
                     Text(UpNextBox.relative(startsIn))
-                        .font(.system(size: 9.5))
+                        .font(.notch(.caption))
                         .ink(HomeStyle.secondary, Ink.detail)
                 }
                 Text(next.title)
-                    .font(.system(size: 11, weight: .semibold))
+                    .font(.notch(.headline, size: 12))
                     .lineLimit(3)
                     .ink(Ink.title)
                     .padding(.top, 2)
@@ -275,9 +281,9 @@ private struct PortraitUpNext: View {
                     .font(.system(size: 20))
                     .inkColor(HomeStyle.secondary, Ink.detail)
                 Text("All clear")
-                    .font(.system(size: 11, weight: .semibold))
+                    .font(.notch(.headline, size: 12))
                 Text("Nothing else today")
-                    .font(.system(size: 9.5))
+                    .font(.notch(.caption))
                     .ink(HomeStyle.secondary, Ink.detail)
                     .multilineTextAlignment(.center)
                 Spacer(minLength: 0)
@@ -294,13 +300,12 @@ private struct PortraitToday: View {
     var body: some View {
         let now = Date()
         PortraitCard {
-            Text(now.formatted(.dateTime.weekday(.wide)).uppercased())
-                .font(.system(size: 9, weight: .semibold))
-                .tracking(0.5)
+            Text(now.formatted(.dateTime.weekday(.wide)))
+                .font(.notch(.label))
                 .lineLimit(1)
                 .ink(HomeStyle.alert, HomeStyle.alert)
             Text(now.formatted(.dateTime.day()))
-                .font(.system(size: 28, weight: .bold))
+                .font(.notchNumber(28))
                 .monospacedDigit()
                 .ink(Ink.title)
                 .padding(.top, -4)
@@ -312,7 +317,7 @@ private struct PortraitToday: View {
                 let events = feed.today.filter { $0.end > now }
                 if events.isEmpty {
                     Text("No more events")
-                        .font(.system(size: 10))
+                        .font(.notch(.caption))
                         .ink(HomeStyle.secondary, Ink.detail)
                 } else {
                     // As many events as fit.
@@ -325,7 +330,7 @@ private struct PortraitToday: View {
                 Spacer(minLength: 0)
                 if !feed.reminders.isEmpty {
                     Label("\(feed.reminders.count) to do", systemImage: "checklist")
-                        .font(.system(size: 9.5, weight: .medium))
+                        .font(.notch(.caption))
                         .ink(HomeStyle.secondary, Ink.detail)
                         .lineLimit(1)
                 }
@@ -347,10 +352,10 @@ private struct PortraitToday: View {
                             .frame(width: 3)
                         VStack(alignment: .leading, spacing: 0) {
                             Text(event.title)
-                                .font(.system(size: 10, weight: .semibold))
+                                .font(.notch(.caption).weight(.semibold))
                                 .ink(Ink.title)
                             Text(event.isAllDay ? "All day" : event.start.formatted(date: .omitted, time: .shortened))
-                                .font(.system(size: 9))
+                                .font(.notch(.caption).monospacedDigit())
                                 .ink(HomeStyle.secondary, Ink.reset)
                                 .monospacedDigit()
                         }
@@ -396,7 +401,7 @@ private struct PortraitQuick: View {
             PortraitCard(alignment: .center) {
                 Spacer(minLength: 0)
                 Text("Tap in Edit Home to pick buttons")
-                    .font(.system(size: 9.5))
+                    .font(.notch(.caption))
                     .ink(HomeStyle.secondary, Ink.detail)
                     .multilineTextAlignment(.center)
                 Spacer(minLength: 0)
@@ -422,11 +427,11 @@ private struct PortraitClipboard: View {
             PortraitCaption(title: "Copies", symbol: "doc.on.doc")
             if !Defaults[.enableClipboardHistory] {
                 Text("Clipboard history is off in Settings")
-                    .font(.system(size: 9.5))
+                    .font(.notch(.caption))
                     .ink(HomeStyle.secondary, Ink.detail)
             } else if clipboard.entries.isEmpty {
                 Text("Things you copy show up here")
-                    .font(.system(size: 9.5))
+                    .font(.notch(.caption))
                     .ink(HomeStyle.secondary, Ink.detail)
             } else {
                 ViewThatFits(in: .vertical) {
@@ -455,10 +460,10 @@ private struct PortraitClipboard: View {
                         if copiedID == entry.id {
                             Image(systemName: "checkmark")
                                 .font(.system(size: 9, weight: .bold))
-                                .foregroundStyle(Color.effectiveAccent)
+                                .foregroundStyle(NotchInk.label)
                         }
                         Text(entry.previewText)
-                            .font(.system(size: 10))
+                            .font(.notch(.caption))
                             .lineLimit(1)
                             .ink(Ink.title)
                         Spacer(minLength: 0)
@@ -494,12 +499,12 @@ private struct PortraitDownloads: View {
                             .stroke(Color.effectiveAccent, style: StrokeStyle(lineWidth: 5, lineCap: .round))
                             .rotationEffect(.degrees(-90))
                         Text(download.progress.map { "\(Int($0 * 100))%" } ?? "…")
-                            .font(.system(size: 12, weight: .bold))
+                            .font(.notchNumber(12.5))
                             .monospacedDigit()
                     }
                     .frame(width: 54, height: 54)
                     Text(download.name)
-                        .font(.system(size: 9.5, weight: .medium))
+                        .font(.notch(.caption))
                         .lineLimit(2)
                         .ink(Ink.title)
                         .truncationMode(.middle)
@@ -512,7 +517,7 @@ private struct PortraitDownloads: View {
                     PortraitCaption(title: "Downloads", symbol: "arrow.down.circle")
                     if feed.files.isEmpty {
                         Text("New downloads show up here")
-                            .font(.system(size: 9.5))
+                            .font(.notch(.caption))
                             .ink(HomeStyle.secondary, Ink.detail)
                     } else {
                         ViewThatFits(in: .vertical) {
@@ -541,11 +546,10 @@ private struct PortraitDownloads: View {
                     NSWorkspace.shared.open(file.url)
                 } label: {
                     HStack(spacing: 5) {
-                        Image(nsImage: NSWorkspace.shared.icon(forFile: file.url.path))
-                            .resizable()
+                        DownloadFileIcon(url: file.url)
                             .frame(width: 18, height: 18)
                         Text(file.name)
-                            .font(.system(size: 10))
+                            .font(.notch(.caption))
                             .lineLimit(1)
                             .truncationMode(.middle)
                             .ink(Ink.title)
@@ -587,7 +591,7 @@ private struct PortraitBattery: View {
                                 .font(.system(size: 11, weight: .bold))
                         }
                         Text("\(Int(battery.levelBattery))%")
-                            .font(.system(size: 15, weight: .bold))
+                            .font(.notchNumber(15))
                             .monospacedDigit()
                     }
                     .foregroundStyle(level > 0.45 && !low ? Color.black : Color.white)
@@ -598,7 +602,7 @@ private struct PortraitBattery: View {
             .frame(maxWidth: 52)
             .padding(.top, -3)
             Text(status)
-                .font(.system(size: 9))
+                .font(.notch(.caption))
                 .ink(HomeStyle.secondary, Ink.detail)
                 .lineLimit(1)
                 .minimumScaleFactor(0.8)
@@ -629,7 +633,7 @@ private struct PortraitFans: View {
         PortraitCard(highlight: (env.cpuTemperature ?? 0) >= 85 ? HomeStyle.alert : nil) {
             PortraitCaption(title: "CPU", symbol: "cpu")
             Text(env.temperatureText(env.cpuTemperature))
-                .font(.system(size: 22, weight: .bold))
+                .font(.notchNumber(22))
                 .monospacedDigit()
                 .foregroundStyle(FanHeat.color(env.cpuTemperature))
                 .lineLimit(1)
@@ -644,7 +648,7 @@ private struct PortraitFans: View {
                     Label("\(Int(rpm.rounded())) rpm", systemImage: "fan")
                 }
             }
-            .font(.system(size: 9.5, weight: .medium))
+            .font(.notch(.caption))
             .monospacedDigit()
             .lineLimit(1)
             .ink(HomeStyle.secondary, Ink.cool)
@@ -652,7 +656,50 @@ private struct PortraitFans: View {
             FanModeControl(style: .stacked)
         }
         .contentShape(Rectangle())
-        .onTapGesture { withAnimation(.smooth) { coordinator.currentView = .fans } }
+        .onTapGesture { coordinator.currentView = .fans }
+    }
+}
+
+// MARK: - Health Monitor
+
+/// CPU, RAM and GPU stacked, each with a bar.
+private struct PortraitHealthMonitor: View {
+    @ObservedObject private var monitor = SystemUsageMonitor.shared
+    @ObservedObject private var coordinator = TisaViewCoordinator.shared
+
+    var body: some View {
+        PortraitCard(highlight: monitor.isUnderPressure ? HomeStyle.alert : nil) {
+            PortraitCaption(title: "Health", symbol: "waveform.path.ecg")
+            ForEach(HealthMetric.allCases, id: \.self) { metric in
+                Spacer(minLength: 0)
+                row(metric)
+            }
+            Spacer(minLength: 0)
+        }
+        .contentShape(Rectangle())
+        .onTapGesture { coordinator.currentView = .healthMonitor }
+        .watchesSystemUsage()
+    }
+
+    private func row(_ metric: HealthMetric) -> some View {
+        let fraction = metric.fraction(monitor.latest)
+        return VStack(alignment: .leading, spacing: 3) {
+            HStack(alignment: .firstTextBaseline, spacing: 4) {
+                Text(metric.title)
+                    .font(.notch(.caption).weight(.semibold))
+                    .lineLimit(1)
+                    .ink(HomeStyle.secondary, Ink.detail)
+                Spacer(minLength: 2)
+                Text(SystemUsageFormat.percent(fraction))
+                    .font(.notchNumber(15))
+                    .monospacedDigit()
+                    .foregroundStyle(metric.tint)
+                    .lineLimit(1)
+                    .contentTransition(.numericText())
+                    .ink(metric.tint)
+            }
+            HealthBar(fraction: fraction ?? 0, tint: metric.tint)
+        }
     }
 }
 
@@ -669,7 +716,7 @@ private struct PortraitAIUsage: View {
             if providers.isEmpty {
                 Spacer(minLength: 0)
                 Text(center.isReady ? "No limits found" : "Loading…")
-                    .font(.system(size: 9.5))
+                    .font(.notch(.caption))
                     .ink(HomeStyle.secondary, Ink.detail)
                 Spacer(minLength: 0)
             } else {
@@ -682,8 +729,8 @@ private struct PortraitAIUsage: View {
             }
         }
         .contentShape(Rectangle())
-        .onTapGesture { withAnimation(.smooth) { coordinator.currentView = .aiUsage } }
-        .onAppear { center.start() }
+        .onTapGesture { coordinator.currentView = .aiUsage }
+        .modifier(AIUsageVisibility())
     }
 
     private func rows(_ providers: [AIUsageProvider], _ count: Int) -> some View {
@@ -694,12 +741,12 @@ private struct PortraitAIUsage: View {
                     HStack(spacing: 4) {
                         AIProviderBadge(provider: provider, size: 11)
                         Text(provider.name)
-                            .font(.system(size: 10, weight: .semibold))
+                            .font(.notch(.caption).weight(.semibold))
                             .lineLimit(1)
                             .ink(Ink.provider(provider.name))
                         Spacer(minLength: 2)
                         Text(meter.map { $0.fraction == nil ? $0.leftText : "\($0.leftText) left" } ?? "—")
-                            .font(.system(size: 10, weight: .bold))
+                            .font(.notchNumber(11))
                             .monospacedDigit()
                             .lineLimit(1)
                             .ink(Ink.title)
@@ -709,7 +756,7 @@ private struct PortraitAIUsage: View {
                     }
                     if let reset = AIUsageStyle.resetShort(meter?.resetsAt) {
                         Label("Resets in \(reset)", systemImage: "arrow.clockwise")
-                            .font(.system(size: 9))
+                            .font(.notch(.caption))
                             .ink(HomeStyle.secondary, Ink.reset)
                             .lineLimit(1)
                             .minimumScaleFactor(0.8)

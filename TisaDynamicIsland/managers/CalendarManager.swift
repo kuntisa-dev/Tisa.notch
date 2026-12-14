@@ -2,12 +2,15 @@
 //  CalendarManager.swift
 //  TisaDynamicIsland
 //
-//  Created by Harsh Vardhan  Goswami  on 08/09/24.
 //
 
 import Defaults
 import EventKit
 import SwiftUI
+
+extension Notification.Name {
+    static let tisaCalendarSourcesChanged = Notification.Name("TisaCalendarSourcesChanged")
+}
 
 // MARK: - CalendarManager
 
@@ -61,6 +64,7 @@ class CalendarManager: ObservableObject {
         self.reminderLists = all.filter { $0.isReminder }
         self.allCalendars = all // for legacy compatibility, can be removed if not needed
         updateSelectedCalendars()
+        await updateEvents()
     }
 
     func checkCalendarAuthorization() async {
@@ -79,20 +83,12 @@ class CalendarManager: ObservableObject {
             self.calendarAuthorizationStatus = granted ? .fullAccess : .denied
             if granted {
                 await reloadCalendarAndReminderLists()
-                events = await calendarService.events(
-                    from: currentWeekStartDate,
-                    to: Calendar.current.date(byAdding: .day, value: 1, to: currentWeekStartDate)!,
-                    calendars: selectedCalendars.map { $0.id })
             }
         case .restricted, .denied:
             NSLog("Calendar access denied or restricted")
         case .fullAccess:
             NSLog("Full access")
             await reloadCalendarAndReminderLists()
-            events = await calendarService.events(
-                from: currentWeekStartDate,
-                to: Calendar.current.date(byAdding: .day, value: 1, to: currentWeekStartDate)!,
-                calendars: selectedCalendars.map { $0.id })
         case .writeOnly:
             NSLog("Write only")
         @unknown default:
@@ -131,16 +127,21 @@ class CalendarManager: ObservableObject {
         
 
     func updateSelectedCalendars() {
+        let previous = selectedCalendarIDs
         // Populate selectedCalendarIDs based on Defaults calendar selection state
         switch Defaults[.calendarSelectionState] {
         case .all:
             selectedCalendarIDs = Set(allCalendars.map { $0.id })
         case .selected(let identifiers):
-            selectedCalendarIDs = identifiers
+            selectedCalendarIDs = identifiers.intersection(allCalendars.map { $0.id })
         }
 
         // Update the local calendar objects that correspond to the selected ids
         selectedCalendars = allCalendars.filter { selectedCalendarIDs.contains($0.id) }
+        if previous != selectedCalendarIDs {
+            events = []
+            NotificationCenter.default.post(name: .tisaCalendarSourcesChanged, object: nil)
+        }
     }
 
     func getCalendarSelected(_ calendar: CalendarModel) -> Bool {
@@ -165,8 +166,7 @@ class CalendarManager: ObservableObject {
             }
 
             selectionState =
-                identifiers.isEmpty
-                ? .all : identifiers.count == allCalendars.count ? .all : .selected(identifiers)  // if empty, select all
+                !identifiers.isEmpty && identifiers == Set(allCalendars.map(\.id)) ? .all : .selected(identifiers)
         }
 
         Defaults[.calendarSelectionState] = selectionState
@@ -184,27 +184,25 @@ class CalendarManager: ObservableObject {
     }
 
     private func updateEvents() async {
-        let calendarIDs = selectedCalendars.map { $0.id }
-        let eventsResult = await calendarService.events(
-            from: currentWeekStartDate,
-            to: Calendar.current.date(byAdding: .day, value: 1, to: currentWeekStartDate)!,
-            calendars: calendarIDs
-        )
-        self.events = eventsResult
+        let start = currentWeekStartDate
+        guard let end = Calendar.current.date(byAdding: .day, value: 1, to: start) else { return }
+        let ids = selectedCalendarIDs
+        let result = await events(from: start, to: end)
+        guard ids == selectedCalendarIDs, start == currentWeekStartDate else { return }
+        events = result
     }
-    
+
     /// Events and reminders in the selected calendars between two dates, without changing
     /// the day the calendar view shows (used by Home's Up next and Today).
-    func events(from start: Date, to end: Date) async -> [EventModel] {
-        await calendarService.events(from: start, to: end, calendars: selectedCalendars.map { $0.id })
+    func events(from start: Date, to end: Date, includeReminders: Bool = true) async -> [EventModel] {
+        let ids = selectedCalendarIDs
+        let result = await calendarService.events(from: start, to: end, calendars: selectedCalendars.map { $0.id }, includeReminders: includeReminders)
+        return ids == selectedCalendarIDs ? result : []
     }
 
     func setReminderCompleted(reminderID: String, completed: Bool) async {
         await calendarService.setReminderCompleted(reminderID: reminderID, completed: completed)
         // Refresh events after updating
-        events = await calendarService.events(
-            from: currentWeekStartDate,
-            to: Calendar.current.date(byAdding: .day, value: 1, to: currentWeekStartDate)!,
-            calendars: selectedCalendars.map { $0.id })
+        await updateEvents()
     }
 }

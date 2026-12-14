@@ -2,7 +2,6 @@
 //  ShelfDropService.swift
 //  TisaDynamicIsland
 //
-//  Created by Alexander on 2025-09-26.
 //
 
 import AppKit

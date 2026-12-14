@@ -2,7 +2,6 @@
 //  Constants.swift
 //  TisaDynamicIsland
 //
-//  Created by Richard Kunkli on 2024. 10. 17..
 //
 
 import SwiftUI
@@ -129,6 +128,7 @@ extension Defaults.Keys {
     static let waitInterval = Key<Double>("waitInterval", default: 3)
     static let showShuffleAndRepeat = Key<Bool>("showShuffleAndRepeat", default: false)
     static let enableLyrics = Key<Bool>("enableLyrics", default: false)
+    static let lyricLeadMilliseconds = Key<Int>("lyricLeadMilliseconds", default: 150)
     static let musicControlSlots = Key<[MusicControlButton]>(
         "musicControlSlots",
         default: MusicControlButton.defaultLayout
@@ -151,6 +151,17 @@ extension Defaults.Keys {
     static let selectedDownloadIconStyle = Key<DownloadIconStyle>("selectedDownloadIconStyle", default: DownloadIconStyle.onlyAppIcon)
     
     // MARK: HUD
+    static let hudPresets = Key<[HUDPreset]>("hudPresets", default: [])
+    static let hudSeconds = Key<Double>("hudSeconds", default: 1.5)
+    static let hudSteps = Key<Int>("hudSteps", default: 16)
+    static let hudPersonalLimit = Key<Double>("hudPersonalLimit", default: 1)
+    static let hudSpeakerLimit = Key<Double>("hudSpeakerLimit", default: 1)
+    static let hudHeadphoneBattery = Key<Bool>("hudHeadphoneBattery", default: false)
+    static let hudCaps = Key<Bool>("hudCaps", default: true)
+    static let hudCharger = Key<Bool>("hudCharger", default: Defaults[.showPowerStatusNotifications])
+    static let hudHeadphones = Key<Bool>("hudHeadphones", default: true)
+    static let hudLook = Key<HUDLookChoice>("hudLook", default: .theme)
+    static let hudScroll = Key<Bool>("hudScroll", default: true)
     static let hudReplacement = Key<Bool>("hudReplacement", default: false)
     static let inlineHUD = Key<Bool>("inlineHUD", default: false)
     static let enableGradient = Key<Bool>("enableGradient", default: false)
@@ -159,6 +170,10 @@ extension Defaults.Keys {
     static let showOpenNotchHUD = Key<Bool>("showOpenNotchHUD", default: true)
     static let showOpenNotchHUDPercentage = Key<Bool>("showOpenNotchHUDPercentage", default: true)
     static let showClosedNotchHUDPercentage = Key<Bool>("showClosedNotchHUDPercentage", default: false)
+    static let hudStyle = Key<HUDStyle>("hudStyle", default: .bar)
+    // Starts from the old "Tint progress bar with accent color" switch.
+    static let hudColors = Key<HUDColors>("hudColors", default: Defaults[.systemEventIndicatorUseAccent] ? .accent : .white)
+    static let hudShowsOutput = Key<Bool>("hudShowsOutput", default: true)
     // Option key modifier behaviour for media keys
     static let optionKeyAction = Key<OptionKeyAction>("optionKeyAction", default: OptionKeyAction.openSettings)
     

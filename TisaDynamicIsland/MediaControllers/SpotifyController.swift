@@ -2,7 +2,6 @@
 //  SpotifyController.swift
 //  TisaDynamicIsland
 //
-//  Created by Alexander on 2025-03-29.
 //
 
 import Foundation

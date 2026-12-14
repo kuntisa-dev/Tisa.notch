@@ -5,8 +5,8 @@ import Foundation
 /// user-scoped on-demand spend, and exact billing-cycle bounds. Neither response is sufficient alone.
 enum CursorUsageSummaryMapper {
     static func hasUsableSummaryPayload(_ summary: [String: Any]) -> Bool {
-        let start = (summary["billingCycleStart"] as? String).flatMap(OpenUsageISO8601.date(from:))
-        let end = (summary["billingCycleEnd"] as? String).flatMap(OpenUsageISO8601.date(from:))
+        let start = (summary["billingCycleStart"] as? String).flatMap(AIUsageISO8601.date(from:))
+        let end = (summary["billingCycleEnd"] as? String).flatMap(AIUsageISO8601.date(from:))
         if let start, let end, end > start {
             return true
         }
@@ -28,7 +28,7 @@ enum CursorUsageSummaryMapper {
            let limit = ProviderParse.number(requests["maxRequestUsage"]), limit > 0 {
             return true
         }
-        return (usage["startOfMonth"] as? String).flatMap(OpenUsageISO8601.date(from:)) != nil
+        return (usage["startOfMonth"] as? String).flatMap(AIUsageISO8601.date(from:)) != nil
     }
 
     static func map(
@@ -239,8 +239,8 @@ enum CursorUsageSummaryMapper {
         summary: [String: Any]?,
         requestUsage: [String: Any]?
     ) -> BillingCycle {
-        let start = (summary?["billingCycleStart"] as? String).flatMap(OpenUsageISO8601.date(from:))
-        let end = (summary?["billingCycleEnd"] as? String).flatMap(OpenUsageISO8601.date(from:))
+        let start = (summary?["billingCycleStart"] as? String).flatMap(AIUsageISO8601.date(from:))
+        let end = (summary?["billingCycleEnd"] as? String).flatMap(AIUsageISO8601.date(from:))
         if let start, let end, end > start {
             return BillingCycle(
                 resetsAt: end,
@@ -248,7 +248,7 @@ enum CursorUsageSummaryMapper {
             )
         }
 
-        let requestStart = (requestUsage?["startOfMonth"] as? String).flatMap(OpenUsageISO8601.date(from:))
+        let requestStart = (requestUsage?["startOfMonth"] as? String).flatMap(AIUsageISO8601.date(from:))
         return BillingCycle(
             resetsAt: requestStart?.addingTimeInterval(TimeInterval(CursorUsageMapper.billingPeriodMs) / 1000),
             periodDurationMs: CursorUsageMapper.billingPeriodMs

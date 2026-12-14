@@ -3,9 +3,8 @@
 //  TisaDynamicIsland
 //
 //  AI Usage in the notch: how much of your Claude, Codex, Cursor… limits you've used.
-//  The engine (Packages/AIUsageKit) is adapted from OpenUsage by Robin Ebers (MIT); it
-//  reads the logins those tools already keep on this Mac and asks each provider for usage.
-//  Nothing else leaves the Mac: the original's analytics and crash reports are removed.
+//  The engine (Packages/AIUsageKit) reads the logins those tools already keep on this
+//  Mac and asks each provider for usage. Nothing else leaves the Mac.
 //
 
 import AIUsageKit
@@ -18,6 +17,7 @@ final class AIUsageWindow: NSObject, NSWindowDelegate {
     static let shared = AIUsageWindow()
 
     private var window: NSWindow?
+    private let visibilityID = UUID()
 
     func show() {
         AIUsageCenter.shared.start()
@@ -45,7 +45,13 @@ final class AIUsageWindow: NSObject, NSWindowDelegate {
         return window
     }
 
+    func windowDidChangeOcclusionState(_ notification: Notification) {
+        guard let window = notification.object as? NSWindow else { return }
+        AIUsageCenter.shared.setVisible(window.occlusionState.contains(.visible), viewID: visibilityID)
+    }
+
     func windowWillClose(_ notification: Notification) {
+        AIUsageCenter.shared.setVisible(false, viewID: visibilityID)
         if SettingsWindowController.shared.window?.isVisible != true {
             NSApp.setActivationPolicy(.accessory)
         }
@@ -91,6 +97,17 @@ enum AIUsageStyle {
     }
 }
 
+/// Each visible tile or tab shares the same refresh loop, including across displays.
+struct AIUsageVisibility: ViewModifier {
+    @State private var viewID = UUID()
+
+    func body(content: Content) -> some View {
+        content
+            .onAppear { AIUsageCenter.shared.setVisible(true, viewID: viewID) }
+            .onDisappear { AIUsageCenter.shared.setVisible(false, viewID: viewID) }
+    }
+}
+
 // MARK: - AI tab
 
 struct AIUsageTabView: View {
@@ -118,18 +135,18 @@ struct AIUsageTabView: View {
             }
         }
         .padding(.top, 2)
-        .onAppear { center.start() }
+        .modifier(AIUsageVisibility())
     }
 
     private var emptyState: some View {
         VStack(spacing: 8) {
             Image(systemName: "sparkles")
                 .font(.system(size: 22))
-                .foregroundStyle(Color.effectiveAccent)
+                .foregroundStyle(NotchInk.label)
             Text("No AI tools found on this Mac")
-                .font(.system(size: 13, weight: .semibold))
+                .font(.notch(.headline, size: 13))
             Text("Sign in to Claude Code, Codex, Cursor or another supported tool, or turn providers on in AI Usage › Customize.")
-                .font(.system(size: 11))
+                .font(.notch(.caption))
                 .foregroundStyle(HomeStyle.secondary)
                 .multilineTextAlignment(.center)
                 .frame(maxWidth: 420)
@@ -148,10 +165,10 @@ struct AIUsageTabView: View {
                 Image(systemName: "arrow.up.forward.app")
                     .font(.system(size: 18, weight: .semibold))
                 Text("Details,\nspend and settings")
-                    .font(.system(size: 11, weight: .medium))
+                    .font(.notch(.caption))
                     .multilineTextAlignment(.center)
             }
-            .foregroundStyle(Color(white: 0.85))
+            .foregroundStyle(NotchInk.secondary)
             .frame(width: 110)
             .frame(maxHeight: .infinity)
             .homeCard()
@@ -170,27 +187,68 @@ private struct AIProviderCard: View {
             HStack(spacing: 6) {
                 AIProviderBadge(provider: provider, size: 16)
                 Text(provider.name)
-                    .font(.system(size: 12, weight: .semibold))
+                    .font(.notch(.headline))
                     .lineLimit(1)
                     .ink(Ink.provider(provider.name))
                 Spacer(minLength: 4)
                 if let plan = provider.plan {
                     Text(plan)
-                        .font(.system(size: 9.5, weight: .medium))
+                        .font(.notch(.caption))
                         .lineLimit(1)
                         .ink(HomeStyle.secondary, Ink.detail)
                 }
             }
-            if let error = provider.error, provider.meters.isEmpty {
-                Text(error)
-                    .font(.system(size: 10.5))
-                    .foregroundStyle(HomeStyle.warning)
-                    .lineLimit(4)
+            HStack(spacing: 4) {
+                if provider.isRefreshing {
+                    ProgressView().controlSize(.mini)
+                    Text("Checking…")
+                } else if let issue = provider.error ?? provider.warning {
+                    Image(systemName: "exclamationmark.triangle.fill")
+                        .foregroundStyle(HomeStyle.warning)
+                    Group {
+                        if provider.error != nil, let date = provider.refreshedAt {
+                            Text("Last reading \(date, style: .relative) ago")
+                        } else if provider.error != nil {
+                            Text("Couldn’t update")
+                        } else {
+                            Text(issue)
+                        }
+                    }
+                    .lineLimit(1)
+                    .help(issue)
+                } else if let date = provider.refreshedAt {
+                    Text("Checked \(date, style: .relative) ago")
+                } else {
+                    Text("Awaiting first reading")
+                }
+                Spacer(minLength: 0)
+                Button {
+                    Task { await AIUsageCenter.shared.refresh(providerID: provider.id) }
+                } label: {
+                    Image(systemName: "arrow.clockwise")
+                        .frame(width: 20, height: 18)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .disabled(provider.isRefreshing)
+                .help("Refresh \(provider.name)")
+                .accessibilityLabel("Refresh \(provider.name)")
+            }
+            .font(.notch(.caption))
+            .foregroundStyle(NotchInk.secondary)
+
+            if provider.meters.isEmpty {
+                if let error = provider.error {
+                    Text(error)
+                        .font(.notch(.caption))
+                        .foregroundStyle(HomeStyle.warning)
+                        .lineLimit(3)
+                }
                 Spacer(minLength: 0)
             } else {
                 ScrollView(.vertical, showsIndicators: false) {
-                    VStack(alignment: .leading, spacing: 7) {
-                        ForEach(provider.meters.prefix(5)) { meter in
+                    LazyVStack(alignment: .leading, spacing: 7) {
+                        ForEach(provider.meters) { meter in
                             AIMeterRow(meter: meter)
                         }
                     }
@@ -210,50 +268,52 @@ private struct AIMeterRow: View {
         VStack(alignment: .leading, spacing: 3) {
             HStack(alignment: .firstTextBaseline) {
                 Text(meter.label)
-                    .font(.system(size: 10.5, weight: .medium))
+                    .font(.notch(.caption))
                     .lineLimit(1)
-                    .ink(Color(white: 0.85), Ink.cool)
+                    .ink(NotchInk.secondary, Ink.cool)
                 Spacer(minLength: 4)
                 Text(meter.fraction == nil ? meter.leftText : "\(meter.leftText) left")
-                    .font(.system(size: 11, weight: .bold))
+                    .font(.notchNumber(11))
                     .monospacedDigit()
                     .lineLimit(1)
                     .ink(Ink.title)
+                    .help(meter.valueText)
             }
             if let fraction = meter.fraction {
                 AIUsageBar(used: fraction)
-                if let reset = AIUsageStyle.resetText(meter.resetsAt) {
-                    Text(reset)
-                        .font(.system(size: 9))
-                        .ink(HomeStyle.tertiary, Ink.reset)
+                if let date = meter.resetsAt {
+                    TimelineView(.periodic(from: .now, by: 60)) { context in
+                        if let countdown = AIUsageStyle.resetShort(date, now: context.date) {
+                            Text("Resets in \(countdown)")
+                        } else {
+                            Text("Reset due · awaiting reading")
+                        }
+                    }
+                    .font(.notch(.caption))
+                    .ink(HomeStyle.tertiary, Ink.reset)
                 }
             }
         }
     }
 }
 
-/// A provider's mark. Over the picture themes it sits on a small square in the tool's own
-/// color (Claude orange, Codex green…), so it shows on a bright picture; elsewhere it's the plain mark.
+/// A dark backing keeps the provider's artwork visible over picture themes.
 struct AIProviderBadge: View {
     let provider: AIUsageProvider
     var size: CGFloat = 12
     @Default(.notchTheme) private var theme
 
     var body: some View {
-        if theme.usesPicture {
-            AIUsageCenter.shared.icon(for: provider.id)
-                .frame(width: size * 0.78, height: size * 0.78)
-                .foregroundStyle(.white)
-                .frame(width: size + 4, height: size + 4)
-                .background(
+        AIUsageCenter.shared.icon(for: provider.id)
+            .frame(width: size, height: size)
+            .padding(theme.usesPicture ? 2 : 0)
+            .background {
+                if theme.usesPicture {
                     RoundedRectangle(cornerRadius: (size + 4) * 0.3, style: .continuous)
-                        .fill(Ink.provider(provider.name).mix(with: .black, by: 0.15))
-                )
-                .shadow(color: Ink.provider(provider.name).opacity(0.55), radius: 4)
-        } else {
-            AIUsageCenter.shared.icon(for: provider.id)
-                .frame(width: size, height: size)
-        }
+                        .fill(.black.opacity(0.8))
+                }
+            }
+            .accessibilityHidden(true)
     }
 }
 
@@ -274,7 +334,7 @@ struct AIUsageBox: View {
             } else if center.providers.isEmpty {
                 Spacer(minLength: 0)
                 Text("No AI tools found")
-                    .font(.system(size: 11))
+                    .font(.notch(.body))
                     .foregroundStyle(HomeStyle.secondary)
                 Spacer(minLength: 0)
             } else {
@@ -294,9 +354,9 @@ struct AIUsageBox: View {
         .homeCard()
         .contentShape(Rectangle())
         .onTapGesture {
-            withAnimation(.smooth) { coordinator.currentView = .aiUsage }
+            coordinator.currentView = .aiUsage
         }
-        .onAppear { center.start() }
+        .modifier(AIUsageVisibility())
     }
 
     private func providers(_ count: Int, now: Date) -> some View {
@@ -316,13 +376,13 @@ struct AIUsageBox: View {
             HStack(spacing: 5) {
                 AIProviderBadge(provider: provider, size: 12)
                 Text(provider.name)
-                    .font(.system(size: 11, weight: .semibold))
+                    .font(.notch(.headline, size: 12))
                     .lineLimit(1)
                     .ink(Ink.provider(provider.name))
                 Spacer(minLength: 4)
                 if windows.isEmpty, provider.tightestMeter == nil {
                     Text(provider.error == nil ? "—" : "!")
-                        .font(.system(size: 11, weight: .bold))
+                        .font(.notchNumber(11))
                         .foregroundStyle(provider.error == nil ? .white : HomeStyle.warning)
                 }
             }
@@ -339,20 +399,20 @@ struct AIUsageBox: View {
     private func meterRow(_ name: String, _ meter: AIUsageMeter, now: Date) -> some View {
         HStack(spacing: 6) {
             Text(name)
-                .font(.system(size: 9.5, weight: .medium))
+                .font(.notch(.caption))
                 .lineLimit(1)
                 .inkColor(HomeStyle.secondary, Ink.cool)
                 .frame(width: 40, alignment: .leading)
                 .ink(Ink.cool)
             AIUsageBar(used: meter.fraction ?? 0)
             Text(meter.leftText)
-                .font(.system(size: 10, weight: .bold))
+                .font(.notchNumber(11))
                 .monospacedDigit()
                 .lineLimit(1)
                 .frame(minWidth: 30, alignment: .trailing)
                 .ink(Ink.title)
             Label(AIUsageStyle.resetShort(meter.resetsAt, now: now) ?? "—", systemImage: "arrow.clockwise")
-                .font(.system(size: 9.5))
+                .font(.notch(.caption))
                 .monospacedDigit()
                 .lineLimit(1)
                 .inkColor(HomeStyle.secondary, Ink.reset)
@@ -374,7 +434,7 @@ struct AIUsageBar: View {
             ZStack(alignment: .leading) {
                 Capsule().fill(Color.white.opacity(0.1))
                 Capsule().fill(AIUsageStyle.tint(used))
-                    .frame(width: max(3, geometry.size.width * (1 - used)))
+                    .frame(width: geometry.size.width * (1 - used))
             }
         }
         .frame(height: 4)

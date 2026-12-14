@@ -2,7 +2,6 @@
 //  TisaExtrasMenu.swift
 //  TisaDynamicIsland
 //
-//  Created by Harsh Vardhan  Goswami  on 04/08/24.
 //
 
 import SwiftUI
@@ -43,7 +42,7 @@ struct TisaExtrasMenu : View {
     var github: some View {
         TisaLargeButtons(
             action: {
-                if let url = URL(string: "https://github.com/TheBoredTeam/boring.notch") {
+                if let url = URL(string: "https://github.com/kuntisa-dev/Tisa.notch") {
                     NSWorkspace.shared.open(url)
                 }
             },

@@ -78,7 +78,7 @@ enum AppLog {
     private nonisolated(unsafe) static var loggers: [String: Logger] = [:]
 
     /// The file sink. Injectable so tests can point it at a temp directory and assert what the level
-    /// gate actually writes; production uses the shared `~/Library/Logs/OpenUsage/OpenUsage.log` appender.
+    /// gate actually writes; production uses the shared `~/Library/Logs/Tisa Dynamic Island/AIUsage.log` appender.
     nonisolated(unsafe) static var sink: LogFile = .shared
 
     // MARK: - Lifecycle
@@ -144,7 +144,7 @@ enum AppLog {
 
         logger(for: tag).log(level: level.osType, "[\(tag, privacy: .public)] \(redacted, privacy: .public)")
 
-        let timestamp = OpenUsageISO8601.string(from: Date())
+        let timestamp = AIUsageISO8601.string(from: Date())
         sink.append("\(timestamp) [\(level.label)] [\(tag)] \(redacted)")
     }
 

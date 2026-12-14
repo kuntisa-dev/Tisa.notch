@@ -46,7 +46,7 @@ class WorkflowSmokeTests(unittest.TestCase):
         # TAG is pinned to `nightly` below, so this prefix always resolves to
         # .../releases/download/nightly/.
         self.assertIn(
-            "https://github.com/TheBoredTeam/boring.notch/releases/download/${TAG}/",
+            "https://github.com/kuntisa-dev/Tisa.notch/releases/download/${TAG}/",
             self.nightly,
         )
         self.assertIn("TAG: nightly", self.nightly)
@@ -307,7 +307,7 @@ class WorkflowSmokeTests(unittest.TestCase):
         for removed in ("immutable", ".immutable", "immutable-release"):
             self.assertNotIn(removed, self.nightly)
 
-    def test_built_product_is_named_boring_notch(self) -> None:
+    def test_built_product_is_named_tisa_dynamic_island(self) -> None:
         # The Xcode product and app bundle are "Tisa Dynamic Island", while the public
         # DMG keeps the legacy TisaDynamicIsland.dmg name for download/appcast
         # compatibility. The project/target/scheme remain TisaDynamicIsland.

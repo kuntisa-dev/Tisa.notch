@@ -4,7 +4,7 @@ import Foundation
 /// Provider refresh/mapping remains the single source of truth; this edge only selects scalar resources
 /// explicitly declared on `WidgetDescriptor` and gives them stable public names.
 enum LocalLimitsAPI {
-    static let schema = "openusage.limits.v1"
+    static let schema = "aiusage.limits.v1"
 
     static func encode(providerIDs: [String], state: LocalUsageAPI.State) -> Data {
         var providers: [String: WireProvider] = [:]
@@ -22,7 +22,7 @@ enum LocalLimitsAPI {
         }
         return encode(WireEnvelope(
             schema: schema,
-            generatedAt: OpenUsageISO8601.string(from: state.generatedAt),
+            generatedAt: AIUsageISO8601.string(from: state.generatedAt),
             providers: providers,
             errors: errors
         ))
@@ -31,7 +31,7 @@ enum LocalLimitsAPI {
     private static func encode(_ value: some Encodable) -> Data {
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.sortedKeys]
-        return (try? encoder.encode(value)) ?? Data(#"{"errors":[],"providers":{},"schema":"openusage.limits.v1"}"#.utf8)
+        return (try? encoder.encode(value)) ?? Data(#"{"errors":[],"providers":{},"schema":"aiusage.limits.v1"}"#.utf8)
     }
 
     private struct WireEnvelope: Encodable {
@@ -62,9 +62,9 @@ enum LocalLimitsAPI {
         init(snapshot: ProviderSnapshot, descriptors: [WidgetDescriptor], generatedAt: Date) {
             displayName = snapshot.displayName
             plan = snapshot.plan
-            fetchedAt = OpenUsageISO8601.string(from: snapshot.refreshedAt)
+            fetchedAt = AIUsageISO8601.string(from: snapshot.refreshedAt)
             let expiry = snapshot.refreshedAt.addingTimeInterval(RefreshSetting.interval)
-            expiresAt = OpenUsageISO8601.string(from: expiry)
+            expiresAt = AIUsageISO8601.string(from: expiry)
             stale = generatedAt >= expiry
 
             var resources: [String: WireResource] = [:]
@@ -123,7 +123,7 @@ enum LocalLimitsAPI {
                 } else {
                     used = metric.number
                 }
-                expiresAt = expiries.isEmpty ? nil : expiries.sorted().map(OpenUsageISO8601.string(from:))
+                expiresAt = expiries.isEmpty ? nil : expiries.sorted().map(AIUsageISO8601.string(from:))
                 estimated = resource.estimated || metric.estimated ? true : nil
 
             default:
@@ -160,7 +160,7 @@ enum LocalLimitsAPI {
             limit = boundedLimit
             remaining = max(0, boundedLimit - boundedUsed)
             utilization = boundedLimit > 0 ? boundedUsed / boundedLimit : nil
-            resetsAt = reset.map(OpenUsageISO8601.string(from:))
+            resetsAt = reset.map(AIUsageISO8601.string(from:))
             windowSeconds = periodMs.map { Double($0) / 1_000 }
             estimated = resource.estimated ? true : nil
         }

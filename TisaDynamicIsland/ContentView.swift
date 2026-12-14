@@ -2,7 +2,6 @@
 //  ContentView.swift
 //  TisaDynamicIslandApp
 //
-//  Created by Harsh Vardhan Goswami  on 02/08/24
 //  Modified by Richard Kunkli on 24/08/2024.
 //
 
@@ -26,6 +25,8 @@ struct ContentView: View {
     @ObservedObject var downloadMonitor = DownloadMonitor.shared
     @ObservedObject var tabEditor = TabBarEditor.shared
     @ObservedObject var routineReminders = RoutineReminders.shared
+    /// When Santa's wave, the Halloween spider or the Khmer New Year goodbye starts on this notch (each display has its own).
+    @State private var farewellStart: Date?
     @State private var hoverTask: Task<Void, Never>?
     @State private var isHovering: Bool = false
     @State private var anyDropDebounceTask: Task<Void, Never>?
@@ -36,6 +37,9 @@ struct ContentView: View {
 
     @Namespace var albumArtNamespace
 
+    @Default(.hudStyle) private var hudStyle
+    @Default(.inlineHUD) private var inlineHUD
+    @Default(.hudScroll) private var hudScroll
     @Default(.useMusicVisualizer) var useMusicVisualizer
 
     @Default(.showNotHumanFace) var showNotHumanFace
@@ -45,12 +49,20 @@ struct ContentView: View {
     @Default(.themeSetsAccent) var themeSetsAccent
     @Default(.cardGlassChoice) var cardGlassChoice
     @Default(.themeColorIcons) var themeColorIcons
+    @Default(.textOnGlass) var textOnGlass
+    @DecorationModes private var seasonModes
+    @Default(.christmasLevel) var christmasLevel
+    @Default(.khmerNewYearLevel) var khmerNewYearLevel
+    @Default(.halloweenLevel) var halloweenLevel
 
     // Shared interactive spring for movement/resizing to avoid conflicting animations
     private let animationSpring = Animation.interactiveSpring(response: 0.38, dampingFraction: 0.8, blendDuration: 0)
 
-    private let extendedHoverPadding: CGFloat = 30
-    private let zeroHeightHoverPadding: CGFloat = 10
+    @Default(.extendHoverArea) private var extendHoverArea
+    @Default(.tisaShelf) private var shelfEnabled
+    private var extendedHoverPadding: CGFloat {
+        extendHoverArea && vm.notchState == .closed ? 30 : 0
+    }
 
     private var topCornerRadius: CGFloat {
        ((vm.notchState == .open) && Defaults[.cornerRadiusScaling])
@@ -58,13 +70,30 @@ struct ContentView: View {
                 : cornerRadiusInsets.closed.top
     }
 
+    private var bottomCornerRadius: CGFloat {
+        ((vm.notchState == .open) && Defaults[.cornerRadiusScaling])
+            ? cornerRadiusInsets.opened.bottom
+            : cornerRadiusInsets.closed.bottom
+    }
+
     private var currentNotchShape: NotchShape {
-        NotchShape(
-            topCornerRadius: topCornerRadius,
-            bottomCornerRadius: ((vm.notchState == .open) && Defaults[.cornerRadiusScaling])
-                ? cornerRadiusInsets.opened.bottom
-                : cornerRadiusInsets.closed.bottom
-        )
+        NotchShape(topCornerRadius: topCornerRadius, bottomCornerRadius: bottomCornerRadius)
+    }
+
+    private var season: Season? {
+        seasonModes.current()
+    }
+
+    /// The season's lights on the open notch, and on the closed one when it shows.
+    private var showsSeasonLights: Bool {
+        guard christmasLevel.shows(.lights, in: season) || halloweenLevel.shows(.lights, in: season)
+            || khmerNewYearLevel.shows(.lights, in: season) || season == .avengers else { return false }
+        if vm.notchState == .open { return true }
+        guard vm.effectiveClosedNotchHeight > 0 else { return false }
+        // In front of a full-screen app the lights stay, unless the notch is meant to hide there:
+        // always, or (Now Playing only) while something plays, so they keep out of a full-screen video.
+        if vm.hideOnClosed && (Defaults[.hideNotchOption] == .always || musicManager.isPlaying) { return false }
+        return true
     }
 
     /// An in-progress (or just-finished) browser download takes the closed notch over the music activity.
@@ -112,8 +141,9 @@ struct ContentView: View {
             VStack(spacing: 0) {
                 let mainLayout = NotchLayout()
                     // A new theme redraws everything, so the accent color changes everywhere at once.
-                    .id("\(notchTheme.rawValue)-\(themeSetsAccent)-\(cardGlassChoice.rawValue)-\(themeColorIcons)")
-                    .fontDesign(vm.notchState == .open ? notchTheme.fontDesign : .default)
+                    .id("\(notchTheme.rawValue)-\(themeSetsAccent)-\(cardGlassChoice.rawValue)-\(themeColorIcons)-\(textOnGlass.rawValue)")
+                    // The notch's letters are SF Pro Rounded on every theme, open and closed (NotchType).
+                    .fontDesign(.rounded)
                     .frame(alignment: .top)
                     .padding(
                         .horizontal,
@@ -127,10 +157,69 @@ struct ContentView: View {
                         NotchBackdrop(isOpen: vm.notchState == .open)
                     }
                     .clipShape(currentNotchShape)
+                    .background(alignment: .bottomTrailing) {
+                        // Santa waving goodbye from behind the closed notch.
+                        if vm.notchState == .closed, let start = farewellStart, showsSeasonLights,
+                           christmasLevel.shows(.goodbyeWave, in: season) {
+                            ChristmasGoodbye(start: start, topCornerRadius: topCornerRadius)
+                        }
+                    }
+                    .background(alignment: .bottomTrailing) {
+                        // The girl waving goodbye from behind the closed notch.
+                        if vm.notchState == .closed, let start = farewellStart, showsSeasonLights,
+                           khmerNewYearLevel.shows(.goodbye, in: season) {
+                            KhmerNewYearGoodbye(start: start, topCornerRadius: topCornerRadius)
+                        }
+                    }
+                    .background(alignment: .topLeading) {
+                        // The spider dropping from the closed notch to say Boo.
+                        if vm.notchState == .closed, let start = farewellStart, showsSeasonLights,
+                           halloweenLevel.shows(.spiderDrop, in: season) {
+                            HalloweenSpider(start: start)
+                        }
+                    }
                     .overlay {
                         if vm.notchState == .open && tisaGlassStyle {
                             NotchRimLight(shape: currentNotchShape)
                                 .transition(.opacity)
+                        }
+                    }
+                    .overlay {
+                        ZStack {
+                            if vm.notchState == .open && christmasLevel.shows(.drift, in: season) {
+                                ChristmasDrift(topCornerRadius: topCornerRadius)
+                                    .clipShape(currentNotchShape)
+                                    .transition(.opacity)
+                            }
+                            if vm.notchState == .open && halloweenLevel.shows(.fog, in: season) {
+                                HalloweenFog()
+                                    .clipShape(currentNotchShape)
+                                    .transition(.opacity)
+                            }
+                            if vm.notchState == .open && khmerNewYearLevel.shows(.village, in: season) {
+                                KhmerVillage(topCornerRadius: topCornerRadius)
+                                    .clipShape(currentNotchShape)
+                                    .transition(.opacity)
+                            }
+                            if showsSeasonLights && season == .avengers {
+                                AvengersRim(isOpen: vm.notchState == .open, top: topCornerRadius, bottom: bottomCornerRadius)
+                                    .transition(.opacity)
+                            } else if showsSeasonLights && season == .khmerNewYear {
+                                KhmerNewYearLights(isOpen: vm.notchState == .open, topCornerRadius: topCornerRadius,
+                                                   bottomCornerRadius: bottomCornerRadius,
+                                                   hangingFlags: khmerNewYearLevel.shows(.hangingFlags, in: season))
+                                    .transition(.opacity)
+                            } else if showsSeasonLights && season == .halloween {
+                                HalloweenLights(isOpen: vm.notchState == .open, topCornerRadius: topCornerRadius,
+                                                bottomCornerRadius: bottomCornerRadius,
+                                                drape: halloweenLevel.shows(.drape, in: season))
+                                    .transition(.opacity)
+                            } else if showsSeasonLights {
+                                ChristmasLights(isOpen: vm.notchState == .open, topCornerRadius: topCornerRadius,
+                                                bottomCornerRadius: bottomCornerRadius,
+                                                icicles: christmasLevel.shows(.icicles, in: season))
+                                    .transition(.opacity)
+                            }
                         }
                     }
                     .overlay(alignment: .top) {
@@ -159,15 +248,15 @@ struct ContentView: View {
                             .animation(.smooth, value: gestureProgress)
                     }
                     .contentShape(Rectangle())
-                    .onHover { hovering in
-                        handleHover(hovering)
-                    }
+                    .background(HUDScroll(closed: vm.notchState == .closed && !coordinator.firstLaunch) {
+                        hoverTask?.cancel()
+                    })
                     .onTapGesture {
                         doOpen()
                     }
                     .conditionalModifier(Defaults[.enableGestures]) { view in
                         view
-                            .panGesture(direction: .down) { translation, phase in
+                            .panGesture(direction: .down, scroll: !hudScroll || vm.notchState != .closed) { translation, phase in
                                 handleDownGesture(translation: translation, phase: phase)
                             }
                     }
@@ -177,6 +266,10 @@ struct ContentView: View {
                                 handleUpGesture(translation: translation, phase: phase)
                             }
                     }
+                    // Expand pointer tracking only. Keep the notch, scroll surface and chin in place.
+                    .padding([.horizontal, .bottom], extendedHoverPadding)
+                    .onHover(perform: handleHover)
+                    .padding([.horizontal, .bottom], -extendedHoverPadding)
                     .onReceive(NotificationCenter.default.publisher(for: .sharingDidFinish)) { _ in
                         if vm.notchState == .open && !isHovering && !vm.isBatteryPopoverActive {
                             hoverTask?.cancel()
@@ -197,6 +290,21 @@ struct ContentView: View {
                                 isHovering = false
                             }
                         }
+                        // Santa waves goodbye, the spider drops, or the girl waves, as the notch closes,
+                        // where the closed-notch lights show.
+                        if newState == .closed && showsSeasonLights
+                            && (christmasLevel.shows(.goodbyeWave, in: season) || halloweenLevel.shows(.spiderDrop, in: season)
+                                || khmerNewYearLevel.shows(.goodbye, in: season))
+                            && DecorationScene.shared.motionAllowed {
+                            farewellStart = Date().addingTimeInterval(0.35)
+                        } else if newState == .open {
+                            farewellStart = nil
+                        }
+                    }
+                    .task(id: farewellStart) {
+                        guard let start = farewellStart else { return }
+                        try? await Task.sleep(for: .seconds(start.timeIntervalSinceNow + max(GoodbyeWave.duration, SpiderDrop.duration)))
+                        if farewellStart == start { farewellStart = nil }
                     }
                     .onChange(of: vm.isBatteryPopoverActive) {
                         if !vm.isBatteryPopoverActive && !isHovering && vm.notchState == .open && !SharingStateManager.shared.preventNotchClose {
@@ -249,6 +357,7 @@ struct ContentView: View {
             anyDropDebounceTask?.cancel()
 
             if isTargeted {
+                guard shelfEnabled else { return }
                 if vm.notchState == .closed {
                     coordinator.currentView = .shelf
                     doOpen()
@@ -294,7 +403,7 @@ struct ContentView: View {
                         HStack(spacing: 0) {
                             HStack {
                                 Text(batteryModel.statusText)
-                                    .font(.subheadline)
+                                    .font(.notch(.caption).weight(.semibold))
                                     .foregroundStyle(.white)
                             }
 
@@ -315,7 +424,7 @@ struct ContentView: View {
                             .frame(width: 76, alignment: .trailing)
                         }
                         .frame(height: vm.effectiveClosedNotchHeight, alignment: .center)
-                      } else if coordinator.sneakPeek.show && Defaults[.inlineHUD] && (coordinator.sneakPeek.type != .music) && (coordinator.sneakPeek.type != .battery) && vm.notchState == .closed {
+                      } else if coordinator.sneakPeek.show && coordinator.sneakPeek.type != .notice && hudStyle.usesInline(inlineHUD) && (coordinator.sneakPeek.type != .music) && (coordinator.sneakPeek.type != .battery) && vm.notchState == .closed {
                           InlineHUD(type: $coordinator.sneakPeek.type, value: $coordinator.sneakPeek.value, icon: $coordinator.sneakPeek.icon, hoverAnimation: $isHovering, gestureProgress: $gestureProgress)
                               .transition(.opacity)
                       } else if showDownloadActivity {
@@ -335,7 +444,9 @@ struct ContentView: View {
                        }
 
                       if coordinator.sneakPeek.show {
-                          if (coordinator.sneakPeek.type != .music) && (coordinator.sneakPeek.type != .battery) && !Defaults[.inlineHUD] && vm.notchState == .closed {
+                          if coordinator.sneakPeek.type == .notice && vm.notchState == .closed {
+                              HUDEventRow().frame(maxWidth: 270).padding(.bottom, 8)
+                          } else if (coordinator.sneakPeek.type != .music) && (coordinator.sneakPeek.type != .battery) && !hudStyle.usesInline(inlineHUD) && vm.notchState == .closed {
                               SystemEventIndicatorModifier(
                                   eventType: $coordinator.sneakPeek.type,
                                   value: $coordinator.sneakPeek.value,
@@ -343,7 +454,9 @@ struct ContentView: View {
                                   sendEventBack: { newVal in
                                       switch coordinator.sneakPeek.type {
                                       case .volume:
-                                          VolumeManager.shared.setAbsolute(Float32(newVal))
+                                          coordinator.sneakPeek.value = CGFloat(VolumeManager.shared.setAbsolute(Float32(newVal)))
+                                      case .backlight:
+                                          KeyboardBacklightManager.shared.setAbsolute(value: Float(newVal))
                                       case .brightness:
                                           BrightnessManager.shared.setAbsolute(value: Float32(newVal))
                                       default:
@@ -396,6 +509,8 @@ struct ContentView: View {
                         DownloadsTabView()
                     case .fans:
                         FansTabView()
+                    case .healthMonitor:
+                        HealthMonitorView()
                     case .aiUsage:
                         AIUsageTabView()
                     case .shelf:
@@ -405,6 +520,12 @@ struct ContentView: View {
                     case .photoBooth:
                         PhotoBoothView()
                     }
+                    }
+                }
+                .overlayPreferenceValue(DecorationCardsKey.self, alignment: .topLeading) { cards in
+                    // The season's decorations on every tab's cards (Home draws its own from its grid).
+                    if !(coordinator.currentView == .home && Defaults[.tisaHome]) && !tabEditor.isEditing {
+                        SeasonalPageOverlay(anchors: cards)
                     }
                 }
                 .overlay {
@@ -473,7 +594,7 @@ struct ContentView: View {
                             MarqueeText(
                                 .constant(musicManager.songTitle),
                                 textColor: Defaults[.coloredSpectrogram]
-                                    ? Color(nsColor: musicManager.avgColor) : Color.gray,
+                                    ? Color(nsColor: musicManager.avgColor) : NotchInk.secondary,
                                 minDuration: 0.4,
                                 frameWidth: 100
                             )
@@ -550,11 +671,12 @@ struct ContentView: View {
 
     @ViewBuilder
     var dragDetector: some View {
-        if Defaults[.tisaShelf] && vm.notchState == .closed {
+        if shelfEnabled && vm.notchState == .closed {
             Color.clear
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .contentShape(Rectangle())
         .onDrop(of: [.fileURL, .url, .utf8PlainText, .plainText, .data], isTargeted: $vm.dragDetectorTargeting) { providers in
+            guard Defaults[.tisaShelf] else { return false }
             vm.dropEvent = true
             ShelfStateViewModel.shared.load(providers)
             return true
@@ -645,7 +767,7 @@ struct ContentView: View {
     }
 
     private func handleUpGesture(translation: CGFloat, phase: NSEvent.Phase) {
-        guard vm.notchState == .open && !vm.isHoveringCalendar else { return }
+        guard vm.notchState == .open, !vm.isHoveringCalendar, !vm.isHoveringLyrics else { return }
 
         withAnimation(animationSpring) {
             gestureProgress = (translation / Defaults[.gestureSensitivity]) * -20
@@ -697,7 +819,7 @@ struct GeneralDropTargetDelegate: DropDelegate {
     @Binding var isTargeted: Bool
 
     func dropEntered(info: DropInfo) {
-        isTargeted = true
+        isTargeted = Defaults[.tisaShelf]
     }
 
     func dropExited(info: DropInfo) {

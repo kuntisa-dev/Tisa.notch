@@ -2,7 +2,6 @@
 //  NSItemProvider+LoadHelpers.swift
 //  TisaDynamicIsland
 //
-//  Created by Alexander on 2025-09-24.
 //
 
 

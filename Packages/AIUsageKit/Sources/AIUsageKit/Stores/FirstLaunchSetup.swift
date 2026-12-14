@@ -5,7 +5,7 @@ import Observation
 /// chosen providers and refreshes them one at a time, so at most one macOS access popup is up.
 @MainActor @Observable
 final class FirstLaunchSetup {
-    private static let pendingKey = "openusage.onboarding.welcomePending"
+    private static let pendingKey = "aiusage.onboarding.welcomePending"
 
     /// The welcome screen shows on every launch until the user finishes it. An install that already
     /// saved a provider choice skips it: an unbundled `swift run` reports a fresh install every time.

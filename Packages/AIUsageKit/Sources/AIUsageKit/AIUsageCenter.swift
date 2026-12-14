@@ -33,6 +33,8 @@ public struct AIUsageProvider: Identifiable, Equatable, Sendable {
     public let plan: String?
     public let meters: [AIUsageMeter]
     public let error: String?
+    public let warning: String?
+    public let isRefreshing: Bool
     public let refreshedAt: Date?
 
     /// The limit closest to running out, for compact displays.
@@ -49,6 +51,7 @@ public final class AIUsageCenter {
     public private(set) var isReady = false
     private var container: AppContainer?
     private var starting = false
+    @ObservationIgnored private var visibleViews: Set<UUID> = []
     private let updater = UpdaterController()
 
     private init() {}
@@ -73,10 +76,25 @@ public final class AIUsageCenter {
                 container.onboarding.dismissCustomizeHint()
                 AppLog.info(.config, "first run inside Tisa Dynamic Island: enabled \(detected.sorted())")
             }
+            container.setUsageVisible(!self.visibleViews.isEmpty)
             container.startRefreshing()
             self.container = container
             self.isReady = true
         }
+    }
+
+    public func setVisible(_ visible: Bool, viewID: UUID) {
+        if visible {
+            visibleViews.insert(viewID)
+            start()
+        } else {
+            visibleViews.remove(viewID)
+        }
+        container?.setUsageVisible(!visibleViews.isEmpty)
+    }
+
+    public func refresh(providerID: String) async {
+        await container?.dataStore.refreshOnUserRequest(providerID: providerID)
     }
 
     /// Enabled providers in the user's order, with what the notch shows for each.
@@ -97,14 +115,17 @@ public final class AIUsageCenter {
                 plan: snapshot?.plan,
                 meters: meters,
                 error: container.dataStore.providerErrors[id],
+                warning: snapshot?.warning,
+                isRefreshing: container.dataStore.refreshingProviderIDs.contains(id),
                 refreshedAt: snapshot?.refreshedAt
             )
         }
     }
 
-    /// The provider's monochrome mark.
+    /// Account-specific cards reuse the mark registered by their provider.
     public func icon(for providerID: String) -> some View {
-        ProviderIcon(source: .providerMark(providerID))
+        let source = container?.registry.provider(id: providerID)?.icon ?? .providerMark(providerID)
+        return ProviderIcon(source: source, inset: 0.04)
     }
 
     /// The full dashboard (cards, customize, settings), for a window.
@@ -127,32 +148,34 @@ public final class AIUsageCenter {
 
     // MARK: - Summaries
 
-    private static func meter(for line: MetricLine, id: String) -> AIUsageMeter? {
+    static func meter(for line: MetricLine, id: String) -> AIUsageMeter? {
         switch line {
         case let .progress(label, used, limit, format, resetsAt, _, _):
-            let fraction = limit > 0 ? min(1, max(0, used / limit)) : nil
+            guard used.isFinite, limit.isFinite, limit > 0 else {
+                return AIUsageMeter(id: id, label: label, fraction: nil, valueText: "—", leftText: "—", resetsAt: resetsAt)
+            }
+            let fraction = min(1, max(0, used / limit))
+            let remaining = max(0, limit - used)
             let text: String
             let left: String
             switch format {
             case .percent:
-                text = "\(Int(((fraction ?? 0) * 100).rounded()))%"
-                left = "\(Int(((1 - (fraction ?? 0)) * 100).rounded()))%"
+                text = "\(Int((fraction * 100).rounded()))%"
+                left = "\(Int(((1 - fraction) * 100).rounded()))%"
             case .dollars:
                 text = "\(money(used)) of \(money(limit))"
-                left = money(max(0, limit - used))
+                left = money(remaining)
             case .count(let suffix):
-                text = "\(Int(used)) of \(Int(limit))\(suffix.isEmpty ? "" : " \(suffix)")"
-                left = "\(Int(max(0, limit - used)))\(suffix.isEmpty ? "" : " \(suffix)")"
+                text = "\(used.formatted(.number.precision(.fractionLength(0)))) of \(limit.formatted(.number.precision(.fractionLength(0))))\(suffix.isEmpty ? "" : " \(suffix)")"
+                left = "\(remaining.formatted(.number.precision(.fractionLength(0))))\(suffix.isEmpty ? "" : " \(suffix)")"
             }
             return AIUsageMeter(id: id, label: label, fraction: fraction, valueText: text, leftText: left, resetsAt: resetsAt)
         case let .values(label, values, _, _, _, _):
-            guard let first = values.first else { return nil }
-            let text: String
-            switch first.kind {
-            case .dollars: text = money(first.number)
-            case .percent: text = "\(Int(first.number.rounded()))%"
-            default: text = first.number.formatted(.number.notation(.compactName))
+            let readings = values.filter { $0.number.isFinite }.map { value in
+                (value.estimated ? "≈" : "") + MetricFormatter.string(for: value, style: .row)
             }
+            guard !readings.isEmpty else { return nil }
+            let text = readings.joined(separator: " · ")
             return AIUsageMeter(id: id, label: label, fraction: nil, valueText: text, leftText: text, resetsAt: nil)
         case let .text(label, value, _, _), let .badge(label, value, _, _):
             return AIUsageMeter(id: id, label: label, fraction: nil, valueText: value, leftText: value, resetsAt: nil)

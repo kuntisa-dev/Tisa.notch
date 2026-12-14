@@ -10,9 +10,7 @@ struct IconSource: Hashable {
     }
 }
 
-/// Renders an `IconSource` in monochrome (`Theme.iconGray`): on the glass popover, icon color
-/// reads as noise (WWDC25 — monochrome reduces it), and provider identity comes from the name
-/// beside the mark.
+/// The bundled provider artwork, with light and dark variants for monochrome marks.
 struct ProviderIcon: View {
     let source: IconSource
     /// Margin kept around a vector provider mark, forwarded to `ProviderIconShape`. Defaults to the
@@ -20,10 +18,18 @@ struct ProviderIcon: View {
     /// fill its box — like the section header matching the menu-bar strip glyph — pass a smaller value.
     var inset: CGFloat = 0.14
 
+    private var tint: Color {
+        switch source.providerID {
+        case "claude": return Color(red: 0.85, green: 0.47, blue: 0.34)
+        case "antigravity": return Color(red: 0.26, green: 0.52, blue: 0.96)
+        default: return .primary
+        }
+    }
+
     var body: some View {
         if let mark = ProviderMarks.mark(for: source.providerID) {
             ProviderIconShape(mark: mark, inset: inset)
-                .fill(Theme.iconGray)
+                .fill(tint)
         } else {
             Image(systemName: ProviderMarks.symbolFallback(for: source.providerID))
                 .foregroundStyle(Theme.iconGray)
@@ -81,7 +87,7 @@ enum ProviderMarks {
         if let cached = cache[id] { return cached }
         if missing.contains(id) { return nil }
         guard
-            let url = Bundle.openUsageResources.url(forResource: id, withExtension: "svg", subdirectory: "ProviderIcons"),
+            let url = Bundle.aiUsageResources.url(forResource: id, withExtension: "svg", subdirectory: "ProviderIcons"),
             let text = try? String(contentsOf: url, encoding: .utf8),
             let d = extractD(text)
         else {

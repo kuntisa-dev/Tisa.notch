@@ -49,14 +49,14 @@ enum SettingsSchema {
         // - every install gets the known-provider set seeded with the providers of this era, so nothing
         //   already shipped is retroactively treated as "new" and re-enabled against the user's choice.
         SettingsMigration(version: 2) { defaults in
-            if defaults.stringArray(forKey: "openusage.enabledProviders.v1") == nil {
-                let disabled = Set(defaults.stringArray(forKey: "openusage.disabledProviders.v1") ?? [])
+            if defaults.stringArray(forKey: "aiusage.enabledProviders.v1") == nil {
+                let disabled = Set(defaults.stringArray(forKey: "aiusage.disabledProviders.v1") ?? [])
                 let enabled = v2ProviderIDs.filter { !disabled.contains($0) }
-                defaults.set(enabled, forKey: "openusage.enabledProviders.v1")
-                defaults.removeObject(forKey: "openusage.disabledProviders.v1")
+                defaults.set(enabled, forKey: "aiusage.enabledProviders.v1")
+                defaults.removeObject(forKey: "aiusage.disabledProviders.v1")
             }
-            if defaults.stringArray(forKey: "openusage.knownProviders.v1") == nil {
-                defaults.set(v2ProviderIDs, forKey: "openusage.knownProviders.v1")
+            if defaults.stringArray(forKey: "aiusage.knownProviders.v1") == nil {
+                defaults.set(v2ProviderIDs, forKey: "aiusage.knownProviders.v1")
             }
         },
         // v3 heals dead metric IDs in saved layout state so upgrades stop retaining invisible pin
@@ -64,12 +64,12 @@ enum SettingsSchema {
         // dead → live IDs across every layout key that stores metric IDs; preserves order, dedupes
         // after remap, leaves unknown IDs alone (still valid tombstones for temporarily absent cards).
         SettingsMigration(version: 3) { defaults in
-            remapStringArrayMetricIDs(defaults, key: "openusage.layout.v1.menuBarPins")
-            remapStringArrayMetricIDs(defaults, key: "openusage.layout.v1.expandedMetrics")
-            remapStringArrayMetricIDs(defaults, key: "openusage.layout.v1.expandOnEnable")
-            remapJSONMetricIDArray(defaults, key: "openusage.layout.v1.seededDefaults")
-            remapJSONMetricOrder(defaults, key: "openusage.layout.v1.metricOrderByProvider")
-            remapJSONPlacedWidgets(defaults, key: "openusage.layout.v1")
+            remapStringArrayMetricIDs(defaults, key: "aiusage.layout.v1.menuBarPins")
+            remapStringArrayMetricIDs(defaults, key: "aiusage.layout.v1.expandedMetrics")
+            remapStringArrayMetricIDs(defaults, key: "aiusage.layout.v1.expandOnEnable")
+            remapJSONMetricIDArray(defaults, key: "aiusage.layout.v1.seededDefaults")
+            remapJSONMetricOrder(defaults, key: "aiusage.layout.v1.metricOrderByProvider")
+            remapJSONPlacedWidgets(defaults, key: "aiusage.layout.v1")
         }
     ]
 
@@ -153,7 +153,7 @@ enum SettingsSchema {
 enum SettingsMigrator {
     /// Where the applied schema version is recorded, in the same standard domain as the settings it
     /// guards. Integer; absent means "never migrated" — a fresh or legacy install, disambiguated at runtime.
-    static let schemaVersionKey = "openusage.settings.schemaVersion"
+    static let schemaVersionKey = "aiusage.settings.schemaVersion"
 
     /// Bring the domain up to `current`. Returns the resulting schema version (for logging and tests).
     @discardableResult

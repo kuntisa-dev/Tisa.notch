@@ -2,7 +2,6 @@
 //  ShelfStateViewModel.swift
 //  TisaDynamicIsland
 //
-//  Created by Alexander on 2025-10-09.
 
 import Foundation
 import AppKit
