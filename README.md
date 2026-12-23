@@ -6,6 +6,8 @@ Tisa Dynamic Island is a personal fork of [Boring Notch](https://github.com/TheB
 
 <p align="center"><img src="docs/screenshots/desktop.jpg" alt="Tisa Dynamic Island open on a MacBook, showing music, AI usage, fans and app shortcuts under the notch" width="900"></p>
 
+[Sao Kuntisa’s portfolio](https://www.saokuntisa.com/)
+
 ## Screenshots
 
 | Home | Edit Home |
