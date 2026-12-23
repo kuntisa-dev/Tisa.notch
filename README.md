@@ -6,6 +6,8 @@ Super Notch is made by kuntisa-dev, with a Liquid Glass look.
 
 <p align="center"><img src="docs/screenshots/desktop.jpg" alt="Super Notch open on a MacBook, showing music, AI usage, fans and app shortcuts under the notch" width="900"></p>
 
+[Sao Kuntisa’s portfolio](https://www.saokuntisa.com/)
+
 ## Screenshots
 
 | Home | Edit Home |
