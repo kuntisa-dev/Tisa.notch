@@ -56,7 +56,7 @@ actor ModelPricingStore {
 
     private static var defaultCacheDirectory: URL {
         FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-            .appendingPathComponent("Tisa Dynamic Island/AIUsage/pricing", isDirectory: true)
+            .appendingPathComponent("Super Notch/AIUsage/pricing", isDirectory: true)
     }
 
     private static func bundledResourceData(_ resourceName: String) -> Data? {

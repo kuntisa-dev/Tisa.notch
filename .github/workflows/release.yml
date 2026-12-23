@@ -1,4 +1,4 @@
-name: "Deploy Tisa Dynamic Island"
+name: "Deploy Super Notch"
 
 on:
   workflow_dispatch:
@@ -19,7 +19,7 @@ permissions:
 
 env:
   PROJECT_NAME: TisaDynamicIsland
-  APP_NAME: Tisa Dynamic Island
+  APP_NAME: Super Notch
   BETA_CHANNEL_NAME: beta
 
 jobs:
@@ -605,10 +605,10 @@ jobs:
             end
             auto_updates true
             depends_on macos: :sonoma
-            app "Tisa Dynamic Island.app"
+            app "Super Notch.app"
 
             postflight do
-              app_path = appdir/"Tisa Dynamic Island.app"
+              app_path = appdir/"Super Notch.app"
               next unless app_path.exist?
               system_command "/usr/bin/xattr", args: ["-dr", "com.apple.quarantine", app_path]
             end
@@ -623,10 +623,10 @@ jobs:
           CASK
           }
 
-          write_cask "tisa-dynamic-island@rc" "Tisa Dynamic Island RC" \
+          write_cask "tisa-dynamic-island@rc" "Super Notch RC" \
             "Dynamic Island for the MacBook notch (Release Candidate)" > tisa-dynamic-island@rc.rb
           if [[ "${IS_BETA}" == "false" ]]; then
-            write_cask "tisa-dynamic-island" "Tisa Dynamic Island" \
+            write_cask "tisa-dynamic-island" "Super Notch" \
               "Dynamic Island for the MacBook notch" > tisa-dynamic-island.rb
           fi
 
@@ -708,10 +708,10 @@ jobs:
           fi
           {
             if [[ "${RELEASE_SUCCEEDED}" == "true" ]]; then
-              echo "✅ Released Tisa Dynamic Island v${VERSION} (${BUILD_TYPE} build ${BUILD_NUMBER})"
+              echo "✅ Released Super Notch v${VERSION} (${BUILD_TYPE} build ${BUILD_NUMBER})"
               echo "🍺 Homebrew cask updated"
               echo "📱 Sparkle appcast updated"
             else
-              echo "❌ Release failed${VERSION:+ for Tisa Dynamic Island v${VERSION}}"
+              echo "❌ Release failed${VERSION:+ for Super Notch v${VERSION}}"
             fi
           } >> "$GITHUB_STEP_SUMMARY"

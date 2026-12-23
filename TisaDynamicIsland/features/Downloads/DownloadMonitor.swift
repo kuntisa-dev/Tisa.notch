@@ -102,6 +102,7 @@ final class DownloadMonitor: ObservableObject {
     /// partial file); only a running download is polled. Listing the folder every 2 s
     /// regardless kept the app waking up all day.
     func start() {
+        guard ProAccess.shared.isPro else { return }
         guard folderSource == nil, loopTask == nil, Defaults[.enableDownloadListener] else { return }
         let descriptor = open(downloadsURL.path, O_EVTONLY)
         guard descriptor >= 0 else {

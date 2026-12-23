@@ -2,7 +2,7 @@
 //  FanStudio.swift
 //  TisaDynamicIsland
 //
-//  Tisa Fan Studio inside Tisa Dynamic Island. The engine (FanEnvironment: sensor
+//  Super Notch Fan Studio inside Super Notch. The engine (FanEnvironment: sensor
 //  polling, fan curves, the safety monitor and the privileged helper) starts with
 //  the app; the notch shows temperatures and quick modes, and the full Fan Studio
 //  window holds curves, profiles, sensors, settings and diagnostics.
@@ -20,18 +20,44 @@ final class FanStudio: NSObject, NSWindowDelegate {
     private var window: NSWindow?
     private var started = false
     private var stopping = false
+    private var launchTask: Task<Void, Never>?
+    private var pauseTask: Task<Void, Never>?
 
     private override init() {}
 
     /// Starts reading sensors and re-applies the active profile, like the standalone app at launch.
     func start() {
+        guard ProAccess.shared.isPro else { return }
         guard !started else { return }
         started = true
-        Task { await environment.start() }
+        let pause = pauseTask
+        launchTask = Task {
+            await pause?.value
+            guard ProAccess.shared.isPro else { return }
+            await environment.start()
+        }
+    }
+
+    var isShuttingDown: Bool { pauseTask != nil }
+
+    func pauseForFreeMode() {
+        window?.close()
+        guard started else { return }
+        started = false
+        let launch = launchTask
+        pauseTask = Task {
+            await launch?.value
+            await environment.shutdown(forceAuto: true)
+            pauseTask = nil
+        }
     }
 
     /// Hands the fans back to macOS before the app quits. `done` is called once, within 5 s.
     func stop(then done: @escaping () -> Void) {
+        if let pauseTask, !started {
+            Task { await pauseTask.value; done() }
+            return
+        }
         guard started, !stopping else { return done() }
         stopping = true
         var finished = false
@@ -41,6 +67,7 @@ final class FanStudio: NSObject, NSWindowDelegate {
             done()
         }
         Task { @MainActor in
+            await launchTask?.value
             await environment.shutdown()
             finish()
         }
@@ -48,6 +75,7 @@ final class FanStudio: NSObject, NSWindowDelegate {
     }
 
     func showWindow(_ page: FanEnvironment.SidebarItem? = nil) {
+        guard ProAccess.shared.isPro else { return }
         if let page { environment.selection = page }
         NSApp.setActivationPolicy(.regular)
         let window = self.window ?? makeWindow()
@@ -65,7 +93,7 @@ final class FanStudio: NSObject, NSWindowDelegate {
             backing: .buffered,
             defer: false
         )
-        window.title = "Tisa Fan Studio"
+        window.title = "Super Notch Fan Studio"
         window.contentViewController = NSHostingController(rootView: FanStudioRoot(environment: environment))
         window.contentMinSize = NSSize(width: 960, height: 540)
         window.isReleasedWhenClosed = false

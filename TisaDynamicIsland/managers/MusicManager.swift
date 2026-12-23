@@ -359,7 +359,7 @@ class MusicManager: ObservableObject {
         if !lyrics.isEmpty { lyrics = LyricSheet() }
         lyricsLookupFailed = false
         spotifyLyricsTrack = nil
-        guard Defaults[.enableLyrics], let track = lyricTrack else {
+        guard ProAccess.shared.isPro, Defaults[.enableLyrics], let track = lyricTrack else {
             return
         }
         lyricsTask = Task { [weak self] in

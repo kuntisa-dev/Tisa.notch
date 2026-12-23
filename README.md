@@ -1,10 +1,10 @@
-<h1 align="center">Tisa Dynamic Island</h1>
+<h1 align="center">Super Notch</h1>
 
 <p align="center">Turns the MacBook notch into a small Dynamic Island: music controls, calendar, file shelf, clipboard history, a Photo Booth and a Khmer postage-stamp booth.</p>
 
-Tisa Dynamic Island is made by Tisa, with a Liquid Glass look.
+Super Notch is made by kuntisa-dev, with a Liquid Glass look.
 
-<p align="center"><img src="docs/screenshots/desktop.jpg" alt="Tisa Dynamic Island open on a MacBook, showing music, AI usage, fans and app shortcuts under the notch" width="900"></p>
+<p align="center"><img src="docs/screenshots/desktop.jpg" alt="Super Notch open on a MacBook, showing music, AI usage, fans and app shortcuts under the notch" width="900"></p>
 
 ## Screenshots
 
@@ -20,9 +20,28 @@ Tisa Dynamic Island is made by Tisa, with a Liquid Glass look.
 
 ## Install on Mac
 
-You need a Mac running **macOS 15 Sequoia or later**. A Mac with a notch looks best, but
-any Mac works. There's no ready-made Mac download yet, so you build the app yourself.
-It takes about 15 minutes the first time, and you only copy and paste.
+Use **macOS 15 Sequoia or later**. For the Apple silicon DMG, drag **Super Notch**
+to **Applications** and open it there. The app starts in **Free** without a code.
+
+Free includes music playback, battery information, HUDs, today's Khmer date and holidays,
+a three-item shelf, three accent colors and two decorations. Choose **Khmer New Year**
+or **Christmas** in **Settings → Themes**. Each Pro decoration has a 15-second preview.
+
+For the full calendar, live lyrics, custom layouts, extra decorations, unlimited shelf
+and all other locked tools, open **Settings → Super Notch Pro**. Contact the owner
+via [Telegram](https://t.me/kuntisa12) or
+[Facebook](https://www.facebook.com/share/1CeSTmVSgA/?mibextid=wwXIfr).
+Paste your code and click **Unlock Pro**. You don’t need to send your Mac ID.
+New licenses need an internet connection to activate. Choose **1 week**, **1 month** or **Lifetime**. Access starts when you redeem the code. Monthly and lifetime plans check online every seven days.
+
+**2.7.8 private preview** — The online service is unpublished. New online codes
+cannot be issued or redeemed yet. Existing offline licenses still work.
+The owner can test code generation and redemption with the [private dashboard](docs/ACTIVATION.md#private-dashboard) and the separate local Mac preview. [Optional device status](docs/ACTIVATION.md#devices-and-optional-status-sharing) can be enabled in Super Notch Pro settings after activation.
+
+### Building from source
+
+The following steps are for authorized developers. See the [owner guide](docs/ACTIVATION.md)
+for issuing codes and protecting the signing key.
 
 > GitHub’s **Code → Download ZIP** button downloads the source code. Follow the steps below to build the app.
 
@@ -52,12 +71,12 @@ If macOS asks to use your keychain, type your Mac password and click **Always Al
 
 ### Step 3: Put it in Applications and open it
 
-1. Quit any other notch app or older copy of Tisa Dynamic Island if one is running.
+1. Quit any other notch app or older copy of Super Notch if one is running.
 2. Paste this into Terminal to copy the app into Applications and open it:
 
    ```bash
-   cp -R "build/Build/Products/Release/Tisa Dynamic Island.app" /Applications/
-   open "/Applications/Tisa Dynamic Island.app"
+   cp -R "build/Build/Products/Release/Super Notch.app" /Applications/
+   open "/Applications/Super Notch.app"
    ```
 
 3. Finish the welcome screen. The app now lives at the top of your screen and in the
@@ -67,6 +86,8 @@ To start it automatically, open **sparkle icon → Settings → General** and tu
 **Launch at login**.
 
 ## Using it
+
+Some steps below require Pro. Locked tabs and Settings pages show previews until you activate Pro.
 
 - **Open the notch:** move the pointer onto the notch, or press **⌘ + Shift + I**.
 - **Switch tabs:** click the icons along the top-left of the open notch.
@@ -99,7 +120,7 @@ Keyboard shortcuts (change them in **Settings → Shortcuts**):
 The **Fans** tab shows temperatures and fan speeds right away. To *change* fan speeds,
 do this once:
 
-1. Click the **sparkle icon in the menu bar → Tisa Fan Studio**.
+1. Click the **sparkle icon in the menu bar → Super Notch Fan Studio**.
 2. Go to **Settings → Fan Control** and click **Copy install command**.
 3. Paste it into Terminal and press Enter. Type your Mac password when asked.
    Nothing appears while you type; that's normal.
@@ -146,7 +167,7 @@ without reinstalling. (Use this repository for updates; the app doesn't update i
 
 ## Troubleshooting
 
-- **Nothing appears:** quit other notch apps, open Tisa Dynamic Island again, press
+- **Nothing appears:** quit other notch apps, open Super Notch again, press
   **⌘ + Shift + I**, and check **Settings → General → Preferred display**.
 - **A tab is missing:** turn the feature on in Settings, then add its tab with
   **right-click the tab bar → Edit Tabs…**.
@@ -161,7 +182,7 @@ without reinstalling. (Use this repository for updates; the app doesn't update i
 
 1. If you set up fan control, run **Copy removal command** from Fan Studio first.
 2. Quit the app (**sparkle icon → Quit**).
-3. Drag **Tisa Dynamic Island** from **Applications** to the Trash.
+3. Drag **Super Notch** from **Applications** to the Trash.
 
 ### For developers
 

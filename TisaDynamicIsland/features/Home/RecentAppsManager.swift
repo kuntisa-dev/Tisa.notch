@@ -72,6 +72,11 @@ final class RecentAppsManager: ObservableObject {
         }
     }
 
+    func stop() {
+        for observer in observers { NSWorkspace.shared.notificationCenter.removeObserver(observer) }
+        observers.removeAll()
+    }
+
     // MARK: - Lists
 
     /// Kept apps first, then the rest by last use (or by how often they're used).

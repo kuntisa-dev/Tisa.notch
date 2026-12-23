@@ -11,6 +11,22 @@ import Sparkle
 
 class SettingsWindowController: NSWindowController {
     static let shared = SettingsWindowController()
+    @Observable final class Navigation {
+        var page = SettingsPage.overview
+        var query = ""
+    }
+    private let navigation = Navigation()
+
+    func showPro() {
+        showPage(.pro)
+    }
+
+    func showPage(_ page: SettingsPage) {
+        navigation.query = ""
+        navigation.page = page
+        showWindow()
+    }
+
     private var updaterController: SPUStandardUpdaterController?
     
     private init() {
@@ -39,7 +55,7 @@ class SettingsWindowController: NSWindowController {
     private func setupWindow() {
         guard let window = window else { return }
         
-        window.title = "Tisa Dynamic Island Settings"
+        window.title = "Super Notch Settings"
         // Tisa's own look: no title bar, the sidebar and pages run to the top edge.
         window.titlebarAppearsTransparent = true
         window.titleVisibility = .hidden
@@ -70,7 +86,7 @@ class SettingsWindowController: NSWindowController {
     private var hasContent = false
 
     private func installContent() {
-        let settingsView = SettingsView(updaterController: updaterController)
+        let settingsView = SettingsView(updaterController: updaterController, navigation: navigation)
         window?.contentView = NSHostingView(rootView: settingsView)
         hasContent = true
     }
@@ -81,7 +97,10 @@ class SettingsWindowController: NSWindowController {
         guard hasContent, window?.isVisible != true else { return }
         window?.contentView = NSView()
         hasContent = false
+        navigation.page = .overview
+        navigation.query = ""
         MainActor.assumeIsolated {
+            guard ProAccess.shared.isPro else { return }
             FanStudio.shared.environment.setWatching("settings", false)
             SystemUsageMonitor.shared.setVisible(false, place: "settings")
         }
@@ -95,6 +114,7 @@ class SettingsWindowController: NSWindowController {
         guard let window else { return }
         let seen = hasContent && window.isVisible && !window.isMiniaturized && window.occlusionState.contains(.visible)
         MainActor.assumeIsolated {
+            guard ProAccess.shared.isPro else { return }
             FanStudio.shared.environment.setWatching("settings", seen)
             SystemUsageMonitor.shared.setVisible(seen, place: "settings")
         }
@@ -105,6 +125,7 @@ class SettingsWindowController: NSWindowController {
         NSApp.setActivationPolicy(.regular)
         if !hasContent { installContent() }
         MainActor.assumeIsolated {
+            guard ProAccess.shared.isPro else { return }
             FanStudio.shared.environment.setWatching("settings", true)
             SystemUsageMonitor.shared.setVisible(true, place: "settings")
         }

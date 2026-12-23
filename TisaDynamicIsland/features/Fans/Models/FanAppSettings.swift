@@ -1,6 +1,6 @@
 //
 //  FanAppSettings.swift
-//  Tisa Fan Studio
+//  Super Notch Fan Studio
 //
 //  Preference keys and defaults (PROMPT.md §6.6).
 //

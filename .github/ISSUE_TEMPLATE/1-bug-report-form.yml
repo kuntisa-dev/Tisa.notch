@@ -30,7 +30,7 @@ body:
   - type: input
     id: version
     attributes:
-      label: Tisa Dynamic Island Version
+      label: Super Notch Version
       description: >-
         Which version are you running? (Click the sparkle icon in the menu bar >
         Settings > About.)
@@ -50,7 +50,7 @@ body:
       label: Music Source? (If relevant)
       description: >-
         If this issue is related to music, what music source did you select in
-        Tisa Dynamic Island settings?
+        Super Notch settings?
       options:
         - Now Playing
         - Apple Music

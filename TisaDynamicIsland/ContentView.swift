@@ -25,8 +25,10 @@ struct ContentView: View {
     @ObservedObject var downloadMonitor = DownloadMonitor.shared
     @ObservedObject var tabEditor = TabBarEditor.shared
     @ObservedObject var routineReminders = RoutineReminders.shared
-    /// When Santa's wave, the Halloween spider or the Khmer New Year goodbye starts on this notch (each display has its own).
+    /// When Santa's wave, the Halloween spider, the Khmer New Year goodbye or a hero's exit starts on this notch (each display has its own).
     @State private var farewellStart: Date?
+    /// The hero who leaves with its power next time; it changes on every close.
+    @State private var farewellHero: AvengersHero = .thor
     @State private var hoverTask: Task<Void, Never>?
     @State private var isHovering: Bool = false
     @State private var anyDropDebounceTask: Task<Void, Never>?
@@ -45,7 +47,8 @@ struct ContentView: View {
     @Default(.showNotHumanFace) var showNotHumanFace
 
     @Default(.tisaGlassStyle) var tisaGlassStyle
-    @Default(.notchTheme) var notchTheme
+    @ActiveNotchTheme private var notchTheme
+    @Default(.starterAccent) private var starterAccent
     @Default(.themeSetsAccent) var themeSetsAccent
     @Default(.cardGlassChoice) var cardGlassChoice
     @Default(.themeColorIcons) var themeColorIcons
@@ -54,6 +57,8 @@ struct ContentView: View {
     @Default(.christmasLevel) var christmasLevel
     @Default(.khmerNewYearLevel) var khmerNewYearLevel
     @Default(.halloweenLevel) var halloweenLevel
+    @Default(.avengersLevel) var avengersLevel
+    @Default(.avengersHeroes) var avengersHeroes
 
     // Shared interactive spring for movement/resizing to avoid conflicting animations
     private let animationSpring = Animation.interactiveSpring(response: 0.38, dampingFraction: 0.8, blendDuration: 0)
@@ -96,9 +101,22 @@ struct ContentView: View {
         return true
     }
 
+    /// A hero leaves with its power as the notch closes: Avengers at Full.
+    private var showsHeroExit: Bool {
+        season == .avengers && avengersLevel == .full
+    }
+
+    /// The hero after `farewellHero` among the portraits shown in the header, or among all three when none are.
+    private var nextFarewellHero: AvengersHero {
+        let pool = avengersHeroes.isEmpty ? AvengersHero.allCases : avengersHeroes
+        var hero = farewellHero.next
+        while !pool.contains(hero) { hero = hero.next }
+        return hero
+    }
+
     /// An in-progress (or just-finished) browser download takes the closed notch over the music activity.
     private var showDownloadActivity: Bool {
-        Defaults[.enableDownloadListener]
+        ProAccess.shared.isPro && Defaults[.enableDownloadListener]
             && vm.notchState == .closed
             && !vm.hideOnClosed
             && !coordinator.expandingView.show
@@ -141,7 +159,7 @@ struct ContentView: View {
             VStack(spacing: 0) {
                 let mainLayout = NotchLayout()
                     // A new theme redraws everything, so the accent color changes everywhere at once.
-                    .id("\(notchTheme.rawValue)-\(themeSetsAccent)-\(cardGlassChoice.rawValue)-\(themeColorIcons)-\(textOnGlass.rawValue)")
+                    .id("\(ProAccess.shared.isPro)-\(starterAccent)-\(notchTheme.rawValue)-\(themeSetsAccent)-\(cardGlassChoice.rawValue)-\(themeColorIcons)-\(textOnGlass.rawValue)")
                     // The notch's letters are SF Pro Rounded on every theme, open and closed (NotchType).
                     .fontDesign(.rounded)
                     .frame(alignment: .top)
@@ -169,6 +187,12 @@ struct ContentView: View {
                         if vm.notchState == .closed, let start = farewellStart, showsSeasonLights,
                            khmerNewYearLevel.shows(.goodbye, in: season) {
                             KhmerNewYearGoodbye(start: start, topCornerRadius: topCornerRadius)
+                        }
+                    }
+                    .background(alignment: .bottomTrailing) {
+                        // A hero leaving with its power beside the closed notch.
+                        if vm.notchState == .closed, let start = farewellStart, showsSeasonLights, showsHeroExit {
+                            AvengersExit(hero: farewellHero, start: start, topCornerRadius: topCornerRadius)
                         }
                     }
                     .background(alignment: .topLeading) {
@@ -290,12 +314,13 @@ struct ContentView: View {
                                 isHovering = false
                             }
                         }
-                        // Santa waves goodbye, the spider drops, or the girl waves, as the notch closes,
-                        // where the closed-notch lights show.
+                        // Santa waves goodbye, the spider drops, the girl waves, or a hero uses its power,
+                        // as the notch closes, where the closed-notch lights show.
                         if newState == .closed && showsSeasonLights
                             && (christmasLevel.shows(.goodbyeWave, in: season) || halloweenLevel.shows(.spiderDrop, in: season)
-                                || khmerNewYearLevel.shows(.goodbye, in: season))
+                                || khmerNewYearLevel.shows(.goodbye, in: season) || showsHeroExit)
                             && DecorationScene.shared.motionAllowed {
+                            if showsHeroExit { farewellHero = nextFarewellHero }
                             farewellStart = Date().addingTimeInterval(0.35)
                         } else if newState == .open {
                             farewellStart = nil
@@ -303,7 +328,7 @@ struct ContentView: View {
                     }
                     .task(id: farewellStart) {
                         guard let start = farewellStart else { return }
-                        try? await Task.sleep(for: .seconds(start.timeIntervalSinceNow + max(GoodbyeWave.duration, SpiderDrop.duration)))
+                        try? await Task.sleep(for: .seconds(start.timeIntervalSinceNow + max(GoodbyeWave.duration, SpiderDrop.duration, HeroExit.duration)))
                         if farewellStart == start { farewellStart = nil }
                     }
                     .onChange(of: vm.isBatteryPopoverActive) {
@@ -491,12 +516,16 @@ struct ContentView: View {
               .zIndex(2)
             if vm.notchState == .open {
                 VStack {
-                    if tabEditor.isEditing {
+                    if !ProAccess.shared.isPro && coordinator.currentView.needsPro {
+                        ProPreview(page: coordinator.currentView.previewPage, title: coordinator.currentView.title)
+                    } else if ProAccess.shared.isPro && tabEditor.isEditing {
                         TabEditView()
                     } else {
                     switch coordinator.currentView {
                     case .home:
-                        if Defaults[.tisaHome] {
+                        if !ProAccess.shared.isPro {
+                            FreeHome()
+                        } else if Defaults[.tisaHome] {
                             TisaHomeView()
                         } else {
                             NotchHomeView(albumArtNamespace: albumArtNamespace)
@@ -524,13 +553,13 @@ struct ContentView: View {
                 }
                 .overlayPreferenceValue(DecorationCardsKey.self, alignment: .topLeading) { cards in
                     // The season's decorations on every tab's cards (Home draws its own from its grid).
-                    if !(coordinator.currentView == .home && Defaults[.tisaHome]) && !tabEditor.isEditing {
+                    if !(ProAccess.shared.isPro && coordinator.currentView == .home && Defaults[.tisaHome]) && !tabEditor.isEditing {
                         SeasonalPageOverlay(anchors: cards)
                     }
                 }
                 .overlay {
                     // A due routine covers the tab until it is answered.
-                    if routineReminders.current != nil {
+                    if ProAccess.shared.isPro && routineReminders.current != nil {
                         RoutinePopout()
                     }
                 }
@@ -632,7 +661,7 @@ struct ContentView: View {
                 )
 
             HStack {
-                if useMusicVisualizer {
+                if ProAccess.shared.isPro && useMusicVisualizer {
                     Rectangle()
                         .fill(
                             Defaults[.coloredSpectrogram]

@@ -1,6 +1,6 @@
 //
 //  DecorationTestsMain.swift
-//  Tisa Dynamic Island
+//  Super Notch
 //
 //  Runs the seasonal decorations' logic tests: what the seasons share (which one shows, the
 //  treats), then Christmas and Halloween. Run with Scripts/test-decorations.sh.
@@ -41,6 +41,7 @@ struct DecorationTests {
         rimPowers()
         heroArtworkRoutes()
         builtInWalkers()
+        heroExits()
         livePortraits()
         stayIsConfigurable()
         treatPile()
@@ -194,7 +195,48 @@ struct DecorationTests {
             check(frames[3].rows != frames[0].rows && frames[4].rows != frames[3].rows, "the power has two frames of its own")
             check(frames[5].rows.suffix(2).allSatisfy { !$0.contains(where: { $0 != "." && $0 != "k" }) },
                   "the jump tucks the legs up")
+            let exits = hero.exitFrames
+            check(exits.count == (hero == .thor ? 7 : 6), "Thor alone has a throwing frame")
+            check(exits.allSatisfy { $0.width == 18 && $0.height == 20 }, "exit frames share the walkers' size")
+            check(exits.allSatisfy { letters($0).isSubset(of: AvengersHero.palette.keys) }, "every exit colour is in the palette")
         }
+        let thrown = AvengersHero.thor.exitFrames[6]
+        check(thrown.rows != AvengersHero.thor.exitFrames[0].rows, "the throwing frame differs from standing")
+        check(!thrown.rows[12...13].joined().contains("m"), "the thrown hammer has left his hip")
+        let order = AvengersHero.allCases
+        check(order.map(\.next) == Array(order.dropFirst()) + [order[0]], "the exits go round all three")
+    }
+
+    static func heroExits() {
+        func poses(_ hero: AvengersHero) -> [(TimeInterval, HeroExitPose)] {
+            stride(from: 0.0, through: HeroExit.duration, by: 0.02).compactMap { t in HeroExit.pose(for: hero, at: t).map { (t, $0) } }
+        }
+        for hero in AvengersHero.allCases {
+            check(HeroExit.pose(for: hero, at: -0.01) == nil && HeroExit.pose(for: hero, at: HeroExit.duration + 0.01) == nil,
+                  "nothing outside the exit")
+            let all = poses(hero)
+            check(all.allSatisfy { $0.1.frame < hero.exitFrames.count }, "every frame exists")
+            let first = all.first!.1, last = all.last!.1
+            check(first.offset <= -1 || first.opacity == 0, "starts hidden")
+            check(last.offset <= -1 || last.opacity == 0, "ends hidden")
+            check(all.contains { $0.1.cast != nil }, "uses its power")
+            check(all.allSatisfy { $0.1.cast.map { (0...1).contains($0) } ?? true }, "the power plays from 0 to 1")
+        }
+        let strange = poses(.doctorStrange)
+        check(strange.first { $0.1.portal > 0.9 }!.0 < strange.first { $0.1.opacity > 0.9 }!.0, "the portal opens before he steps out")
+        check(strange.last { $0.1.portal > 0.9 }!.0 > strange.last { $0.1.opacity > 0.9 }!.0, "it closes after he steps back in")
+        check(strange.filter { $0.1.cast != nil }.allSatisfy { $0.1.opacity == 1 && $0.1.frame >= 3 }, "he casts in plain sight")
+        let iron = poses(.ironMan)
+        check(iron.contains { $0.1.beam != nil } && iron.allSatisfy { $0.1.jets }, "flies on his jets and fires")
+        check(iron.filter { $0.1.beam != nil }.allSatisfy { $0.1.cast != nil }, "the beam leaves from the charged palm")
+        check(iron.last { $0.1.opacity > 0 }!.1.lift > 30, "blasts off upward")
+        let thor = poses(.thor)
+        let flying = thor.filter { $0.1.hammer != nil }
+        check(flying.allSatisfy { $0.1.frame == 6 }, "empty-handed while the hammer flies")
+        check(flying.contains { $0.1.hammer! > 0.95 } && flying.last!.1.hammer! < 0.1, "the hammer goes out and comes back")
+        check(thor.filter { $0.1.cast != nil }.allSatisfy { $0.1.frame == 3 && $0.1.hammer == nil },
+              "lightning strikes the caught hammer")
+        check(thor.first { $0.1.cast != nil }!.0 > flying.last!.0, "the bolt comes after the catch")
     }
 
     static func livePortraits() {

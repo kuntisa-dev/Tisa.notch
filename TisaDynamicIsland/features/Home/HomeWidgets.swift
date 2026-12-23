@@ -48,12 +48,12 @@ struct HomeWidgetView: View {
 
 // MARK: - Now playing
 
-private struct NowPlayingBox: View {
+struct NowPlayingBox: View {
     let size: HomeBoxSize
     @ObservedObject private var music = MusicManager.shared
     @Default(.enableLyrics) private var enableLyrics
     @Default(.largeNotch) private var largeNotch
-    @Default(.notchTheme) private var theme
+    @ActiveNotchTheme private var theme
     @Default(.themeGlowTiles) private var glowTiles
 
     /// Themes with glowing tiles put the controls on their own glass bar.
@@ -92,7 +92,7 @@ private struct NowPlayingBox: View {
 
     private var player: some View {
         VStack(alignment: .leading, spacing: 0) {
-            if enableLyrics && music.showsLyrics && hasLastSong {
+            if ProAccess.shared.isPro && enableLyrics && music.showsLyrics && hasLastSong {
                 LiveLyricsView(music: music)
                     .frame(height: artSize)
             } else {
@@ -170,17 +170,29 @@ private struct NowPlayingBox: View {
             Spacer(minLength: 0)
             controlButton("forward.fill", size: 15, help: "Next") { music.nextTrack() }
             Spacer(minLength: 0)
-            Button { enableLyrics.toggle() } label: {
-                let accent = Defaults[.themeColorIcons] ? NotchInk.label : Ink.control
-                Image(systemName: enableLyrics ? "quote.bubble.fill" : "quote.bubble")
-                    .font(.system(size: 14, weight: .semibold))
-                    .foregroundStyle(enableLyrics ? accent : Ink.control)
-                    .frame(width: 28, height: 28)
-                    .background(Circle().fill(accent.opacity(enableLyrics ? 0.15 : 0)))
+            if !ProAccess.shared.isPro {
+                Button { SettingsWindowController.shared.showPro() } label: {
+                    Image(systemName: "quote.bubble")
+                        .frame(width: 28, height: 28)
+                        .overlay(alignment: .bottomTrailing) {
+                            Image(systemName: "lock.fill").font(.system(size: 9)).foregroundStyle(TisaPalette.gold)
+                        }
+                }
+                .buttonStyle(GlassPressStyle())
+                .help("Unlock live lyrics with Pro")
+            } else {
+                Button { enableLyrics.toggle() } label: {
+                    let accent = Defaults[.themeColorIcons] ? NotchInk.label : Ink.control
+                    Image(systemName: enableLyrics ? "quote.bubble.fill" : "quote.bubble")
+                        .font(.system(size: 14, weight: .semibold))
+                        .foregroundStyle(enableLyrics ? accent : Ink.control)
+                        .frame(width: 28, height: 28)
+                        .background(Circle().fill(accent.opacity(enableLyrics ? 0.15 : 0)))
+                }
+                .buttonStyle(GlassPressStyle())
+                .accessibilityLabel(enableLyrics ? "Hide live lyrics" : "Show live lyrics")
+                .help(enableLyrics ? "Hide live lyrics" : "Show synced lyrics")
             }
-            .buttonStyle(GlassPressStyle())
-            .accessibilityLabel(enableLyrics ? "Hide live lyrics" : "Show live lyrics")
-            .help(enableLyrics ? "Hide live lyrics" : "Show synced lyrics")
             Spacer(minLength: 0)
             controlButton("arrow.up.forward.app", size: 13, help: "Open the music app") { music.openMusicApp() }
         }
@@ -214,7 +226,7 @@ private struct MusicProgress: View {
     @State private var dragFraction: Double?
 
     var body: some View {
-        let fill = Defaults[.notchTheme] == .classic ? Color.white : Color.effectiveAccent
+        let fill = NotchTheme.current == .classic ? Color.white : Color.effectiveAccent
         return TimelineView(.playbackProgress(music, dragging: dragFraction != nil)) { context in
             let duration = max(music.songDuration, 0)
             let position = min(duration, music.estimatedPlaybackPosition(at: context.date))

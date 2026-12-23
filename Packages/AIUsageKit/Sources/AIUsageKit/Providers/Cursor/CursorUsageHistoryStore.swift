@@ -89,6 +89,6 @@ struct CursorUsageHistoryStore: Sendable {
 
     private static var defaultDirectory: URL {
         FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-            .appendingPathComponent("Tisa Dynamic Island/AIUsage/cursor-usage-history", isDirectory: true)
+            .appendingPathComponent("Super Notch/AIUsage/cursor-usage-history", isDirectory: true)
     }
 }

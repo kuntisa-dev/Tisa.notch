@@ -1,6 +1,6 @@
 //
 //  FanStudioView.swift
-//  Tisa Fan Studio
+//  Super Notch Fan Studio
 //
 //  The main window: a sidebar of sections and the selected detail view.
 //  Deliberately plain — the app is a menu-bar utility, so the window is a monitoring
@@ -95,7 +95,7 @@ struct ThermalOverview: View {
                     .frame(width: 46, height: 46)
                     .background(.teal.opacity(0.12), in: RoundedRectangle(cornerRadius: 13))
                 VStack(alignment: .leading, spacing: 4) {
-                    Text("Tisa Fan Studio").font(.system(size: 23, weight: .semibold))
+                    Text("Super Notch Fan Studio").font(.system(size: 23, weight: .semibold))
                     Text("Live cooling and temperature monitor")
                         .font(.callout)
                         .foregroundStyle(.secondary)

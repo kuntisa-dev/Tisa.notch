@@ -191,7 +191,7 @@ final class AppContainer {
                 errors: dataStore.providerErrors
             )
         })
-        // The read-only HTTP usage API on 127.0.0.1:6736 stays off inside Tisa Dynamic Island.
+        // The read-only HTTP usage API on 127.0.0.1:6736 stays off inside Super Notch.
         // Become the notification-center delegate so banners show while frontmost — a menu-bar accessory
         // effectively always is. Notification authorization is requested the first time a trigger is
         // turned on in Settings, not at launch — triggers default off. No-op under tests.

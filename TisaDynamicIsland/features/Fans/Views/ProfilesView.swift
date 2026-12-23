@@ -1,6 +1,6 @@
 //
 //  ProfilesView.swift
-//  Tisa Fan Studio
+//  Super Notch Fan Studio
 //
 //  R5/R6: many custom profiles with one-click switching, plus the two immutable
 //  built-ins (PROMPT.md §6.4).
@@ -101,7 +101,7 @@ struct ProfilesView: View {
                 set: { newValue in deferToNextRunLoop { env.profiles.applyAtLaunch = newValue } }
             ))
             .toggleStyle(.switch)
-            .help("Re-apply the active profile automatically when Tisa Fan Studio starts")
+            .help("Re-apply the active profile automatically when Super Notch Fan Studio starts")
         }
         .padding(.horizontal, 12)
         .padding(.vertical, 8)

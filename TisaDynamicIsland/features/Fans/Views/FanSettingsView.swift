@@ -1,6 +1,6 @@
 //
 //  FanSettingsView.swift
-//  Tisa Fan Studio
+//  Super Notch Fan Studio
 //
 //  PROMPT.md §6.6. General preferences, the helper install/uninstall flow, and the
 //  expert section (collapsed by default) that holds the genuinely dangerous switches.
@@ -120,7 +120,7 @@ struct FanSettingsView: View {
 
     private var about: some View {
         Form {
-            Section("Tisa Fan Studio") {
+            Section("Super Notch Fan Studio") {
                 LabeledContent("Version") {
                     Text("\(Bundle.main.shortVersion) (\(Bundle.main.buildVersion))")
                 }

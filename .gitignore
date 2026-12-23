@@ -57,3 +57,9 @@ build/
 # Python caches
 __pycache__/
 *.py[cod]
+
+# Private redeem-code issuer (keep outside the repository)
+issuer.key
+
+# Independent private Sites checkout, separate from the macOS app repository
+/ActivationService/

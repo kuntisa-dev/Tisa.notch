@@ -164,7 +164,13 @@ enum NotchTheme: String, CaseIterable, Identifiable, Codable, Defaults.Serializa
         }
     }
 
-    static var current: NotchTheme { Defaults[.notchTheme] }
+    static var current: NotchTheme { ProAccess.shared.isPro ? Defaults[.notchTheme] : .classic }
+}
+
+@propertyWrapper
+struct ActiveNotchTheme: DynamicProperty {
+    @Default(.notchTheme) private var stored
+    var wrappedValue: NotchTheme { ProAccess.shared.isPro ? stored : .classic }
 }
 
 /// Settings › Themes › Card glass.
@@ -247,7 +253,7 @@ extension Notification.Name {
 enum ThemePicture {
     static var folder: URL {
         let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-        return base.appendingPathComponent("Tisa Dynamic Island/Themes", isDirectory: true)
+        return base.appendingPathComponent("Super Notch/Themes", isDirectory: true)
     }
 
     /// The picture's file name. My Picture keeps its original setting; the others share a dictionary.

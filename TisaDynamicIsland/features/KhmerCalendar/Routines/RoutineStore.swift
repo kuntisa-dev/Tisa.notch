@@ -3,7 +3,7 @@
 //  TisaDynamicIsland
 //
 //  The routines and the days they were done. They live in one file on this Mac:
-//  Application Support › Tisa Dynamic Island › Calendar › routines.json.
+//  Application Support › Super Notch › Calendar › routines.json.
 //
 
 import Foundation

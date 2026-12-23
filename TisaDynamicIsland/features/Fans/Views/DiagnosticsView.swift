@@ -1,6 +1,6 @@
 //
 //  DiagnosticsView.swift
-//  Tisa Fan Studio
+//  Super Notch Fan Studio
 //
 //  In-app view of the fan-control event ring plus "Export Diagnostics…"
 //  (PROTMPT.md §6.6, §6.7.7). Everything here is local; the app makes no network calls.

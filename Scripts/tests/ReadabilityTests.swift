@@ -1,6 +1,6 @@
 //
 //  ReadabilityTests.swift
-//  Tisa Dynamic Island
+//  Super Notch
 //
 //  The contrast maths behind "easy to read": WCAG luminance and contrast, lifting a theme
 //  colour until it reads on a surface, and blending a tint over a colour. Run with

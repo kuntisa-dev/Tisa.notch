@@ -40,7 +40,7 @@ final class ThemeMediaImporter: ObservableObject {
             case .unsupportedSelection:
                 return "Choose one picture or one video, or a Live Photo's photo and video together."
             case .photosAccessDenied:
-                return "Tisa Dynamic Island isn't allowed to read your Photos library. Allow it in System Settings › Privacy & Security › Photos."
+                return "Super Notch isn't allowed to read your Photos library. Allow it in System Settings › Privacy & Security › Photos."
             case .photoNotFound:
                 return "That item is no longer in your Photos library."
             case .photoUnreadable:

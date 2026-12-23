@@ -13,6 +13,7 @@ struct TabModel: Identifiable {
     let label: String
     let icon: String
     let view: NotchViews
+    var tooltip: String { !ProAccess.shared.isPro && view.needsPro ? "\(label) · Pro preview" : label }
 }
 
 /// Home, then the tabs picked in Edit Tabs that fit next to the camera.
@@ -95,8 +96,12 @@ struct TabSelectionView: View {
         // Right-click the tab bar to choose and order the tabs. (A long press here used to
         // fire on slow clicks and jump into Edit Tabs by accident.)
         .contextMenu {
-            Button(tabEditor.isEditing ? "Done Editing Tabs" : "Edit Tabs…") {
-                withAnimation(.smooth) { tabEditor.setEditing(!tabEditor.isEditing) }
+            if ProAccess.shared.isPro {
+                Button(tabEditor.isEditing ? "Done Editing Tabs" : "Edit Tabs…") {
+                    withAnimation(.smooth) { tabEditor.setEditing(!tabEditor.isEditing) }
+                }
+            } else {
+                Button("Edit Tabs…  ·  Pro") { SettingsWindowController.shared.showPage(.home) }
             }
             ThemeMenu()
         }
@@ -108,7 +113,7 @@ struct TabSelectionView: View {
         HStack(spacing: 2) {
             ForEach(items) { tab in
                 let selected = coordinator.currentView == tab.view
-                TabButton(label: tab.label, icon: tab.icon, selected: selected, horizontalPadding: padding) {
+                TabButton(label: tab.tooltip, icon: tab.icon, selected: selected, horizontalPadding: padding) {
                     select(tab.view)
                 }
                 .frame(height: 24)
@@ -129,7 +134,7 @@ struct TabSelectionView: View {
     private func classicTabs(_ items: [TabModel], padding: CGFloat) -> some View {
         HStack(spacing: 0) {
             ForEach(items) { tab in
-                TabButton(label: tab.label, icon: tab.icon, selected: coordinator.currentView == tab.view, horizontalPadding: padding) {
+                TabButton(label: tab.tooltip, icon: tab.icon, selected: coordinator.currentView == tab.view, horizontalPadding: padding) {
                     select(tab.view)
                 }
                 .frame(height: 26)
@@ -148,7 +153,7 @@ struct TabSelectionView: View {
 }
 
 private struct SelectedTabPill: View {
-    @Default(.notchTheme) private var theme
+    @ActiveNotchTheme private var theme
 
     var body: some View {
         Capsule()

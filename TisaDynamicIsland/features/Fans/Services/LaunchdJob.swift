@@ -1,6 +1,6 @@
 //
 //  LaunchdJob.swift
-//  Tisa Fan Studio
+//  Super Notch Fan Studio
 //
 //  "Does launchd still have our daemon job?" — the one question `SMAppService` cannot
 //  answer, and the one that decides whether the helper is repairable.

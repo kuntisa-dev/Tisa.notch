@@ -20,7 +20,7 @@ struct HUDSurface: ViewModifier {
     @DecorationModes private var seasons
     @Default(.hudLook) private var look
     @Default(.themeGlowTiles) private var glow
-    @Default(.notchTheme) private var theme
+    @ActiveNotchTheme private var theme
     @Default(.cardGlassChoice) private var glass
     var capsule = false
 

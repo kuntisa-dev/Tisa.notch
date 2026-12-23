@@ -67,6 +67,7 @@ enum NotchTab: String, CaseIterable, Identifiable, Codable, Defaults.Serializabl
 
     /// Shelf, Clipboard and Photo Booth can be turned off as features in Settings.
     var isAvailable: Bool {
+        if !ProAccess.shared.isPro && view.needsPro { return true }
         switch self {
         case .shelf: return Defaults[.tisaShelf]
         case .clipboard: return Defaults[.enableClipboardHistory]
@@ -96,7 +97,9 @@ enum NotchTab: String, CaseIterable, Identifiable, Codable, Defaults.Serializabl
 
     /// The tabs the bar shows now, in order.
     static var visible: [NotchTab] {
-        Array(Defaults[.notchTabs].filter(\.isAvailable).prefix(maxVisible))
+        let order: [NotchTab] = ProAccess.shared.isPro ? Defaults[.notchTabs]
+            : [.shelf, .calendar, .clipboard, .aiUsage, .photoBooth, .downloads]
+        return Array(order.filter(\.isAvailable).prefix(maxVisible))
     }
 
     /// In the tab bar now, for the switches in Settings.
@@ -128,7 +131,7 @@ final class TabBarEditor: ObservableObject {
 
     /// Editing holds the notch open, like Edit Home.
     func setEditing(_ editing: Bool) {
-        guard editing != isEditing else { return }
+        guard !editing || ProAccess.shared.isPro, editing != isEditing else { return }
         if editing { HomeEditor.shared.setEditing(false) }
         isEditing = editing
         if editing {

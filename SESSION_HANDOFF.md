@@ -1,9 +1,9 @@
-# Session Handoff — Tisa Dynamic Island
+# Session Handoff — Super Notch
 
 Last updated 2026-11-12. Read `CUSTOM_FEATURES.md` for the full feature list. The project memory file has the owner's preferences.
 
 ## Project
-- The owner's own macOS notch app (proprietary, all rights reserved; see `LICENSE`). Display name "Tisa Dynamic Island"; in code, `TisaDynamicIsland`.
+- The owner's own macOS notch app (proprietary, all rights reserved; see `LICENSE`). Display name "Super Notch"; in code, `TisaDynamicIsland`.
 - Bundle ID `com.kuntisa.tisadynamicisland`. Signing team `PG4QURV7Y5` (free Apple Development certificate).
 - Project `TisaDynamicIsland.xcodeproj`, scheme `TisaDynamicIsland`, branch `master`.
 - **Only 2 commits so far.** About 220 changed or new files are uncommitted, including the whole Khmer calendar. Commit only when the owner asks, and end the message with `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`.
@@ -49,7 +49,7 @@ What it does:
 `features/KhmerCalendar/`:
 - `KhmerCalendarModel`: the shown month and selected day.
 - `Views/`: `KhmerCalendarTab`, `KhmerMonthCard`, `KhmerDayCard`, `DayNoteEditor`.
-- `Services/DayNoteStore`: saves notes to `~/Library/Application Support/Tisa Dynamic Island/Calendar/notes.json`. An unreadable file is renamed `notes-unreadable-<ts>.json`, never overwritten.
+- `Services/DayNoteStore`: saves notes to `~/Library/Application Support/Super Notch/Calendar/notes.json`. An unreadable file is renamed `notes-unreadable-<ts>.json`, never overwritten.
 - `Services/DayNoteAlerts`: notification identifiers `day-note-<uuid>`. Synced at launch from `TisaDynamicIslandApp.applicationDidFinishLaunching`.
 - `Services/NotchTyping`: the notch window's `canBecomeKey` returns `NotchTyping.isActive`, so the notch takes the keyboard only while the note editor is open.
 - `KhmerCalendarSettings.swift`: the page Settings › **Khmer Calendar**. Defaults keys `khmerShowLunarDay`, `khmerShowHolidays`, `khmerShowHolyDays` and `khmerShowEvents` (all default true), plus the note count, alert status and Show in Finder.
@@ -81,17 +81,17 @@ Spec: `docs/superpowers/specs/2026-11-12-khmer-routines-design.md`. Plan: `docs/
 
 ## Other completed features (details in CUSTOM_FEATURES.md)
 - New Home (tiles, stacks, Edit Home) and editable tabs.
-- Tisa Settings window.
+- Super Notch Settings window.
 - Notch themes, including the picture themes Bianconeri, Blue Crystal and Red Night with readable "ink" text, card glass and colour icons.
-- Fans (Tisa Fan Studio, root helper) and AI Usage.
+- Fans (Super Notch Fan Studio, root helper) and AI Usage.
 - Photo Booth and the Khmer stamp booth, clipboard history, download progress, mic mute.
 - Performance pass: idle CPU about 1–2%, about 108 MB of memory.
 
 ## Build and install (one copy only, in /Applications)
 1. Build: `Scripts/build-release.sh` (signed, hardened Release).
 2. Quit the app.
-3. Move the old `/Applications/Tisa Dynamic Island.app` to `~/.Trash`.
-4. Copy the new build in: `ditto build/Build/Products/Release/Tisa\ Dynamic\ Island.app /Applications/`.
+3. Move the old `/Applications/Super Notch.app` to `~/.Trash`.
+4. Copy the new build in: `ditto build/Build/Products/Release/Super\ Notch.app /Applications/`.
 5. Check the signature: `codesign --verify --deep --strict`.
 6. Clean up: `rm -rf build`, and delete any Debug `.app` in DerivedData.
 7. `open` the app.
@@ -103,7 +103,7 @@ The fan helper trusts any build signed by the team, so rebuilding does not requi
 - `LICENSE` is the owner's all-rights-reserved notice. The owner says every upstream author (Boring Notch, Fan Studio, AI Usage, MediaRemoteAdapter, Calendr, DynamicNotchKit, NotchDrop, Parrot, Stats, momentkh) gave permission to use their code as the owner's own, so no third-party notices or credits are kept.
 - The feature is called "AI Usage"; its settings keys use the `aiusage.` prefix (older `openusage.` keys are moved on launch). No analytics or telemetry.
 - Don't weaken security: no disable-library-validation, and no loosening the helper checks.
-- No copyrighted characters or celebrity likenesses in app code. The owner's photos stay in `~/Library/Application Support/Tisa Dynamic Island/Themes/`, never in the app bundle.
+- No copyrighted characters or celebrity likenesses in app code. The owner's photos stay in `~/Library/Application Support/Super Notch/Themes/`, never in the app bundle.
 - The owner likes to design on the artifact canvas first (https://claude.ai/artifact/AQULZMQUftLXKsjLnigx2e), then say "build it". Explain things plainly.
 
 ## Known issues and unverified

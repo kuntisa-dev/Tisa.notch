@@ -1,6 +1,6 @@
 //
 //  FansView.swift
-//  Tisa Fan Studio
+//  Super Notch Fan Studio
 //
 //  R2-R4: every detected fan with Min/Current/Max and its mode, plus the controls to
 //  pin a constant RPM or attach a sensor-based curve (PROMPT.md §6.2).
@@ -208,7 +208,7 @@ struct FanCardView: View {
     private var autoSection: some View {
         VStack(alignment: .leading, spacing: 6) {
             readouts
-            Text("macOS controls this fan. Tisa Fan Studio only reads it.")
+            Text("macOS controls this fan. Super Notch Fan Studio only reads it.")
                 .font(.caption)
                 .foregroundStyle(.secondary)
         }

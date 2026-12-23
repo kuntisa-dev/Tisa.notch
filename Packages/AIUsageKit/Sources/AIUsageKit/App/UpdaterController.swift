@@ -1,7 +1,7 @@
 import Foundation
 import Observation
 
-/// Stand-in for the original edition's Sparkle updater. Tisa Dynamic Island updates itself,
+/// Stand-in for the original edition's Sparkle updater. Super Notch updates itself,
 /// so this engine never checks for, offers or installs updates; the update rows and banner stay
 /// hidden because `isActive` is false and no version is ever available.
 @MainActor

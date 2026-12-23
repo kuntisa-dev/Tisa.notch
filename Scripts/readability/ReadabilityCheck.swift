@@ -1,6 +1,6 @@
 //
 //  ReadabilityCheck.swift
-//  Tisa Dynamic Island
+//  Super Notch
 //
 //  Checks that the notch's letters are easy to read on its glass: for each Text on glass choice
 //  (and Dark glow cards), every text style and every theme's label colour is drawn over bright

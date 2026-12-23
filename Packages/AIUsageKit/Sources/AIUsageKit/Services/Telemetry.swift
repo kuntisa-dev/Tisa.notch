@@ -9,7 +9,7 @@ protocol TelemetrySink: AnyObject {
     func flush()
 }
 
-/// Tisa Dynamic Island sends no analytics or crash reports anywhere: every event is dropped here.
+/// Super Notch sends no analytics or crash reports anywhere: every event is dropped here.
 /// (The original edition reported to its author's PostHog project.)
 @MainActor
 final class NoTelemetrySink: TelemetrySink {

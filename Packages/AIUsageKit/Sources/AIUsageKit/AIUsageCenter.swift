@@ -2,7 +2,7 @@
 //  AIUsageCenter.swift
 //  AIUsageKit
 //
-//  The public face of the engine for Tisa Dynamic Island: it starts the providers (on a
+//  The public face of the engine for Super Notch: it starts the providers (on a
 //  first run it turns on the tools that are signed in on this Mac, instead of showing a
 //  welcome window), exposes a small summary per provider for the notch, and hands out the
 //  full dashboard view for the AI Usage window.
@@ -56,7 +56,18 @@ public final class AIUsageCenter {
 
     private init() {}
 
+    private var generation = 0
+
+    public func stop() {
+        generation += 1
+        visibleViews.removeAll()
+        container = nil
+        isReady = false
+        starting = false
+    }
+
     public func start() {
+        let request = generation
         guard !starting else { return }
         starting = true
         AppLog.bootstrap()
@@ -74,8 +85,9 @@ public final class AIUsageCenter {
                 let detected = await FirstRunSeeder.detectLocalProviders(container.providers)
                 container.enablement.seedEnabledProviders(detected)
                 container.onboarding.dismissCustomizeHint()
-                AppLog.info(.config, "first run inside Tisa Dynamic Island: enabled \(detected.sorted())")
+                AppLog.info(.config, "first run inside Super Notch: enabled \(detected.sorted())")
             }
+            guard self.generation == request else { return }
             container.setUsageVisible(!self.visibleViews.isEmpty)
             container.startRefreshing()
             self.container = container

@@ -1,6 +1,6 @@
 //
 //  HalloweenLogicTests.swift
-//  Tisa Dynamic Island
+//  Super Notch
 //
 //  Checks the Halloween decorations' rules: the season dates, what each level includes, the
 //  ghost's float, the spider drop, the witch's path, the cobwebs, leaves, fog and the light

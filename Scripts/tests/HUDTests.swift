@@ -1,6 +1,6 @@
 //
 //  HUDTests.swift
-//  Tisa Dynamic Island
+//  Super Notch
 //
 //  The HUDs' logic: the Segments blocks, the level symbols and percentages, and what kind of
 //  output a device is. Run with Scripts/test-huds.sh.

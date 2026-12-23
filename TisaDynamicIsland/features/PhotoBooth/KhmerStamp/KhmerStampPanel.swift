@@ -27,6 +27,7 @@ final class KhmerStampPanelController: NSObject, NSWindowDelegate {
     }
 
     func show() {
+        guard ProAccess.shared.isPro else { return }
         // Only one camera session at a time: let go of the notch's mirror and Photo Booth tab.
         WebcamManager.shared.stopSession()
         PhotoBoothCamera.shared.stop()
@@ -54,7 +55,7 @@ final class KhmerStampPanelController: NSObject, NSWindowDelegate {
         let panel = KhmerStampWindow(
             contentRect: .zero, styleMask: [.borderless], backing: .buffered, defer: false
         )
-        panel.title = "Tisa Dynamic Island Khmer Photo Booth"
+        panel.title = "Super Notch Khmer Photo Booth"
         panel.isReleasedWhenClosed = false
         panel.isOpaque = false
         panel.backgroundColor = .clear

@@ -30,12 +30,22 @@ extension AvengersHero {
     /// Idle, two steps, two frames using the power, and a jump, the order `HeroAnimationView`
     /// plays them in. 18 × 20 with the outline, so a 30 pt walker draws 1.5 pt per pixel
     /// (3 device pixels on a 2× display).
-    var walkFrames: [PixelSprite] {
+    var walkFrames: [PixelSprite] { Array(exitFrames.prefix(6)) }
+
+    /// The frames `HeroExit` picks from when the notch closes: the six walking frames, and for
+    /// Thor a seventh with his hand out and no hammer, while it's thrown.
+    var exitFrames: [PixelSprite] {
         switch self {
         case .doctorStrange: return Self.strangeWalk
         case .ironMan: return Self.ironWalk
         case .thor: return Self.thorWalk
         }
+    }
+
+    /// The hero after this one, round the three in order.
+    var next: AvengersHero {
+        let all = Self.allCases
+        return all[((all.firstIndex(of: self) ?? 0) + 1) % all.count]
     }
 
     /// The portrait with its eyes shut. Iron Man's faceplate doesn't blink.
@@ -58,18 +68,20 @@ extension AvengersHero {
 
     /// The six frames from a head, a body standing and two bodies using the power, and four
     /// pairs of legs (standing, two steps, tucked for the jump). `power` edits the cast and
-    /// jump frames, for a pose that reaches up past the body.
+    /// jump frames, for a pose that reaches up past the body; `extra` adds frames of the
+    /// standing hero with edits of their own.
     private static func walk(head: [String], body: [String], cast: ([String], [String]),
                              legs: (stand: [String], stepA: [String], stepB: [String], jump: [String]),
-                             power: (up: [Edit], a: [Edit], b: [Edit]) = ([], [], [])) -> [PixelSprite] {
-        [
+                             power: (up: [Edit], a: [Edit], b: [Edit]) = ([], [], []),
+                             extra: [[Edit]] = []) -> [PixelSprite] {
+        ([
             PixelSprite(head + body + legs.stand),
             PixelSprite(head + body + legs.stepA),
             PixelSprite(head + body + legs.stepB),
             PixelSprite(head + cast.0 + legs.stand).patched(power.up + power.a),
             PixelSprite(head + cast.1 + legs.stand).patched(power.up + power.b),
             PixelSprite(head + cast.0 + legs.jump).patched(power.up),
-        ].map { $0.outlined(with: "k") }
+        ] + extra.map { PixelSprite(head + body + legs.stand).patched($0) }).map { $0.outlined(with: "k") }
     }
 
     // MARK: Doctor Strange
@@ -198,7 +210,10 @@ extension AvengersHero {
             jump: ["ra..bbb..bbb..ar", "a..bbb....bbb..a", "..hhhh....hhhh..", "", ""]
         ), power: (up: hammerUp,
                    a: [(2, 15, "C"), (5, 13, "w"), (5, 15, "C")],
-                   b: [(2, 15, "w"), (1, 12, "C"), (5, 13, "C"), (5, 15, "w")]))
+                   b: [(2, 15, "w"), (1, 12, "C"), (5, 13, "C"), (5, 15, "w")]),
+           // Just thrown: the hand reaches out to the right and the hammer has gone from his hip.
+           extra: [[(9, 15, "f"), (10, 13, "r"), (11, 13, "."),
+                    (12, 12, "."), (12, 13, "a"), (12, 14, "r"), (12, 15, "r")]])
     }()
 }
 

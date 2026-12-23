@@ -1,6 +1,6 @@
 //
 //  HelperClient.swift
-//  Tisa Fan Studio
+//  Super Notch Fan Studio
 //
 //  The app's side of the privileged-helper relationship (PROMPT.md §5.3, §6.8):
 //  SMAppService registration/approval, the NSXPCConnection lifecycle, heartbeats, and

@@ -19,7 +19,10 @@ final class AIUsageWindow: NSObject, NSWindowDelegate {
     private var window: NSWindow?
     private let visibilityID = UUID()
 
+    func close() { window?.close() }
+
     func show() {
+        guard ProAccess.shared.isPro else { return }
         AIUsageCenter.shared.start()
         NSApp.setActivationPolicy(.regular)
         let window = self.window ?? makeWindow()

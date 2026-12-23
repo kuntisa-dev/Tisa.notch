@@ -1,6 +1,6 @@
 //
 //  HelperProtocol.swift
-//  SMCKit (linked by BOTH Tisa Dynamic Island and its privileged fan helper)
+//  SMCKit (linked by BOTH Super Notch and its privileged fan helper)
 //
 //  The XPC contract between TisaFanStudio.app and its root launchd daemon
 //  (PROMPT.md §5.3). It lives in `Shared/` on purpose: the interface must be

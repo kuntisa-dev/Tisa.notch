@@ -1,6 +1,6 @@
 //
 //  KhmerNewYearLogicTests.swift
-//  Tisa Dynamic Island
+//  Super Notch
 //
 //  Checks the Khmer New Year decorations' rules: the season dates, what each level includes,
 //  the children's visit and their game of Chol Chhoung, the kite's path, the petals, village

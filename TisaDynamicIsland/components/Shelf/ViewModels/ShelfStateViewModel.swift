@@ -14,6 +14,7 @@ final class ShelfStateViewModel: ObservableObject {
         didSet { ShelfPersistenceService.shared.save(items) }
     }
 
+    @Published private(set) var limitReached = false
     @Published var isLoading: Bool = false
 
     var isEmpty: Bool { items.isEmpty }
@@ -29,12 +30,18 @@ final class ShelfStateViewModel: ObservableObject {
 
     func add(_ newItems: [ShelfItem]) {
         guard !newItems.isEmpty else { return }
+        limitReached = false
         var merged = items
         // Deduplicate by identityKey while preserving order (existing first)
         var seen: Set<String> = Set(merged.map { $0.identityKey })
         for it in newItems {
             let key = it.identityKey
             if !seen.contains(key) {
+                guard ProAccess.shared.canAddShelfItem(count: merged.count) else {
+                    limitReached = true
+                    it.cleanupStoredData()
+                    continue
+                }
                 merged.append(it)
                 seen.insert(key)
             }
@@ -43,6 +50,7 @@ final class ShelfStateViewModel: ObservableObject {
     }
 
     func remove(_ item: ShelfItem) {
+        limitReached = false
         item.cleanupStoredData()
         items.removeAll { $0.id == item.id }
     }

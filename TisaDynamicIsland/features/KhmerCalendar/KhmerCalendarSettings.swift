@@ -126,7 +126,7 @@ struct KhmerCalendarSettings: View {
             } header: {
                 SettingsHeading("Your notes", "note.text")
             } footer: {
-                Text("Add a note from the Calendar tab: click a day, then Add note. Notes stay on this Mac in Application Support › Tisa Dynamic Island › Calendar › notes.json and are not synced. A note with a time and Alert on shows a macOS notification at that time.")
+                Text("Add a note from the Calendar tab: click a day, then Add note. Notes stay on this Mac in Application Support › Super Notch › Calendar › notes.json and are not synced. A note with a time and Alert on shows a macOS notification at that time.")
                     .foregroundStyle(.secondary)
                     .font(.caption)
             }
@@ -232,7 +232,7 @@ struct KhmerCalendarSettings: View {
         } header: {
             SettingsHeading("Routines", "repeat")
         } footer: {
-            Text("Make routines here or with + Routine in the notch's Calendar tab, and tick them in the notch. Today and yesterday can be ticked. Routines stay on this Mac in Application Support › Tisa Dynamic Island › Calendar › routines.json and are not synced.")
+            Text("Make routines here or with + Routine in the notch's Calendar tab, and tick them in the notch. Today and yesterday can be ticked. Routines stay on this Mac in Application Support › Super Notch › Calendar › routines.json and are not synced.")
                 .foregroundStyle(.secondary)
                 .font(.caption)
         }

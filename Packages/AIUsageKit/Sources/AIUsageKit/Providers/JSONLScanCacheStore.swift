@@ -96,7 +96,7 @@ enum JSONLScanCachePaths {
 
     static var defaultDirectory: URL {
         FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-            .appendingPathComponent("Tisa Dynamic Island/AIUsage/log-scan-cache", isDirectory: true)
+            .appendingPathComponent("Super Notch/AIUsage/log-scan-cache", isDirectory: true)
     }
 
     static func identityDirectory(

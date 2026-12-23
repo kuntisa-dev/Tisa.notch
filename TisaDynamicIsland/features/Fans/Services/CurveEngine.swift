@@ -1,6 +1,6 @@
 //
 //  CurveEngine.swift
-//  Tisa Fan Studio
+//  Super Notch Fan Studio
 //
 //  The exact ramp math of PROMPT.md §6.3, plus the fail-safes:
 //

@@ -1,6 +1,6 @@
 //
 //  CurveEditorView.swift
-//  Tisa Fan Studio
+//  Super Notch Fan Studio
 //
 //  Live curve preview for the sensor-based fan mode (PROMPT.md §6.2, §6.3).
 //

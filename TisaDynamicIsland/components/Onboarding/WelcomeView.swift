@@ -25,7 +25,7 @@ struct WelcomeView: View {
                         .aspectRatio(contentMode: .fit)
                         .frame(width: 100, height: 100)
                         .padding(.bottom, 8)
-                    Text("Tisa Dynamic Island")
+                    Text("Super Notch")
                         .font(.system(.largeTitle, design: .default))
                         .fontWeight(.semibold)
                     Text("Welcome")
@@ -61,7 +61,7 @@ struct WelcomeView: View {
                 .padding(.top)
             }
             
-            Text("Made by Tisa")
+            Text("Made by kuntisa-dev")
                 .font(.caption)
                 .foregroundStyle(.secondary)
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)

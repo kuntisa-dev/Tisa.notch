@@ -12,8 +12,8 @@ extension Defaults.Keys {
 
 /// Iron Man's helmet display along the notch's edge: a thin line with chamfered corners, lit
 /// brackets round them, a scale of tick marks and an arc reactor at the bottom. While open, a
-/// scan light runs round it and the reactor breathes; under the closed notch only the line and
-/// a small reactor hang, and no clock runs.
+/// scan light runs round it and the reactor breathes; under the closed notch hangs a smaller
+/// HUD (`AvengersClosedHUD`) whose lit ticks step outward every 1.5 s, with no animation loop.
 struct AvengersRim: View {
     let isOpen: Bool
     let top: CGFloat
@@ -31,8 +31,9 @@ struct AvengersRim: View {
         GeometryReader { proxy in
             let rect = CGRect(origin: .zero, size: proxy.size)
             let hud = isOpen ? HUDFrame(in: rect, top: top, bottom: bottom) : nil
-            let wire = hud?.line ?? NotchString.wirePath(in: rect, isOpen: false, top: top, bottom: bottom)
-            let center = CGPoint(x: rect.midX, y: rect.maxY + (isOpen ? -7 : 5))
+            let closed = isOpen ? nil : AvengersClosedHUD(in: rect, top: top, bottom: bottom)
+            let wire = hud?.line ?? closed?.wire ?? Path()
+            let center = closed?.reactor ?? CGPoint(x: rect.midX, y: rect.maxY - 7)
             ZStack {
                 Canvas { context, _ in
                     var ctx = context
@@ -49,7 +50,22 @@ struct AvengersRim: View {
                         ctx.stroke(hud.brackets, with: .color(lights[2]), style: StrokeStyle(lineWidth: 1.8, lineCap: .square))
                         ctx.stroke(hud.inner, with: .color(lights[0]), style: StrokeStyle(lineWidth: 1, lineCap: .square))
                     }
-                    AvengersArt.reactor(in: context, center: center, size: isOpen ? 1 : 0.62, lights: lights)
+                    AvengersArt.reactor(in: context, center: center, size: isOpen ? 1 : 0.72, lights: lights)
+                }
+                if let closed {
+                    if scene.motionAllowed {
+                        // The closed notch is on screen all day: one step every 1.5 s, no animation loop.
+                        TimelineView(.periodic(from: .now, by: 1.5)) { frame in
+                            let beat = Int(frame.date.timeIntervalSinceReferenceDate / 1.5)
+                            Canvas { context, _ in
+                                closed.draw(in: context, lights: lights, step: beat % AvengersClosedHUD.steps)
+                            }
+                        }
+                    } else {
+                        Canvas { context, _ in
+                            closed.draw(in: context, lights: lights, step: nil)
+                        }
+                    }
                 }
                 if isOpen && scene.motionAllowed {
                     TimelineView(.decorationBeat(ambient: true)) { frame in

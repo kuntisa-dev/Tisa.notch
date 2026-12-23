@@ -30,7 +30,7 @@ public enum FanHardwareMode: Int, Codable, Sendable, CaseIterable {
     public var displayName: String {
         switch self {
         case .auto: return "Auto (macOS)"
-        case .manual: return "Custom (Tisa Fan Studio)"
+        case .manual: return "Custom (Super Notch Fan Studio)"
         case .legacyForced: return "Legacy forced"
         case .system: return "Auto (macOS system mode)"
         case .unknown: return "Unknown"

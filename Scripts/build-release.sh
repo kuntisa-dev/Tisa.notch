@@ -1,8 +1,8 @@
 #!/bin/bash
-# Builds a hardened Release copy of Tisa Dynamic Island, signed with your
+# Builds a hardened Release copy of Super Notch, signed with your
 # Apple Development certificate.
 #
-# The fan helper (Tisa Fan Studio) only accepts this kind of build: it trusts the app
+# The fan helper (Super Notch Fan Studio) only accepts this kind of build: it trusts the app
 # when it is signed by your developer team and refuses builds that allow debugging
 # (Debug builds carry that entitlement). Install it once from Fan Studio's Settings;
 # later rebuilds keep working. (Helpers installed before this change pinned one exact
@@ -28,7 +28,7 @@ xcodebuild -project "$project_dir/TisaDynamicIsland.xcodeproj" -scheme TisaDynam
     -configuration Release -destination "platform=macOS,arch=$(/usr/bin/uname -m)" -derivedDataPath "$build_dir" \
     ONLY_ACTIVE_ARCH=YES CODE_SIGN_IDENTITY=- CODE_SIGN_INJECT_BASE_ENTITLEMENTS=NO -quiet build
 
-app="$build_dir/Build/Products/Release/Tisa Dynamic Island.app"
+app="$build_dir/Build/Products/Release/Super Notch.app"
 
 # Keeps each item's identifier and the entitlements Xcode gave it.
 sign() {
@@ -47,4 +47,4 @@ sign "$app"
 
 /usr/bin/codesign --verify --deep --strict "$app"
 printf 'Built %s\n' "$app"
-printf 'Copy it to /Applications, open it, then set up fan control in Tisa Fan Studio > Settings > Fan Control.\n'
+printf 'Copy it to /Applications, open it, then set up fan control in Super Notch Fan Studio > Settings > Fan Control.\n'

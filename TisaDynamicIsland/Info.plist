@@ -10,7 +10,7 @@
 		<true/>
 	</dict>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>Tisa Dynamic Island mutes and unmutes your microphone from the notch.</string>
+	<string>Super Notch mutes and unmutes your microphone from the notch.</string>
 	<key>SUEnableAutomaticChecks</key>
 	<false/>
 	<key>SUEnableDownloaderService</key>

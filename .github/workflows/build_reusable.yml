@@ -38,7 +38,7 @@ jobs:
       contents: read
     env:
       PROJECT_NAME: TisaDynamicIsland
-      APP_NAME: Tisa Dynamic Island
+      APP_NAME: Super Notch
       EXPORT_METHOD: development
       VERSION_INPUT: ${{ inputs.version }}
       BUILD_NUMBER_INPUT: ${{ inputs.build_number }}

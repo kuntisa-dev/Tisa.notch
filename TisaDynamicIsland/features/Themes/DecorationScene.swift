@@ -23,13 +23,17 @@ struct DecorationModes: DynamicProperty {
     @Default(.khmerNewYearMode) private var khmerNewYear
     @Default(.avengersMode) private var avengers
 
+    @Default(.starterDecoration) private var starter
+
     var wrappedValue: SeasonModes {
-        SeasonModes(christmas: christmas, halloween: halloween, khmerNewYear: khmerNewYear, avengers: avengers)
+        if !ProAccess.shared.isPro { return DecorationPreview.shared.modes(selection: starter) }
+        return SeasonModes(christmas: christmas, halloween: halloween, khmerNewYear: khmerNewYear, avengers: avengers)
     }
 }
 
 extension SeasonModes {
     func store() {
+        guard ProAccess.shared.isPro else { return }
         Defaults[.christmasMode] = christmas
         Defaults[.halloweenMode] = halloween
         Defaults[.khmerNewYearMode] = khmerNewYear

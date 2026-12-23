@@ -26,7 +26,7 @@ struct ShareCardChrome<Content: View>: View {
         HStack(spacing: 6) {
             ProviderIcon(source: .providerMark("aiusage"), inset: 0)
                 .frame(width: 14, height: 14)
-            Text("Tracked with Tisa Dynamic Island")
+            Text("Tracked with Super Notch")
                 .font(.system(size: 12))
                 .foregroundStyle(.secondary)
         }

@@ -1,6 +1,6 @@
 //
 //  SensorsView.swift
-//  Tisa Fan Studio
+//  Super Notch Fan Studio
 //
 //  R1: every temperature (plus voltage/power/current as secondary groups) with its
 //  friendly name, SMC key, live value and unit (PROMPT.md §6.1).

@@ -1,6 +1,6 @@
 //
 //  ProfileStore.swift
-//  Tisa Fan Studio
+//  Super Notch Fan Studio
 //
 //  Profile CRUD + persistence (PROMPT.md §6.4, R5/R6).
 //
@@ -41,7 +41,7 @@ final class ProfileStore: ObservableObject {
         }
         let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
             ?? URL(fileURLWithPath: NSHomeDirectory()).appendingPathComponent("Library/Application Support")
-        return base.appendingPathComponent("Tisa Fan Studio", isDirectory: true)
+        return base.appendingPathComponent("Super Notch Fan Studio", isDirectory: true)
     }
 
     static var profilesURL: URL { directoryURL.appendingPathComponent("profiles.json") }

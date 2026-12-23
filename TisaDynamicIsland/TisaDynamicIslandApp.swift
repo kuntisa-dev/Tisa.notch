@@ -16,79 +16,56 @@ import SwiftUI
 struct TisaDynamicIslandApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) var appDelegate
     @Default(.menubarIcon) var showMenuBarIcon
-    @Environment(\.openWindow) var openWindow
-
-    // No updater until a Tisa appcast and its signing key are configured.
-    private let updaterController: SPUStandardUpdaterController?
-
-    init() {
-        guard let feed = Bundle.main.object(forInfoDictionaryKey: "SUFeedURL") as? String,
-              let url = URL(string: feed), url.scheme == "https", url.host != nil,
-              let key = Bundle.main.object(forInfoDictionaryKey: "SUPublicEDKey") as? String,
-              Data(base64Encoded: key)?.count == 32 else {
-            updaterController = nil
-            return
-        }
-        let controller = SPUStandardUpdaterController(
-            startingUpdater: true, updaterDelegate: nil, userDriverDelegate: nil)
-        updaterController = controller
-        SettingsWindowController.shared.setUpdaterController(controller)
-    }
 
     var body: some Scene {
-        MenuBarExtra("Tisa Dynamic Island", systemImage: "sparkle", isInserted: $showMenuBarIcon) {
-            Button("Settings") {
-                DispatchQueue.main.async {
-                    SettingsWindowController.shared.showWindow()
-                }
-            }
-            .keyboardShortcut(KeyEquivalent(","), modifiers: .command)
-            Button("Khmer Photo Booth") {
-                DispatchQueue.main.async {
-                    KhmerStampPanelController.shared.show()
-                }
-            }
-            Button("AI Usage") {
-                DispatchQueue.main.async {
-                    AIUsageWindow.shared.show()
-                }
-            }
-            Button("Health Monitor") {
-                DispatchQueue.main.async {
-                    appDelegate.openNotchUnderMouse(tab: .healthMonitor)
-                }
-            }
-            Button("Tisa Fan Studio") {
-                DispatchQueue.main.async {
-                    FanStudio.shared.showWindow()
-                }
-            }
-            if let updaterController {
-                CheckForUpdatesView(updater: updaterController.updater)
-            }
-            Divider()
-            Button("Restart Tisa Dynamic Island") {
-                ApplicationRelauncher.restart()
-            }
-            Button("Quit", role: .destructive) {
-                NSApplication.shared.terminate(self)
-            }
-            .keyboardShortcut(KeyEquivalent("Q"), modifiers: .command)
+        MenuBarExtra("Super Notch", systemImage: "sparkle", isInserted: $showMenuBarIcon) {
+            appMenu
         }
+    }
+
+    @ViewBuilder private var appMenu: some View {
+        Button("Settings") {
+            DispatchQueue.main.async {
+                SettingsWindowController.shared.showWindow()
+            }
+        }
+        .keyboardShortcut(KeyEquivalent(","), modifiers: .command)
+        if ProAccess.shared.isPro {
+            Button("Khmer Photo Booth") { DispatchQueue.main.async { KhmerStampPanelController.shared.show() } }
+            Button("AI Usage") { DispatchQueue.main.async { AIUsageWindow.shared.show() } }
+            Button("Health Monitor") { DispatchQueue.main.async { appDelegate.openNotchUnderMouse(tab: .healthMonitor) } }
+            Button("Super Notch Fan Studio") { DispatchQueue.main.async { FanStudio.shared.showWindow() } }
+        } else {
+            Button("Unlock Super Notch Pro…") { SettingsWindowController.shared.showPro() }
+        }
+        if let updaterController = appDelegate.updaterController {
+            CheckForUpdatesView(updater: updaterController.updater)
+        }
+        Divider()
+        Button("Restart Super Notch") {
+            ApplicationRelauncher.restart()
+        }
+        Button("Quit", role: .destructive) {
+            NSApplication.shared.terminate(self)
+        }
+        .keyboardShortcut(KeyEquivalent("Q"), modifiers: .command)
     }
 }
 
-class AppDelegate: NSObject, NSApplicationDelegate {
+@MainActor
+class AppDelegate: NSObject, NSApplicationDelegate, ObservableObject {
+    @Published private(set) var updaterController: SPUStandardUpdaterController?
     /// Runs before anything else reads a setting: the app used to be sandboxed.
     private let migratedSettings: Void = SandboxMigration.run()
+    /// Then moves folders named after the app's old name (Tisa Dynamic Island).
+    private let renamedFolders: Void = RenameMigration.run()
     private let framePacing = WindowFramePacing()
     var statusItem: NSStatusItem?
     var windows: [String: NSWindow] = [:] // UUID -> NSWindow
     var viewModels: [String: TisaViewModel] = [:] // UUID -> TisaViewModel
     var window: NSWindow?
-    let vm: TisaViewModel = .init()
-    @ObservedObject var coordinator = TisaViewCoordinator.shared
-    var quickShareService = QuickShareService.shared
+    private lazy var vm = TisaViewModel()
+    private lazy var coordinator = TisaViewCoordinator.shared
     var whatsNewWindow: NSWindow?
     var timer: Timer?
     var closeNotchTask: Task<Void, Never>?
@@ -106,6 +83,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
 
     /// Fan Studio hands the fans back to macOS before the app quits.
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+        guard ProAccess.shared.isPro || MainActor.assumeIsolated({ FanStudio.shared.isShuttingDown }) else { return .terminateNow }
         MainActor.assumeIsolated {
             FanStudio.shared.stop {
                 // Never reply before .terminateLater has been returned.
@@ -116,6 +94,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func applicationWillTerminate(_ notification: Notification) {
+        NSWorkspace.shared.notificationCenter.removeObserver(self)
         framePacing.stop()
         NotificationCenter.default.removeObserver(self)
         if let observer = screenLockedObserver {
@@ -336,27 +315,85 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         // A copy that was force-quit leaves its music helper (a perl script) running with no owner.
         let cleanup = Process()
         cleanup.executableURL = URL(fileURLWithPath: "/usr/bin/pkill")
-        cleanup.arguments = ["-P", "1", "-f", "Tisa Dynamic Island.app/Contents/Resources/mediaremote-adapter.pl"]
+        cleanup.arguments = ["-P", "1", "-f", "Super Notch.app/Contents/Resources/mediaremote-adapter.pl"]
         try? cleanup.run()
     }
 
-    func applicationDidFinishLaunching(_ notification: Notification) {
-        quitOtherCopies()
-        framePacing.start()
+    private var proServicesStarted = false
+
+    @objc private func didActivatePro(_ notification: Notification) {
+        startProServices()
+    }
+
+    @objc private func didDeactivatePro(_ notification: Notification) {
+        guard proServicesStarted else { return }
+        proServicesStarted = false
+        ClipboardHistoryManager.shared.stop()
+        DownloadMonitor.shared.stop()
+        RecentAppsManager.shared.stop()
+        RoutineReminders.shared.stop()
+        MusicManager.shared.refreshLyrics()
+        AIUsageWindow.shared.close()
+        AIUsageCenter.shared.stop()
+        KhmerStampPanelController.shared.close()
+        FanStudio.shared.pauseForFreeMode()
+    }
+
+    @objc private func updateDevicePresence(_ notification: Notification) {
+        DevicePresence.shared.start()
+    }
+
+    @objc private func checkLicenseOnWake(_ notification: Notification) {
+        Task { @MainActor in await ProAccess.shared.check() }
+    }
+
+    private func startProServices() {
+        guard ProAccess.shared.isPro, !proServicesStarted else { return }
+        proServicesStarted = true
+        DecorationPreview.shared.stop()
         HomeBox.migrateToGridIfNeeded()
-        MainActor.assumeIsolated {
-            HUDEvents.shared.start()
-            FanStudio.shared.start()
-            if Defaults[.notchTabs].contains(.aiUsage) || Defaults[.homeBoxes].contains(where: { $0.members.contains(.aiUsage) }) {
-                AIUsageCenter.shared.start()
-            }
-            // Bring the note alerts back in line with notes.json (a note may have been removed by hand).
-            DayNoteStore.shared.syncAlerts()
-            // After AI Usage, so routine buttons reach the routines and everything else still reaches AI Usage.
-            NotificationRouter.shared.install()
-            RoutineStore.shared.syncBackups()
-            RoutineReminders.shared.start()
+        FanStudio.shared.start()
+        if Defaults[.notchTabs].contains(.aiUsage) || Defaults[.homeBoxes].contains(where: { $0.members.contains(.aiUsage) }) {
+            AIUsageCenter.shared.start()
         }
+        DayNoteStore.shared.syncAlerts()
+        NotificationRouter.shared.install()
+        RoutineStore.shared.syncBackups()
+        RoutineReminders.shared.start()
+        ClipboardHistoryManager.shared.start()
+        DownloadMonitor.shared.start()
+        RecentAppsManager.shared.start()
+        MusicManager.shared.refreshLyrics()
+    }
+
+    private func configureUpdater() {
+        guard let feed = Bundle.main.object(forInfoDictionaryKey: "SUFeedURL") as? String,
+              let url = URL(string: feed), url.scheme == "https", url.host != nil,
+              let key = Bundle.main.object(forInfoDictionaryKey: "SUPublicEDKey") as? String,
+              Data(base64Encoded: key)?.count == 32 else { return }
+        let controller = SPUStandardUpdaterController(
+            startingUpdater: true, updaterDelegate: nil, userDriverDelegate: nil)
+        updaterController = controller
+        SettingsWindowController.shared.setUpdaterController(controller)
+    }
+
+    func applicationDidFinishLaunching(_ notification: Notification) {
+        configureUpdater()
+        quitOtherCopies()
+        _ = QuickShareService.shared
+        framePacing.start()
+        HUDEvents.shared.start()
+        NSWorkspace.shared.notificationCenter.addObserver(self, selector: #selector(checkLicenseOnWake(_:)),
+                                                           name: NSWorkspace.didWakeNotification, object: nil)
+        NotificationCenter.default.addObserver(self, selector: #selector(didDeactivatePro(_:)),
+                                               name: ProAccess.deactivated, object: nil)
+        ProAccess.shared.startMonitoring()
+        DevicePresence.shared.start()
+        NotificationCenter.default.addObserver(self, selector: #selector(updateDevicePresence(_:)),
+                                               name: ProAccess.receiptChanged, object: nil)
+        NotificationCenter.default.addObserver(self, selector: #selector(didActivatePro(_:)),
+                                               name: ProAccess.activated, object: nil)
+        startProServices()
 
         NotificationCenter.default.addObserver(
             self,
@@ -386,8 +423,8 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         NotificationCenter.default.addObserver(
             forName: Notification.Name.automaticallySwitchDisplayChanged, object: nil, queue: nil
         ) { [weak self] _ in
-            guard let self = self, let window = self.window else { return }
             Task { @MainActor in
+                guard let self, let window = self.window else { return }
                 window.alphaValue = self.coordinator.selectedScreenUUID == self.coordinator.preferredScreenUUID ? 1 : 0
             }
         }
@@ -471,7 +508,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
 
         KeyboardShortcuts.onKeyDown(for: .clipboardHistoryPanel) { [weak self] in
             Task { @MainActor in
-                self?.toggleNotchTab(.clipboard, enabled: Defaults[.enableClipboardHistory])
+                self?.toggleNotchTab(.clipboard, enabled: !ProAccess.shared.isPro || Defaults[.enableClipboardHistory])
             }
         }
 
@@ -544,11 +581,6 @@ class AppDelegate: NSObject, NSApplicationDelegate {
 
         setupDragDetectors()
 
-        // New features: start background watchers (each respects its own setting).
-        ClipboardHistoryManager.shared.start()
-        DownloadMonitor.shared.start()
-        RecentAppsManager.shared.start()
-
         if coordinator.firstLaunch {
             DispatchQueue.main.async {
                 self.showOnboardingWindow()
@@ -569,6 +601,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     /// shortcut again closes it; pressing the other one switches the mode.
     @MainActor
     func togglePhotoBooth(in mode: PhotoBoothMode) {
+        guard ProAccess.shared.isPro else { return toggleNotchTab(.photoBooth, enabled: true) }
         guard Defaults[.enablePhotoBooth] else {
             // Without the tab, the Khmer Photo Booth still has its own window.
             if mode == .booth {

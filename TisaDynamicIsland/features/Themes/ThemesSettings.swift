@@ -16,6 +16,7 @@ enum ThemeSwitcher {
     /// Picks a theme. A picture theme asks for its picture the first time.
     @MainActor
     static func select(_ theme: NotchTheme) {
+        guard ProAccess.shared.isPro else { return SettingsWindowController.shared.showPro() }
         if theme.usesPicture && ThemePicture.image(for: theme) == nil {
             ThemePicture.choose(for: theme)
             return
@@ -35,24 +36,33 @@ struct ThemeMenu: View {
         let modes = seasonModes
         let season = modes.current()
         Menu("Theme") {
-            // Classic alone needs no heading of its own.
-            ForEach(NotchTheme.Family.allCases, id: \.self) { family in
-                if family == .classic {
-                    themeButtons(family.themes)
-                } else {
-                    Section(family.title) { themeButtons(family.themes) }
+            if !ProAccess.shared.isPro {
+                ForEach(Season.allCases.filter(\.includedInFree), id: \.self) { item in
+                    Toggle(item.title, isOn: Binding(get: { season == item }, set: {
+                        DecorationPreview.shared.select($0 ? item : nil)
+                    }))
                 }
+                Button("Preview Pro decorations…") { SettingsWindowController.shared.showPage(.themes) }
+            } else {
+                // Classic alone needs no heading of its own.
+                ForEach(NotchTheme.Family.allCases, id: \.self) { family in
+                    if family == .classic {
+                        themeButtons(family.themes)
+                    } else {
+                        Section(family.title) { themeButtons(family.themes) }
+                    }
+                }
+                Divider()
+                // On for one season sets the others' On back to Automatic, so only one shows.
+                ForEach(Season.allCases, id: \.self) { item in
+                    Toggle("\(item.title) Decorations", isOn: Binding(
+                        get: { season == item },
+                        set: { modes.setting(item, to: $0 ? .on : .off).store() }
+                    ))
+                }
+                Divider()
+                Button("Choose Picture or Video…") { ThemePicture.choose(for: current.usesPicture ? current : .myPicture) }
             }
-            Divider()
-            // On for one season sets the others' On back to Automatic, so only one shows.
-            ForEach(Season.allCases, id: \.self) { item in
-                Toggle("\(item.title) Decorations", isOn: Binding(
-                    get: { season == item },
-                    set: { modes.setting(item, to: $0 ? .on : .off).store() }
-                ))
-            }
-            Divider()
-            Button("Choose Picture or Video…") { ThemePicture.choose(for: current.usesPicture ? current : .myPicture) }
         }
     }
 
@@ -352,7 +362,7 @@ struct ThemesSettings: View {
     private var pictureDetail: String {
         guard ThemePicture.file(for: current) != nil else { return "None chosen yet: a picture, a Live Photo or a video" }
         guard let motion = ThemePicture.motion(for: current) else {
-            return "A copy is kept in Application Support › Tisa Dynamic Island › Themes"
+            return "A copy is kept in Application Support › Super Notch › Themes"
         }
         let what = motion.loops
             ? "Video: loops silently while the notch is open"
@@ -468,7 +478,7 @@ struct ThemesSettings: View {
 }
 
 /// A season's logo: a piece of its own pixel art on a dark square in the season's colours.
-private struct SeasonLogo: View {
+struct SeasonLogo: View {
     let season: Season
     @Environment(\.displayScale) private var displayScale
 
@@ -506,7 +516,7 @@ private struct SeasonLogo: View {
 }
 
 /// A little open notch dressed in the theme, with pretend tabs and tiles.
-private struct ThemeCard: View {
+struct ThemeCard: View {
     let theme: NotchTheme
     let selected: Bool
     let choose: () -> Void
@@ -542,7 +552,7 @@ private struct ThemeCard: View {
         .contentShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
         .onTapGesture(perform: choose)
         .onHover { inside in withAnimation(.smooth(duration: 0.15)) { hovering = inside } }
-        .help("Use \(theme.title)")
+        .help(ProAccess.shared.isPro ? "Use \(theme.title)" : "Unlock \(theme.title) with Pro")
     }
 
     private var preview: some View {

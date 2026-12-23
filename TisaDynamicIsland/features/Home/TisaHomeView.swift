@@ -30,7 +30,7 @@ final class HomeEditor: ObservableObject {
 
     /// Editing holds the notch open, so it doesn't close while you drag or pick.
     func setEditing(_ editing: Bool) {
-        guard editing != isEditing else { return }
+        guard !editing || ProAccess.shared.isPro, editing != isEditing else { return }
         if editing { TabBarEditor.shared.setEditing(false) }
         isEditing = editing
         if editing {
@@ -1177,7 +1177,7 @@ enum HomeStyle {
 
 struct HomeCardModifier: ViewModifier {
     var highlight: Color?
-    @Default(.notchTheme) private var theme
+    @ActiveNotchTheme private var theme
     @Default(.themeGlowTiles) private var glowTiles
     @Default(.cardGlassChoice) private var glassChoice
 

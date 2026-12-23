@@ -1,0 +1,241 @@
+import assert from "node:assert/strict";
+import {generateKeyPairSync,createHash,randomBytes} from "node:crypto";
+import {mkdtempSync,rmSync} from "node:fs";
+import {tmpdir} from "node:os";
+import {join} from "node:path";
+import {createInterface} from "node:readline";
+import {spawn} from "node:child_process";
+import {licenses} from "../Dashboard/licenses.mjs";
+import {start} from "../Dashboard/server.mjs";
+
+const folder = mkdtempSync(join(tmpdir(),"notch-tests-"));
+const {privateKey:key,publicKey} = generateKeyPairSync("ed25519");
+const pub = publicKey.export({type:"spki",format:"der"}).subarray(-32).toString("base64");
+let store = licenses({key,folder});
+let server, browser;
+
+async function redeem(code) {
+  const client = spawn(process.argv[2],[pub],{stdio:["pipe","ignore","inherit"]});
+  const finished = new Promise((resolve,reject) => {
+    client.once("exit",status => status===0 ? resolve() : reject(Error("Swift redemption failed")));
+    client.once("error",reject);
+  });
+  client.stdin.end(code+"\n");
+  await finished;
+}
+try {
+  const app = await start(store);
+  server = app.server;
+  const origin = new URL(app.url).origin;
+  const authorization = "Bearer " + new URL(app.url).hash.slice(1);
+  const post = (path,body,extra={}) => fetch(origin+path,{method:"POST",headers:{
+    "Content-Type":"application/json",origin,authorization,...extra
+  },body:JSON.stringify(body)});
+  assert.equal((await post("/api/list",{},{authorization:"Bearer invalid"})).status,403);
+  assert.equal((await post("/api/create",{note:""},{origin:"https://example.invalid"})).status,403);
+  assert.equal((await post("/api/create",{note:"a".repeat(100)})).status,400);
+  assert.equal((await post("/v2/inventory",{})).status,404);
+  assert.equal((await post("/v2/issue",{})).status,404);
+  assert.equal((await post("/api/list",{})).status,200);
+  if (process.env.PLAYWRIGHT_PATH) {
+    const {chromium} = await import(process.env.PLAYWRIGHT_PATH+"/index.mjs");
+    browser = await chromium.launch({headless:true});
+    const page = await browser.newPage({viewport:{width:1260,height:920},permissions:["clipboard-read","clipboard-write"]});
+    page.setDefaultTimeout(5000);
+    const errors = [];
+    page.on("pageerror",e=>errors.push(e.message));
+    await page.goto(app.url);
+    await page.waitForSelector("#newCode:enabled",{timeout:5000}).catch(async e=>{ console.log(errors,await page.textContent("#error")); throw e; });
+    await page.waitForTimeout(200);
+    assert(await page.locator("#newCode use").evaluate(el=>el.getBBox().width>0));
+    await page.screenshot({path:"build/Private/dashboard-empty.png"});
+    await page.click("#newCode");
+    assert.deepEqual(await page.locator("#plans label").allTextContents(),["1 week","1 month","Lifetime"]);
+    assert(await page.isChecked('input[value="lifetime"]'));
+    await page.check('input[value="week"]');
+    assert((await page.textContent("#terms")).includes("Seven days"));
+    await page.check('input[value="month"]');
+    assert((await page.textContent("#terms")).includes("calendar month"));
+    await page.screenshot({path:"build/Private/dashboard-duration.png"});
+    await page.fill("#customer","@Sophea");
+    await page.fill("#note","Test order 1042");
+    await page.click("#generate button");
+    await page.click("#copy");
+    assert((await page.textContent("#title")).includes("1 month"));
+    const code = await page.evaluate(()=>navigator.clipboard.readText());
+    assert.match(code,/^SN2(-[A-F0-9]{4}){8}$/);
+    await page.click("#dismiss");
+    await page.getByText("View code").click();
+    await page.waitForSelector("dialog[open] #code",{timeout:3000});
+    assert(await page.textContent("#code")===code);
+    await page.click("#dismiss");
+    await redeem(code);
+    await page.click("#reload");
+    await page.waitForFunction(()=>document.querySelector("#used").textContent==="1");
+    assert.equal(await page.textContent("#licenses tbody .plan"),"1 month");
+    assert((await page.textContent("#licenses tbody td:nth-child(5)")).includes("Ends "));
+    await page.getByRole("button",{name:"Unused",exact:true}).click();
+    assert.equal(await page.locator("tbody tr").count(),0);
+    await page.getByRole("button",{name:"All codes"}).click();
+    await page.fill("#search","1042");
+    assert.equal(await page.locator("tbody tr").count(),1);
+    await page.fill("#search","");
+    await page.reload();
+    await page.waitForSelector("#newCode:enabled");
+    await page.click("#codesTab");
+    await store.generate("Test order 1043","@Dara");
+    await page.click("#reload");
+    await page.waitForFunction(()=>document.querySelector("#issued").textContent==="2");
+    await page.waitForTimeout(200);
+    await page.screenshot({path:"build/Private/dashboard-preview.png"});
+    await page.click("#usersTab");
+    assert.equal(await page.locator("tbody tr").count(),2);
+    await page.screenshot({path:"build/Private/dashboard-users.png"});
+    await page.locator("tr").filter({hasText:"@Sophea"}).getByText("Suspend").click();
+    await page.click("#confirmChange");
+    await page.waitForSelector(".pill.suspended");
+    await page.getByText("Resume",{exact:true}).first().click();
+    await page.click("#confirmChange");
+    await page.waitForSelector(".pill.suspended",{state:"detached"});
+    await page.getByRole("button",{name:"Pending",exact:true}).click();
+    assert.equal(await page.locator("tbody tr").count(),1);
+    await page.getByText("View codes").click();
+    await page.click(".identity");
+    await page.fill("#customer","@sophea");
+    await page.click("#generate button");
+    await page.waitForFunction(()=>document.querySelector("#usersTab").getAttribute("aria-pressed")==="true");
+    assert.equal(await page.locator("tbody tr").count(),1);
+    await page.getByText("View codes").click();
+    assert.equal(await page.locator(".remove").count(),1);
+    await page.click(".remove");
+    await page.click("#cancelDelete");
+    assert.equal(await page.locator("tbody tr").count(),2);
+    await page.click(".remove");
+    await page.click("#confirmDelete");
+    await page.waitForFunction(()=>document.querySelectorAll("tbody tr").length===1);
+    assert.equal(await page.locator(".remove").count(),0);
+    await page.click("#codesTab");
+    await store.generate("Test order 1044","@Dara");
+    await page.click("#reload");
+    await page.waitForFunction(()=>document.querySelector("#issued").textContent==="2");
+    await page.setViewportSize({width:390,height:850});
+    await page.screenshot({path:"build/Private/dashboard-small.png",fullPage:true});
+    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),390);
+    await page.click("#usersTab");
+    await page.screenshot({path:"build/Private/dashboard-users-small.png",fullPage:true});
+    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),390);
+    await page.click("#codesTab");
+    await page.click(".revoke");
+    await page.click("#cancelChange");
+    await page.click(".revoke");
+    await page.click("#confirmChange");
+    await page.waitForSelector(".pill.revoked");
+    // Add isolated fixtures through the same registration and reporting routes as the app.
+    async function fixture(customer,family,age,secondsAgo=0) {
+      const {code,digest} = await store.generate("",customer);
+      const proof = createHash("sha256").update(code.replaceAll("-","")).digest("hex");
+      const token = randomBytes(32).toString("hex");
+      const now = Date.now;
+      try {
+        Date.now = () => now()-secondsAgo*1000;
+        const claim = await post("/v2/redeem",{proof,token,version:"3"});
+        assert.equal(claim.status,200);
+        if (family) {
+          const sent = await post("/v2/presence",{digest,token,mode:"share",family,os:"26.1",app:"2.7.7",age});
+          assert.equal(sent.status,200);
+        }
+      } finally { Date.now = now; }
+      return {digest,token};
+    }
+    await fixture("@Dara","MacBook Air","idle",480);
+    await fixture("@Vanna",null,null);
+    await fixture("@Sokha","Mac mini","idle",14);
+    const active = await fixture("@Nita","MacBook Pro","5");
+    await page.setViewportSize({width:1360,height:920});
+    await page.click("#devicesTab");
+    await page.click("#reload");
+    await page.waitForFunction(()=>document.querySelector("#totalDevices").textContent==="5");
+    await page.waitForTimeout(230);
+    await page.screenshot({path:"build/Private/dashboard-devices.png"});
+    assert.equal(await page.textContent("#offlineDevices"),"1");
+    assert.equal(await page.textContent("#onlineDevices"),"3");
+    assert.equal(await page.textContent("#busyDevices"),"2");
+    for (const [kind,n] of Object.entries({idle:1,busy:2,offline:1,online:3,unknown:1,all:5})) {
+      await page.click('[data-kind="'+kind+'"]');
+      assert.equal(await page.locator("#deviceRows tr").count(),n);
+    }
+    await page.fill("#deviceSearch","Nita");
+    await page.click(".deviceLink");
+    assert((await page.textContent("#deviceFacts")).includes("26.1"));
+    await page.screenshot({path:"build/Private/dashboard-detail.png"});
+    await page.click("#openLicense");
+    assert.equal(await page.locator("#licenses tbody tr").count(),1);
+    await page.click("#devicesTab");
+    await page.setViewportSize({width:390,height:850});
+    await page.screenshot({path:"build/Private/dashboard-devices-small.png",fullPage:true});
+    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),390);
+    await post("/v2/presence",{...active,mode:"clear"});
+    await page.click("#reload");
+    await page.waitForFunction(()=>document.querySelector("#onlineDevices").textContent==="2");
+    assert.equal(await page.locator("#deviceRows tr").filter({hasText:"Unknown"}).count(),2);
+    assert.deepEqual(errors,[]);
+    await browser.close();
+    browser = null;
+    console.log("Browser generation, copy, filtering, refresh, persistence and mobile layout passed.");
+  }
+  const weekly = await store.generate("Weekly controls","@tester","week");
+  assert.equal((await post("/api/manage",{digest:weekly.digest,revision:0,action:"suspend"},{authorization:"Bearer invalid"})).status,403);
+  const client = spawn(process.argv[2],[pub,"--managed"],{stdio:["pipe","pipe","inherit"]});
+  const lines = createInterface({input:client.stdout})[Symbol.asyncIterator]();
+  client.stdin.write(weekly.code+"\n");
+  assert.equal((await lines.next()).value,"ready");
+  let revision = 0;
+  for (const [action,state] of [["suspend","suspended"],["resume","active"],["revoke","revoked"]]) {
+    const req = {digest:weekly.digest,revision:revision++,action};
+    assert.equal((await post("/api/manage",req)).status,200);
+    client.stdin.write(state+"\n");
+    assert.equal((await lines.next()).value,state);
+    assert.equal((await post("/api/manage",req)).status,409);
+  }
+  client.stdin.end();
+  assert.equal((await post("/api/manage",{digest:weekly.digest,revision,action:"resume"})).status,409);
+  console.log("Swift weekly code, signed suspension, access restoration, revocation and offline persistence passed.");
+  assert.equal((await post("/api/create",{note:"",plan:"unsupported"})).status,400);
+  const monthly = await (await post("/api/create",{note:"Monthly",plan:"month"})).json();
+  await redeem(monthly.code);
+  const monthlyRow = (await store.list()).find(x=>x.digest===monthly.digest);
+  assert.equal(monthlyRow.plan,"month");
+  assert(monthlyRow.termEnd-monthlyRow.redeemed>=28*86400);
+  assert(monthlyRow.termEnd-monthlyRow.redeemed<=31*86400);
+  const {code,digest} = await (await post("/api/create",{note:"Test order"})).json();
+  assert.equal((await (await post("/api/reveal",{digest})).json()).code,code);
+  assert(!(await (await post("/api/list",{})).text()).includes(code));
+  await redeem(code);
+  const {items} = await (await post("/api/list",{})).json();
+  const row = items.find(x=>x.digest===digest);
+  assert.equal(row.device.family,"MacBook Pro");
+  assert.equal(row.plan,"lifetime");
+  assert.equal(row.termEnd,null);
+  assert(row.redeemed && !row.available && row.note==="Test order");
+  assert.equal((await post("/api/reveal",{digest})).status,404);
+  assert.equal((await post("/api/delete",{digest})).status,409);
+  assert.equal((await post("/api/edit",{digest,note:"Order",customer:"@Customer"})).status,200);
+  const mistake = await store.generate("Accidental");
+  assert.equal((await post("/api/delete",mistake,{authorization:"Bearer invalid"})).status,403);
+  assert.equal((await post("/api/delete",{digest:mistake.digest})).status,200);
+  assert.equal((await post("/api/reveal",{digest:mistake.digest})).status,404);
+  for (let i=0;i<201;i++) await store.generate("Pagination");
+  assert.equal((await store.list()).length,items.length+201);
+  await new Promise(done=>server.close(done));
+  server = null;
+  store.close();
+  store = licenses({key,folder});
+  assert((await store.list()).some(x=>x.digest===digest && x.redeemed && x.customer==="@Customer"));
+  assert(!(await store.list()).some(x=>x.digest===mistake.digest));
+  console.log("Dashboard access controls, Swift HTTP redemption, retries, second installation rejection and pagination passed.");
+} finally {
+  if (browser) await browser.close();
+  server?.close();
+  store.close();
+  rmSync(folder,{recursive:true,force:true});
+}

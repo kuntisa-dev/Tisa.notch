@@ -14,8 +14,8 @@ import os
 /// at error and disables itself for the session — never crashes, never silently spins.
 final class LogFile: @unchecked Sendable {
     /// The shared production sink. Other code logs through `AppLog`, which writes here. Resolves
-    /// `~/Library/Logs/Tisa Dynamic Island/AIUsage.log` via `FileManager`, never hardcoded from `$HOME`; the
-    /// `Logs/Tisa Dynamic Island` subfolder is a literal (not bundle-id-keyed), so the dev and release builds
+    /// `~/Library/Logs/Super Notch/AIUsage.log` via `FileManager`, never hardcoded from `$HOME`; the
+    /// `Logs/Super Notch` subfolder is a literal (not bundle-id-keyed), so the dev and release builds
     /// agree on the same file — acceptable since they are separate builds.
     static let shared = LogFile(directory: defaultDirectory(), fileName: "AIUsage.log")
 
@@ -59,7 +59,7 @@ final class LogFile: @unchecked Sendable {
         // ever returned empty in an unusual container. A non-ideal-but-valid directory keeps the app alive.
         let library = FileManager.default.urls(for: .libraryDirectory, in: .userDomainMask).first
             ?? FileManager.default.temporaryDirectory
-        return library.appendingPathComponent("Logs/Tisa Dynamic Island", isDirectory: true)
+        return library.appendingPathComponent("Logs/Super Notch", isDirectory: true)
     }
 
     /// Create the directory and file, seed the in-memory size from disk, and perform the launch-time

@@ -17,7 +17,10 @@ struct TisaHeader: View {
     @Default(.avengersHeroes) private var heroes
 
     var body: some View {
-        let hasPortraits = seasonModes.current() == .avengers && !heroes.isEmpty
+        let season = seasonModes.current()
+        let hasPortraits = season == .avengers && !heroes.isEmpty
+        // In the starter layout the decorations occupy the area beside the camera.
+        let showTitle = !hasPortraits && (ProAccess.shared.isPro || season == nil)
         HStack(spacing: 0) {
             GeometryReader { geo in
                 HStack {
@@ -46,7 +49,7 @@ struct TisaHeader: View {
             HStack(spacing: 8) {
                 // The open feature's name, right of the camera; it steps aside for the volume HUD
                 // and hides when the space is too narrow for it.
-                if vm.notchState == .open && !showsOpenHUD && !hasPortraits {
+                if vm.notchState == .open && !showsOpenHUD && showTitle {
                     ViewThatFits(in: .horizontal) {
                         FeatureName(view: coordinator.currentView)
                         Color.clear.frame(width: 0, height: 0)
@@ -68,17 +71,21 @@ struct TisaHeader: View {
                                     .accessibilityElement(children: .combine)
                                     .accessibilityLabel(coordinator.currentView.title)
                             }
-                            if coordinator.currentView == .home && Defaults[.tisaHome] {
+                            if !ProAccess.shared.isPro {
+                                GlassCircleButton(icon: "crown.fill", help: "Super Notch Pro · Redeem code") {
+                                    SettingsWindowController.shared.showPro()
+                                }
+                            } else if coordinator.currentView == .home && Defaults[.tisaHome] {
                                 GlassCircleButton(icon: homeEditor.isEditing ? "checkmark" : "pencil", help: homeEditor.isEditing ? "Done editing Home" : "Edit Home") {
                                     withAnimation(.smooth) { homeEditor.setEditing(!homeEditor.isEditing) }
                                 }
                             }
-                            if Defaults[.showMirror] {
+                            if ProAccess.shared.isPro && Defaults[.showMirror] {
                                 GlassCircleButton(icon: vm.isCameraExpanded ? "web.camera.fill" : "web.camera", help: "Mirror") {
                                     vm.toggleCameraPreview()
                                 }
                             }
-                            if Defaults[.settingsIconInNotch] {
+                            if !ProAccess.shared.isPro || Defaults[.settingsIconInNotch] {
                                 GlassCircleButton(icon: "gearshape.fill", help: "Settings") {
                                     DispatchQueue.main.async {
                                         SettingsWindowController.shared.showWindow()
@@ -96,6 +103,8 @@ struct TisaHeader: View {
                                     timeToFullCharge: batteryModel.timeToFullCharge,
                                     isForNotification: false
                                 )
+                                .fixedSize(horizontal: true, vertical: false)
+                                .layoutPriority(1)
                             }
                         }
                     }

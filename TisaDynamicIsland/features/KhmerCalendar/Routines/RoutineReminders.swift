@@ -83,7 +83,22 @@ final class RoutineReminders: ObservableObject {
         recheck()
     }
 
+    func stop() {
+        clock?.cancel()
+        clock = nil
+        settingsWatch = nil
+        for observer in observers {
+            NSWorkspace.shared.notificationCenter.removeObserver(observer)
+            NotificationCenter.default.removeObserver(observer)
+        }
+        observers.removeAll()
+        NotificationRouter.shared.onRoutineAction = nil
+        queue = []
+        release()
+    }
+
     func recheck() {
+        guard ProAccess.shared.isPro else { return }
         NotificationRouter.shared.install()
         let now = Date()
         snoozedUntil = snoozedUntil.filter { $0.value > now.addingTimeInterval(-RoutinePlan.catchUp) }

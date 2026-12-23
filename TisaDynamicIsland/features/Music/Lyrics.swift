@@ -152,7 +152,7 @@ struct LyricTrack: Hashable {
     func lookup() async throws -> LyricSheet {
         guard let url = searchURL else { return LyricSheet() }
         var request = URLRequest(url: url, timeoutInterval: 10)
-        request.setValue("Tisa Dynamic Island", forHTTPHeaderField: "User-Agent")
+        request.setValue("Super Notch", forHTTPHeaderField: "User-Agent")
         let (data, response) = try await URLSession.shared.data(for: request)
         guard (response as? HTTPURLResponse)?.statusCode == 200 else { throw URLError(.badServerResponse) }
         return try bestMatch(in: data)

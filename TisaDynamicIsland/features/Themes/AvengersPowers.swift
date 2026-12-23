@@ -117,9 +117,14 @@ enum PowerArt {
 
     /// Counter-rotating rings with tangential sparks that fall away from the rim.
     private static func portal(in context: GraphicsContext, reach: CGFloat, u: Double) {
-        var ctx = context
         let radius = 17 * sin(min(1, u * 4, (1 - u) * 4) * .pi / 2)
-        ctx.translateBy(x: reach - 23, y: -17)
+        portalRing(in: context, center: CGPoint(x: reach - 23, y: -17), radius: radius, u: u)
+    }
+
+    /// Doctor Strange's portal of `radius` at `center`; `u` turns the rings and moves the sparks.
+    static func portalRing(in context: GraphicsContext, center: CGPoint, radius: CGFloat, u: Double) {
+        var ctx = context
+        ctx.translateBy(x: center.x, y: center.y)
         AvengersArt.glow(in: ctx, at: .zero, radius: radius + 12, color: amber.opacity(0.66))
         let ring = Path(ellipseIn: CGRect(x: -radius, y: -radius, width: 2 * radius, height: 2 * radius))
         ctx.fill(ring, with: .color(PixelArt.rgb(0x250D2B).opacity(0.72)))

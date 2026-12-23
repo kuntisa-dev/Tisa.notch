@@ -240,8 +240,8 @@ struct SettingsScreen: View {
                         .font(.caption)
                         .foregroundStyle(.orange)
                         .hoverTooltip(notificationsAuth == .denied
-                            ? "Notifications are turned off for Tisa Dynamic Island. Enable them in System Settings."
-                            : "Tisa Dynamic Island needs permission to send alerts.")
+                            ? "Notifications are turned off for Super Notch. Enable them in System Settings."
+                            : "Super Notch needs permission to send alerts.")
                 }
             }
             .padding(.horizontal, 8)
@@ -329,7 +329,7 @@ struct SettingsScreen: View {
     // MARK: - Advanced (logging)
 
     /// Log-level control plus copy/reveal buttons for the file log, and the Reset All Settings row.
-    /// The file lives at a fixed path (`~/Library/Logs/Tisa Dynamic Island/AIUsage.log`); raising the level
+    /// The file lives at a fixed path (`~/Library/Logs/Super Notch/AIUsage.log`); raising the level
     /// here applies live (no restart) and persists across launches. Default Info, Debug is opt-in.
     private var advancedSection: some View {
         section("Advanced") {

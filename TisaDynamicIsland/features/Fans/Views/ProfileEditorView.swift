@@ -1,6 +1,6 @@
 //
 //  ProfileEditorView.swift
-//  Tisa Fan Studio
+//  Super Notch Fan Studio
 //
 //  The profile editor: a profile seen as a document — its name and every fan's mode, sensor
 //  and ramp — instead of settings that can only be reached through the live fan cards while
@@ -100,7 +100,7 @@ struct ProfileEditorView: View {
 
                     switch setting.mode {
                     case .auto:
-                        Text("macOS controls this fan; Tisa Fan Studio only reads it.")
+                        Text("macOS controls this fan; Super Notch Fan Studio only reads it.")
                             .font(.caption)
                             .foregroundStyle(.secondary)
                     case .constant:

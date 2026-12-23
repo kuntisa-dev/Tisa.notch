@@ -1,6 +1,6 @@
 //
 //  HealthMonitorTests.swift
-//  Tisa Dynamic Island
+//  Super Notch
 //
 //  Runs the Health Monitor's logic tests: the shared monitor only samples while something
 //  watches it, keeps a minute of history and starts fresh after a pause, and the numbers are

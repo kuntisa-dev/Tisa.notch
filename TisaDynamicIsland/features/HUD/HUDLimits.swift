@@ -10,7 +10,7 @@ struct HUDLimitSettings: View {
             row("Headphones & AirPods", "headphones", $personal)
             row("Speakers & other outputs", "hifispeaker.fill", $speakers)
         } header: { SettingsHeading("Maximum volume", "speaker.wave.2.fill") }
-        footer: { Text("Applies while Tisa is running to outputs with adjustable system volume. 100% removes the limit.") }
+        footer: { Text("Applies while Super Notch is running to outputs with adjustable system volume. 100% removes the limit.") }
     }
 
     private func row(_ label: String, _ icon: String, _ value: Binding<Double>) -> some View {

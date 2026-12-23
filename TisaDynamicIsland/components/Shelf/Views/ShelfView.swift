@@ -19,7 +19,18 @@ struct ShelfView: View {
             FileShareView()
                 .aspectRatio(1, contentMode: .fit)
                 .environmentObject(vm)
-            panel
+            VStack(spacing: 5) {
+                panel
+                if !ProAccess.shared.isPro {
+                    Button { SettingsWindowController.shared.showPro() } label: {
+                        HStack {
+                            Text(tvm.limitReached ? "Shelf full · Extra items weren’t added" : "\(tvm.items.count) of 3 items")
+                            Text("Unlock unlimited space").foregroundStyle(TisaPalette.gold)
+                        }
+                        .font(.system(size: 11, weight: .medium))
+                    }.buttonStyle(.plain)
+                }
+            }
                 .onDrop(of: [.fileURL, .url, .utf8PlainText, .plainText, .data], isTargeted: $vm.dragDetectorTargeting) { providers in
                     handleDrop(providers: providers)
                 }
@@ -95,7 +106,7 @@ struct ShelfView: View {
             } else {
                 ScrollView(.horizontal) {
                     HStack(spacing: spacing) {
-                        ForEach(tvm.items) { item in
+                        ForEach(tvm.items.prefix(ProAccess.shared.isPro ? tvm.items.count : ProAccess.shelfLimit)) { item in
                             ShelfItemView(item: item)
                                 .environmentObject(quickLookService)
                         }

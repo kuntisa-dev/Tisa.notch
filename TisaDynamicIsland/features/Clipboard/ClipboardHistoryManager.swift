@@ -117,6 +117,7 @@ final class ClipboardHistoryManager: ObservableObject {
     // MARK: - Monitoring
 
     func start() {
+        guard ProAccess.shared.isPro else { return }
         guard timer == nil, Defaults[.enableClipboardHistory] else { return }
         lastChangeCount = pasteboard.changeCount
         let timer = Timer(timeInterval: 0.5, repeats: true) { [weak self] _ in

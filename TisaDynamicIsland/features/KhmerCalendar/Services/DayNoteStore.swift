@@ -3,7 +3,7 @@
 //  TisaDynamicIsland
 //
 //  The notes written on the Khmer calendar. They live in one file on this Mac:
-//  Application Support › Tisa Dynamic Island › Calendar › notes.json.
+//  Application Support › Super Notch › Calendar › notes.json.
 //
 
 import Foundation
@@ -26,7 +26,7 @@ final class DayNoteStore: ObservableObject {
     static var fileURL: URL {
         let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
             ?? URL(fileURLWithPath: NSHomeDirectory()).appendingPathComponent("Library/Application Support")
-        return base.appendingPathComponent("Tisa Dynamic Island/Calendar/notes.json")
+        return base.appendingPathComponent("Super Notch/Calendar/notes.json")
     }
 
     private init() {

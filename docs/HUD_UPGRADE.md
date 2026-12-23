@@ -1,4 +1,4 @@
-# Tisa HUD upgrade
+# Super Notch HUD upgrade
 
 The app was built in Debug with `xcodebuild -project TisaDynamicIsland.xcodeproj -scheme TisaDynamicIsland -configuration Debug build`. Each implemented phase also ran `Scripts/test-huds.sh`. The tests check logic. The numbered checks below cover the visual and hardware behavior still to verify. No screen automation was used.
 
@@ -29,7 +29,7 @@ The extra queue tests exercise sequential steps and a drag superseding pending b
 - **Headphones**. I found no documented public per-bud and case fields in the SDK. The approved optional lookup runs the system Bluetooth report locally on connection. The keys are undocumented and may disappear. A slow or incomplete report can leave just the name and icon. Core Audio transport alone cannot reliably distinguish all Bluetooth speakers and headphones.
 - **Focus**. Skipped as requested. [Shared Focus status](https://developer.apple.com/documentation/UserNotifications/handling-communication-notifications-and-focus-status-updates) involves authorization and a communication capability. It can be unknown and does not identify Do Not Disturb specifically. No Full Disk Access was requested.
 - **Other access**. Global key events rely on existing Accessibility access. The waveform only uses existing capture access. Mic metering requires existing microphone authorization and stores a scalar level only. Display and keyboard brightness reuse the app’s existing XPC helper, which already uses private DisplayServices and KeyboardBrightnessClient interfaces.
-- **Maximum volume**. A software cap can correct writable system volume while Tisa is running. External changes may briefly exceed it. Fixed-volume outputs, hardware rounding and independent device controls can prevent exact enforcement. A percentage does not measure acoustic exposure.
+- **Maximum volume**. A software cap can correct writable system volume while Super Notch is running. External changes may briefly exceed it. Fixed-volume outputs, hardware rounding and independent device controls can prevent exact enforcement. A percentage does not measure acoustic exposure.
 
 ## Manual checks
 
@@ -39,7 +39,7 @@ The extra queue tests exercise sequential steps and a drag superseding pending b
 4. In the brightness preview, drag from low to high in each style. Check the sun rays and orange-to-white fill.
 5. With music playing, check the faint waveform below the notch and in the open header. Without existing capture permission, check that there is no waveform or prompt.
 6. Toggle Caps Lock, plug in power, and reconnect headphones. Try each switch independently. Enable the optional battery lookup and check any reported levels against System Information.
-7. With existing mic access, unmute and speak. Verify the meter responds and Tisa stops using the mic when the HUD disappears or is muted.
+7. With existing mic access, unmute and speak. Verify the meter responds and Super Notch stops using the mic when the HUD disappears or is muted.
 8. Pause playback. Set a low cap on each output group, switch outputs and try keys, dragging, scrolling and Control Centre. Check the marker and the correction notice, then restore the levels.
 9. Try each step count with Segments, including Option-Shift on the keys. Check the 1 and 4 second timeouts and hover to hold.
 10. Save three low-volume presets. Double-click the open HUD, apply each chip and verify both volume and display brightness. Reopen Settings to check persistence.

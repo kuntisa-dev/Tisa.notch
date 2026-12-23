@@ -132,6 +132,7 @@ class TisaViewModel: NSObject, ObservableObject {
     }
 
     func toggleCameraPreview() {
+        guard ProAccess.shared.isPro else { return }
         if isRequestingAuthorization {
             return
         }
@@ -196,7 +197,10 @@ class TisaViewModel: NSObject, ObservableObject {
         self.notchSize = openNotchSize
         self.notchState = .open
         let watcher = "notch-\(screenUUID ?? "main")"
-        Task { @MainActor in FanStudio.shared.environment.setWatching(watcher, true) }
+        Task { @MainActor in
+            guard ProAccess.shared.isPro else { return }
+            FanStudio.shared.environment.setWatching(watcher, true)
+        }
         
         // Force music information update when notch is opened
         MusicManager.shared.forceUpdate()
@@ -211,7 +215,10 @@ class TisaViewModel: NSObject, ObservableObject {
         self.closedNotchSize = self.notchSize
         self.notchState = .closed
         let watcher = "notch-\(screenUUID ?? "main")"
-        Task { @MainActor in FanStudio.shared.environment.setWatching(watcher, false) }
+        Task { @MainActor in
+            guard ProAccess.shared.isPro else { return }
+            FanStudio.shared.environment.setWatching(watcher, false)
+        }
         self.isBatteryPopoverActive = false
         self.coordinator.sneakPeek.show = false
         self.edgeAutoOpenActive = false

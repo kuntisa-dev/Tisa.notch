@@ -1,6 +1,6 @@
 // swift-tools-version: 6.0
 //
-//  AIUsageKit — the AI usage engine behind Tisa Dynamic Island's AI tab.
+//  AIUsageKit — the AI usage engine behind Super Notch's AI tab.
 //
 //  Providers, pricing, stores and the dashboard views. No menu-bar app shell,
 //  updater, shortcuts, launch-at-login or analytics.

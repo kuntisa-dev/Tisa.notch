@@ -6,7 +6,7 @@ enum DiagnosticsArchive {
     @MainActor
     static func export(from environment: FanEnvironment) async throws -> URL? {
         let panel = NSSavePanel()
-        panel.nameFieldStringValue = "TisaFanStudio-diagnostics.zip"
+        panel.nameFieldStringValue = "SuperNotchFanStudio-diagnostics.zip"
         panel.allowedContentTypes = [.zip]
         guard panel.runModal() == .OK, let destination = panel.url else { return nil }
         let report = await environment.buildDiagnosticsReport()

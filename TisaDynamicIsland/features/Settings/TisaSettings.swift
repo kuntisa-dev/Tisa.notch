@@ -14,12 +14,23 @@ import Sparkle
 import SwiftUI
 
 enum SettingsPage: String, CaseIterable, Identifiable {
-    case overview
+    case overview, pro
     case general, appearance, themes, home, hud
     case media, calendar, khmerCalendar, shelf, clipboard, downloads, photoBooth, fans, aiUsage, healthMonitor, battery
     case shortcuts, advanced, about
 
     var id: String { rawValue }
+
+    var locked: Bool {
+        guard !ProAccess.shared.isPro else { return false }
+        switch self {
+        case .overview, .pro, .general, .appearance, .themes, .hud, .media, .shelf, .battery, .about:
+            return false
+        case .home, .calendar, .khmerCalendar, .clipboard, .downloads, .photoBooth,
+             .fans, .aiUsage, .healthMonitor, .shortcuts, .advanced:
+            return true
+        }
+    }
 
     enum Group: String, CaseIterable {
         case start = ""
@@ -30,7 +41,7 @@ enum SettingsPage: String, CaseIterable, Identifiable {
 
     var group: Group {
         switch self {
-        case .overview: return .start
+        case .overview, .pro: return .start
         case .general, .appearance, .themes, .home, .hud: return .notch
         case .shortcuts, .advanced, .about: return .more
         default: return .features
@@ -40,6 +51,7 @@ enum SettingsPage: String, CaseIterable, Identifiable {
     var title: String {
         switch self {
         case .overview: return "Overview"
+        case .pro: return "Super Notch Pro"
         case .general: return "General"
         case .appearance: return "Appearance"
         case .themes: return "Themes"
@@ -66,6 +78,7 @@ enum SettingsPage: String, CaseIterable, Identifiable {
     var subtitle: String {
         switch self {
         case .overview: return "Everything the notch can do, in one place"
+        case .pro: return ProAccess.shared.isPro ? "Your Pro access" : "Upgrade or redeem a code"
         case .general: return "Menu bar icon, login, displays and how the notch opens"
         case .appearance: return "Colors, glass, album art and the music visualizer"
         case .themes: return "Dress up the notch: Web Hero, Football Legend, Animal City, your own picture…"
@@ -91,6 +104,7 @@ enum SettingsPage: String, CaseIterable, Identifiable {
     var logo: ImageResource {
         switch self {
         case .overview: return .settingsOverview
+        case .pro: return .settingsOverview
         case .general: return .settingsGeneral
         case .appearance: return .settingsAppearance
         case .themes: return .settingsThemes
@@ -116,6 +130,7 @@ enum SettingsPage: String, CaseIterable, Identifiable {
     /// Matching accents for the header glow and individual settings rows.
     var colors: [Color] {
         switch self {
+        case .pro: return SettingsTint.gold
         case .overview, .home: return [TisaPalette.rose, TisaPalette.coral]
         case .general, .advanced: return [Color(white: 0.55), Color(white: 0.36)]
         case .appearance: return [TisaPalette.violet, TisaPalette.rose]
@@ -154,6 +169,7 @@ enum SettingsPage: String, CaseIterable, Identifiable {
     var keywords: String {
         switch self {
         case .overview: return "features all"
+        case .pro: return "unlock activate license code redeem upgrade telegram facebook github contact"
         case .general: return "menu bar login launch display screen hover haptic gesture swipe notch height size quit"
         case .appearance: return "color accent glass liquid visualizer album art shadow corner"
         case .themes: return "dark glow christmas halloween avengers khmer new year seasonal decorations snow theme skin wallpaper picture background cartoon spider hero football ronaldo zootopia animal neon galaxy candy khmer glass crystal smoky liquid card tile colour color icons readable bianconeri blue red night"
@@ -241,8 +257,14 @@ struct TisaSettingsView: View {
                 .padding(.horizontal, 28)
                 .padding(.top, 22)
                 .padding(.bottom, 4)
-            pageBody
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
+            Group {
+                if page.locked {
+                    LockedSettings(page: page)
+                } else {
+                    pageBody
+                }
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
         .id(page)
         .transition(.opacity)
@@ -252,9 +274,12 @@ struct TisaSettingsView: View {
     private var pageBody: some View {
         switch page {
         case .overview: SettingsOverview(page: $page)
+        case .pro: ActivationView()
         case .general: GeneralSettings()
-        case .appearance: Appearance()
-        case .themes: ThemesSettings()
+        case .appearance:
+            if ProAccess.shared.isPro { Appearance() } else { FreeAppearance() }
+        case .themes:
+            if ProAccess.shared.isPro { ThemesSettings() } else { FreeThemes() }
         case .home: HomeSettings()
         case .hud: HUD()
         case .media: Media()
@@ -282,12 +307,16 @@ private struct SettingsPageLogo: View {
     let size: CGFloat
 
     var body: some View {
-        Image(page.logo)
-            .renderingMode(.original)
-            .resizable()
-            .interpolation(.high)
-            .frame(width: size, height: size)
-            .accessibilityHidden(true)
+        if page == .pro {
+            SettingsIcon(symbol: "crown.fill", colors: SettingsTint.gold, size: size)
+        } else {
+            Image(page.logo)
+                .renderingMode(.original)
+                .resizable()
+                .interpolation(.high)
+                .frame(width: size, height: size)
+                .accessibilityHidden(true)
+        }
     }
 }
 
@@ -535,7 +564,7 @@ private struct SettingsSidebar: View {
             Button {
                 NSApp.terminate(nil)
             } label: {
-                Label("Quit Tisa Dynamic Island", systemImage: "power")
+                Label("Quit Super Notch", systemImage: "power")
                     .font(.system(size: 11, weight: .medium))
                     .foregroundStyle(TisaPalette.secondary)
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -560,7 +589,7 @@ private struct SettingsSidebar: View {
                 .resizable()
                 .frame(width: 38, height: 38)
             VStack(alignment: .leading, spacing: 0) {
-                Text("Tisa Dynamic Island")
+                Text("Super Notch")
                     .font(.system(size: 13, weight: .bold))
                     .lineLimit(1)
                 Text("Settings")
@@ -611,6 +640,10 @@ private struct SettingsSidebar: View {
                     .font(.system(size: 12.5, weight: selected ? .semibold : .regular))
                     .foregroundStyle(selected ? Color.white : Color(white: 0.86))
                 Spacer(minLength: 0)
+                if item.locked { ProBadge() }
+                if item == .pro && ProAccess.shared.isPro {
+                    Image(systemName: "checkmark.seal.fill").foregroundStyle(TisaPalette.gold)
+                }
             }
             .padding(.horizontal, 7)
             .frame(height: 30)
@@ -633,7 +666,7 @@ private struct SettingsSidebar: View {
 
 private struct SettingsOverview: View {
     @Binding var page: SettingsPage
-    @ObservedObject private var fans = FanStudio.shared.environment
+    private var fans: FanEnvironment { FanStudio.shared.environment }
     @ObservedObject private var health = SystemUsageMonitor.shared
     @Default(.homeBoxes) private var homeBoxes
     @Default(.notchTabs) private var notchTabs
@@ -643,7 +676,24 @@ private struct SettingsOverview: View {
     var body: some View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: 20) {
-                status
+                if ProAccess.shared.isPro {
+                    status
+                } else {
+                    Button { page = .pro } label: {
+                        HStack(spacing: 14) {
+                            Image(systemName: "crown.fill").font(.title2).foregroundStyle(TisaPalette.gold)
+                            VStack(alignment: .leading, spacing: 4) {
+                                Text("Super Notch Free").font(.headline)
+                                Text("Get all decorations, live lyrics and every Pro tool.").foregroundStyle(.secondary)
+                            }
+                            Spacer()
+                            Text("Upgrade or redeem").foregroundStyle(TisaPalette.gold).bold()
+                            Image(systemName: "chevron.right").font(.caption)
+                        }
+                        .padding(16)
+                        .background(TisaPalette.gold.opacity(0.09), in: RoundedRectangle(cornerRadius: 14))
+                    }.buttonStyle(.plain)
+                }
                 section("Notch", pages: [.general, .appearance, .themes, .home, .hud])
                 section("Features", pages: [.media, .calendar, .khmerCalendar, .shelf, .clipboard, .downloads, .photoBooth, .fans, .aiUsage, .healthMonitor, .battery])
                 section("More", pages: [.shortcuts, .advanced, .about])
@@ -706,6 +756,7 @@ private struct SettingsOverview: View {
     }
 
     private func status(of item: SettingsPage) -> String? {
+        guard !item.locked else { return nil }
         switch item {
         case .fans: return fans.canControlFans ? "Ready" : "Set up"
         case .themes: return NotchTheme.current.title
@@ -740,7 +791,9 @@ private struct FeatureCard: View {
             }
             Spacer(minLength: 4)
             VStack(alignment: .trailing, spacing: 6) {
-                if page == .hud {
+                if page.locked {
+                    ProBadge()
+                } else if page == .hud {
                     HUDOverviewSwitch()
                 } else if let key = page.masterSwitch {
                     Defaults.Toggle(key: key) { EmptyView() }

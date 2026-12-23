@@ -1,6 +1,6 @@
 //
 //  Profile.swift
-//  Tisa Fan Studio
+//  Super Notch Fan Studio
 //
 //  Profile schema, versioning and the two built-in profiles (PROMPT.md §6.4, R5/R6).
 //

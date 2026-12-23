@@ -128,7 +128,7 @@ struct RealAudioVisualizerSection: View {
                 HStack {
                     Image(systemName: "exclamationmark.triangle.fill")
                         .foregroundStyle(.yellow)
-                    Text("Needs Screen & System Audio Recording permission. After allowing it, restart Tisa Dynamic Island.")
+                    Text("Needs Screen & System Audio Recording permission. After allowing it, restart Super Notch.")
                         .font(.caption)
                     Spacer()
                     Button {
@@ -181,7 +181,7 @@ struct PhotoBoothSettings: View {
             } header: {
                 SettingsHeading("Photo Booth", "camera")
             } footer: {
-                Text("Photos are saved as JPEG in Pictures › Tisa Dynamic Island Photos. The camera only runs while the Photo Booth tab is open.")
+                Text("Photos are saved as JPEG in Pictures › Super Notch Photos. The camera only runs while the Photo Booth tab is open.")
                     .foregroundStyle(.secondary)
                     .font(.caption)
             }
@@ -224,7 +224,7 @@ struct PhotoBoothSettings: View {
             } header: {
                 SettingsHeading("Photo Booth mode", "photo.on.rectangle.angled")
             } footer: {
-                Text("In the Photo Booth tab, switch the preview to Photo Booth, pick a format (Khmer Stamp, Strip, Grid, Polaroid, Film, Minimal, Story 9:16, Square 1:1, Sticker, Comic, Receipt, Ronaldo Legacy, BTS ARMY Scrapbook, Web Hero City Night), a background, a filter and a backdrop (Off, Blur, or a scene that matches the frame, to hide your room) while a live sample shows you in that style, then press Take photos. It takes 3 or 4 photos with a countdown, fills the picture in as you go, and saves it as a PNG in Pictures › Tisa Dynamic Island Photos. The shortcut opens the tab straight in Photo Booth mode. The Khmer Photo Booth window is still in the menu bar.")
+                Text("In the Photo Booth tab, switch the preview to Photo Booth, pick a format (Khmer Stamp, Strip, Grid, Polaroid, Film, Minimal, Story 9:16, Square 1:1, Sticker, Comic, Receipt, Ronaldo Legacy, BTS ARMY Scrapbook, Web Hero City Night), a background, a filter and a backdrop (Off, Blur, or a scene that matches the frame, to hide your room) while a live sample shows you in that style, then press Take photos. It takes 3 or 4 photos with a countdown, fills the picture in as you go, and saves it as a PNG in Pictures › Super Notch Photos. The shortcut opens the tab straight in Photo Booth mode. The Khmer Photo Booth window is still in the menu bar.")
                     .foregroundStyle(.secondary)
                     .font(.caption)
             }
@@ -399,7 +399,7 @@ struct FansSettings: View {
                 Button {
                     FanStudio.shared.showWindow()
                 } label: {
-                    Label("Open Tisa Fan Studio", systemImage: "macwindow")
+                    Label("Open Super Notch Fan Studio", systemImage: "macwindow")
                 }
             } header: {
                 SettingsHeading("Control", "slider.horizontal.3")

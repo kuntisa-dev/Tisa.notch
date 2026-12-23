@@ -1,6 +1,6 @@
 //
 //  FanModels.swift
-//  Tisa Fan Studio
+//  Super Notch Fan Studio
 //
 //  UI-side fan model: how a fan is *meant* to be driven (persisted in a profile) and
 //  what is actually happening to it right now (session state).
@@ -189,7 +189,7 @@ struct FanState: Identifiable, Equatable {
             if setting.mode == .auto && descriptor.hardwareMode == .manual { return "Manual (external)" }
             return descriptor.hardwareMode == .unknown ? "Unknown" : "Custom (pending)"
         case .applying: return "Applying…"
-        case .active: return "Custom (Tisa Fan Studio)"
+        case .active: return "Custom (Super Notch Fan Studio)"
         case .unresponsive: return "Custom (unresponsive)"
         case .failed: return "Custom (failed)"
         }

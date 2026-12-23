@@ -106,7 +106,7 @@ final class KhmerStampBooth: ObservableObject {
         picker.title = "Save Khmer postage stamp"
         picker.allowedContentTypes = [.png]
         picker.canCreateDirectories = true
-        picker.nameFieldStringValue = "Tisa Dynamic Island - Khmer \(artworkLayout.rawValue).png"
+        picker.nameFieldStringValue = "Super Notch - Khmer \(artworkLayout.rawValue).png"
         picker.beginSheetModal(for: window) { [weak self] response in
             Task { @MainActor in
                 guard let self else { return }
@@ -270,7 +270,7 @@ struct KhmerStampBoothView: View {
                 Image(systemName: "camera.fill").font(.title2)
                 Text("Allow camera access in System Settings")
                     .font(.headline)
-                Text("Privacy & Security → Camera → Tisa Dynamic Island")
+                Text("Privacy & Security → Camera → Super Notch")
                     .font(.caption)
                 Button("Try again") { camera.start() }
             case .failed(let reason):

@@ -1,6 +1,6 @@
 //
 //  DiagnosticsLog.swift
-//  Tisa Fan Studio
+//  Super Notch Fan Studio
 //
 //  Bounded ring buffer of fan-control events plus the "Export Diagnostics" payload
 //  (PROMPT.md §6.6, N9, §6.7.7).
@@ -113,7 +113,7 @@ enum DiagnosticsExporter {
         settings: [String: String]
     ) -> String {
         var lines: [String] = []
-        lines.append("Tisa Fan Studio diagnostics")
+        lines.append("Super Notch Fan Studio diagnostics")
         lines.append("generated:        \(ISO8601DateFormatter().string(from: Date()))")
         lines.append("app version:      \(Bundle.main.shortVersion) (\(Bundle.main.buildVersion))")
         lines.append("")

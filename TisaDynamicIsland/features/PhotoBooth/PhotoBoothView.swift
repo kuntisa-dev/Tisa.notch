@@ -3,7 +3,7 @@
 //  TisaDynamicIsland
 //
 //  The Photo Booth tab: live preview with effects, countdown, flash,
-//  and the most recent photos. Photos go to ~/Pictures/Tisa Dynamic Island Photos.
+//  and the most recent photos. Photos go to ~/Pictures/Super Notch Photos.
 //  In Photo Booth mode the tab first shows a style picker (format, background,
 //  filter) with a live sample that puts the camera in every window. Start takes
 //  3 or 4 photos while the picture fills in, then renders it (see
@@ -312,7 +312,7 @@ struct PhotoBoothView: View {
 
                 resultButton("Open", prominent: true) { openBoothResult(result) }
                     .disabled(result.url == nil)
-                    .help("Saved in Pictures › Tisa Dynamic Island Photos")
+                    .help("Saved in Pictures › Super Notch Photos")
 
                 if boothPhotos != nil {
                     resultButton("Change style") {
@@ -767,7 +767,7 @@ struct PhotoBoothView: View {
                         .background(Circle().fill(Color.white.opacity(0.1)))
                 }
                 .buttonStyle(.plain)
-                .help("Open the Tisa Dynamic Island Photos folder")
+                .help("Open the Super Notch Photos folder")
             }
         }
         .frame(width: 220)

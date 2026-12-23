@@ -170,7 +170,7 @@ struct NotchBackdrop: View {
     @ObservedObject private var coordinator = TisaViewCoordinator.shared
     @Default(.tisaGlassStyle) private var glassStyle
     @Default(.tisaAmbientGlow) private var ambientGlow
-    @Default(.notchTheme) private var theme
+    @ActiveNotchTheme private var theme
     @DecorationModes private var seasonModes
     @Default(.christmasLevel) private var christmasLevel
     @Default(.khmerNewYearLevel) private var khmerNewYearLevel
@@ -368,7 +368,7 @@ struct TisaGlassSection: View {
                 .disabled(!glassStyle)
             }
         } header: {
-            SettingsHeading("Tisa Dynamic Island look", "sparkles")
+            SettingsHeading("Super Notch look", "sparkles")
         } footer: {
             Text("Glass tabs, buttons and cards, a soft glow in your album's colors and a light rim around the open notch. Turn it off for the original flat black look.")
                 .foregroundStyle(.secondary)

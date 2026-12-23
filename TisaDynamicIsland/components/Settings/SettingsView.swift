@@ -17,14 +17,15 @@ import SwiftUIIntrospect
 struct SettingsView: View {
     /// The open page and the search live here, above the rebuild below, so a new accent colour
     /// doesn't send the window back to Overview.
-    @State private var page: SettingsPage = .overview
-    @State private var query = ""
+    @Bindable private var navigation: SettingsWindowController.Navigation
     @State private var accentColorUpdateTrigger = UUID()
     @State private var accentFingerprint = SettingsView.currentAccentFingerprint()
 
     let updaterController: SPUStandardUpdaterController?
 
-    init(updaterController: SPUStandardUpdaterController? = nil) {
+    init(updaterController: SPUStandardUpdaterController? = nil,
+         navigation: SettingsWindowController.Navigation = .init()) {
+        self.navigation = navigation
         self.updaterController = updaterController
     }
 
@@ -32,7 +33,8 @@ struct SettingsView: View {
         // The pages read the accent colour when they're drawn, so a new accent rebuilds them.
         // Bursts of changes (a theme switch posts several) make one rebuild, and none at all when
         // the colour didn't actually change.
-        TisaSettingsView(updaterController: updaterController, page: $page, query: $query)
+        TisaSettingsView(updaterController: updaterController, page: $navigation.page, query: $navigation.query)
+            .id(ProAccess.shared.isPro)
             .id(accentColorUpdateTrigger)
             .onReceive(NotificationCenter.default.publisher(for: NSNotification.Name("AccentColorChanged"))
                 .debounce(for: .milliseconds(200), scheduler: DispatchQueue.main)) { _ in
@@ -477,36 +479,42 @@ struct Media: View {
             }
             
             Section {
-                MusicSlotConfigurationView()
-                Defaults.Toggle(key: .enableLyrics) {
-                    SettingsLabel("Live lyrics in Now Playing", "quote.bubble.fill", SettingsTint.teal)
-                }
-                if enableLyrics {
-                    Stepper(value: $lyricLead, in: -1000...1000, step: 50) {
-                        HStack {
-                            SettingsSubLabel("Lyric timing", "timer")
-                            Spacer()
-                            Group {
-                                if lyricLead == 0 {
-                                    Text("On time")
-                                } else if lyricLead > 0 {
-                                    Text("\(lyricLead) ms earlier")
-                                } else {
-                                    Text("\(-lyricLead) ms later")
-                                }
-                            }
-                            .monospacedDigit()
-                            .foregroundStyle(.secondary)
-                        }
+                if !ProAccess.shared.isPro {
+                    ProRow(title: "Live lyrics & custom music controls")
+                } else {
+                    MusicSlotConfigurationView()
+                    Defaults.Toggle(key: .enableLyrics) {
+                        SettingsLabel("Live lyrics in Now Playing", "quote.bubble.fill", SettingsTint.teal)
                     }
-                    .help("Adjust timed lyrics in 50 ms steps. Lines read directly from Spotify follow its highlight.")
+                    if enableLyrics {
+                        Stepper(value: $lyricLead, in: -1000...1000, step: 50) {
+                            HStack {
+                                SettingsSubLabel("Lyric timing", "timer")
+                                Spacer()
+                                Group {
+                                    if lyricLead == 0 {
+                                        Text("On time")
+                                    } else if lyricLead > 0 {
+                                        Text("\(lyricLead) ms earlier")
+                                    } else {
+                                        Text("\(-lyricLead) ms later")
+                                    }
+                                }
+                                .monospacedDigit()
+                                .foregroundStyle(.secondary)
+                            }
+                        }
+                        .help("Adjust timed lyrics in 50 ms steps. Lines read directly from Spotify follow its highlight.")
+                    }
                 }
             } header: {
                 SettingsHeading("Media controls", "playpause")
             }  footer: {
-                Text("Lyrics follow the active player. Tisa uses timed lyrics from Apple Music when available. Otherwise, it sends the song title and artist to LRCLIB for synced lyrics. Click a line to jump to it. If Spotify has lyrics that LRCLIB lacks, click Connect Spotify in the notch. Allow Accessibility for Tisa and keep Spotify’s Lyrics view open. Tisa reads the highlighted line locally.")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+                if ProAccess.shared.isPro {
+                    Text("Lyrics follow the active player. Super Notch uses timed lyrics from Apple Music when available. Otherwise, it sends the song title and artist to LRCLIB for synced lyrics. Click a line to jump to it. If Spotify has lyrics that LRCLIB lacks, click Connect Spotify in the notch. Allow Accessibility for Super Notch and keep Spotify’s Lyrics view open. Super Notch reads the highlighted line locally.")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
             }
         }
         .accentColor(.effectiveAccent)
@@ -666,19 +674,13 @@ struct About: View {
             Form {
                 Section {
                     HStack {
-                        SettingsLabel("Release name", "tag.fill", SettingsPage.about.colors)
-                        Spacer()
-                        Text(Defaults[.releaseName])
-                            .foregroundStyle(.secondary)
-                    }
-                    HStack {
-                        SettingsLabel("Version", "number", SettingsTint.grey)
+                        SettingsLabel("Version", "number", SettingsPage.about.colors)
                         Spacer()
                         if showBuildNumber {
                             Text("(\(Bundle.main.buildVersionNumber ?? ""))")
                                 .foregroundStyle(.secondary)
                         }
-                        Text(Bundle.main.releaseVersionNumber ?? "unkown")
+                        Text(Bundle.main.releaseVersionNumber ?? "unknown")
                             .foregroundStyle(.secondary)
                     }
                     .onTapGesture {
@@ -722,7 +724,7 @@ struct About: View {
             }
             VStack(spacing: 0) {
                 Divider()
-                Text("Made by Tisa")
+                Text("Made by kuntisa-dev")
                     .foregroundStyle(.secondary)
                     .padding(.top, 5)
                     .padding(.bottom, 7)
@@ -753,6 +755,7 @@ struct Shelf: View {
     var body: some View {
         Form {
             Section {
+                if !ProAccess.shared.isPro { ProRow(title: "Free holds 3 items. Unlock unlimited space.") }
                 Defaults.Toggle(key: .tisaShelf) {
                     SettingsLabel("Enable shelf", "tray.full.fill", SettingsPage.shelf.colors)
                 }
@@ -989,8 +992,6 @@ struct Appearance: View {
     @Default(.customVisualizers) var customVisualizers
     @Default(.selectedVisualizer) var selectedVisualizer
 
-    let icons: [String] = ["logo2"]
-    @State private var selectedIcon: String = "logo2"
     @State private var selectedListVisualizer: CustomVisualizer? = nil
     @State private var isPresented: Bool = false
     @State private var name: String = ""
@@ -1247,8 +1248,6 @@ struct Advanced: View {
     
     @State private var customAccentColor: Color = .accentColor
     @State private var selectedPresetColor: PresetAccentColor? = nil
-    let icons: [String] = ["logo2"]
-    @State private var selectedIcon: String = "logo2"
     
     // macOS accent colors
     enum PresetAccentColor: String, CaseIterable, Identifiable {
@@ -1398,47 +1397,6 @@ struct Advanced: View {
                 }
             } header: {
                 SettingsHeading("Window Appearance", "macwindow")
-            }
-            
-            Section {
-                HStack {
-                    ForEach(icons, id: \.self) { icon in
-                        Spacer()
-                        VStack {
-                            Image(icon)
-                                .resizable()
-                                .frame(width: 80, height: 80)
-                                .background(
-                                    RoundedRectangle(cornerRadius: 20, style: .circular)
-                                        .strokeBorder(
-                                            icon == selectedIcon ? Color.effectiveAccent : .clear,
-                                            lineWidth: 2.5
-                                        )
-                                )
-
-                            Text("Default")
-                                .fontWeight(.medium)
-                                .font(.caption)
-                                .foregroundStyle(icon == selectedIcon ? .white : .secondary)
-                                .padding(.horizontal, 10)
-                                .padding(.vertical, 3)
-                                .background(
-                                    Capsule()
-                                        .fill(icon == selectedIcon ? Color.effectiveAccent : .clear)
-                                )
-                        }
-                        .onTapGesture {
-                            withAnimation {
-                                selectedIcon = icon
-                            }
-                            NSApp.applicationIconImage = NSImage(named: icon)
-                        }
-                        Spacer()
-                    }
-                }
-                .disabled(true)
-            } header: {
-                SettingsHeading("App icon", "app", badge: "Coming soon")
             }
             
             Section {

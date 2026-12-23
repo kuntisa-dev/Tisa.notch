@@ -1,6 +1,6 @@
 //
 //  ChristmasLogicTests.swift
-//  Tisa Dynamic Island
+//  Super Notch
 //
 //  Checks the Christmas decorations' rules: the season dates, what each level includes,
 //  where the tree and snowman stand, Santa's walk, the goodbye wave, the sleigh's path and

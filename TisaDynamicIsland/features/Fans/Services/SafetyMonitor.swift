@@ -1,6 +1,6 @@
 //
 //  SafetyMonitor.swift
-//  Tisa Fan Studio
+//  Super Notch Fan Studio
 //
 //  The always-on guard rails of PROMPT.md §6.7.2.
 //

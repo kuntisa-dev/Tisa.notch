@@ -1,6 +1,6 @@
-# Contributing to Tisa Dynamic Island
+# Contributing to Super Notch
 
-Thanks for your interest in Tisa Dynamic Island. Bug reports and feature ideas are welcome.
+Thanks for your interest in Super Notch. Bug reports and feature ideas are welcome.
 
 ## Reporting a bug or asking for a feature
 
@@ -10,6 +10,6 @@ For a bug, include your app version (Settings › About), your macOS version, th
 
 ## Code changes
 
-Tisa Dynamic Island is proprietary software (see [LICENSE](LICENSE)). Please open an issue to discuss a change before sending a pull request. Contributions are accepted only with the owner's agreement.
+Super Notch is proprietary software (see [LICENSE](LICENSE)). Please open an issue to discuss a change before sending a pull request. Contributions are accepted only with the owner's agreement.
 
 To build it yourself, follow **Install and use on Mac** in the [README](README.md). New features go in `TisaDynamicIsland/features/`, one folder per feature; see [CUSTOM_FEATURES.md](CUSTOM_FEATURES.md).

@@ -10,8 +10,8 @@ action="${1:-}"
 app="${2:-}"
 
 die() { printf '%s\n' "$*" >&2; exit 1; }
-[[ "$action" == install || "$action" == uninstall ]] || die "Usage: install-helper.sh install|uninstall "/path/to/Tisa Dynamic Island.app""
-[[ "$(id -u)" == 0 ]] || die "Run the command copied from Tisa Dynamic Island with sudo."
+[[ "$action" == install || "$action" == uninstall ]] || die "Usage: install-helper.sh install|uninstall "/path/to/Super Notch.app""
+[[ "$(id -u)" == 0 ]] || die "Run the command copied from Super Notch with sudo."
 
 stop_daemon() {
     if launchctl print "system/$label" >/dev/null 2>&1; then
@@ -31,11 +31,11 @@ if [[ "$action" == uninstall ]]; then
         die "Cooling recovery is still pending. Leave the helper installed and reconnect in the app."
     fi
     rm -f "$daemon" "$tool"
-    printf '%s\n' 'Tisa fan helper removed.'
+    printf '%s\n' 'Super Notch fan helper removed.'
     exit
 fi
 
-[[ "$app" == /*.app && -d "$app" ]] || die "Pass the full path to the built Tisa Dynamic Island app."
+[[ "$app" == /*.app && -d "$app" ]] || die "Pass the full path to the built Super Notch app."
 [[ "$(plutil -extract CFBundleIdentifier raw "$app/Contents/Info.plist")" == com.kuntisa.tisadynamicisland ]] || die "This app has a different bundle identifier."
 source_helper="$app/Contents/Library/LaunchDaemons/TisaFanHelper"
 [[ -f "$source_helper" && ! -L "$source_helper" ]] || die "The bundled helper is missing."
@@ -80,4 +80,4 @@ install -d -o root -g wheel -m 0755 "$tool_dir"
 install -o root -g wheel -m 0755 "$stage/helper" "$tool"
 install -o root -g wheel -m 0644 "$stage/daemon.plist" "$daemon"
 launchctl bootstrap system "$daemon"
-printf 'Helper installed. It trusts Tisa Dynamic Island builds signed by team %s, so rebuilding needs no reinstall. Click Reconnect in Tisa Fan Studio.\n' "$team"
+printf 'Helper installed. It trusts Super Notch builds signed by team %s, so rebuilding needs no reinstall. Click Reconnect in Super Notch Fan Studio.\n' "$team"

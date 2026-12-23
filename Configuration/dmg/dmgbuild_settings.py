@@ -7,13 +7,13 @@ import os
 #  - DMG_BACKGROUND: absolute path to the background image to use
 
 APP_PATH = os.environ.get('DMG_APP_PATH')
-VOLUME_NAME = os.environ.get('DMG_VOLUME_NAME', 'Tisa Dynamic Island')
+VOLUME_NAME = os.environ.get('DMG_VOLUME_NAME', 'Super Notch')
 BACKGROUND = os.environ.get('DMG_BACKGROUND', '')
 BADGE_ICON = os.environ.get('DMG_BADGE_ICON', '')
 
 # If DMG_BACKGROUND not provided, default to the hiDPI TIFF in .background.
 if not BACKGROUND:
-    base = os.path.join(os.path.dirname(__file__), '.background', 'background.tiff')
+    BACKGROUND = os.path.join(os.path.dirname(__file__), '.background', 'background.tiff')
 
 # Basic DMG metadata
 volume_name = VOLUME_NAME
@@ -28,23 +28,25 @@ symlinks = {'Applications': '/Applications'}
 background = BACKGROUND
 
 
-# Window rectangle: ((left, top), (right, bottom))
-window_rect = ((0, 0), (660, 400))
-
-# Icon size (points)
-icon_size = 128
-
-# Icon locations: map filename (or bundle name) -> (x, y) in window coords
-app_basename = os.path.basename(APP_PATH) if APP_PATH else 'Tisa Dynamic Island.app'
+# Origin and content size in points, matching InstallerWindow.swift.
+window_rect = ((180, 120), (680, 448))
+default_view = 'icon-view'
+arrange_by = None
+icon_size = 120
+text_size = 14
+label_pos = 'bottom'
+app_basename = os.path.basename(APP_PATH) if APP_PATH else 'Super Notch.app'
+# Leave extension display to Finder. SetFile adds metadata that breaks strict signature checks.
 icon_locations = {
-    app_basename: (150, 180),
-    'Applications': (510, 180),
+    app_basename: (164, 200),
+    'Applications': (516, 200),
 }
 
-# Misc Finder options
-show_statusbar = False
-show_tabview = False
+show_status_bar = False
+show_tab_view = False
 show_toolbar = False
+show_pathbar = False
+show_sidebar = False
 
 # Optionally set a custom icon for the DMG volume (leave empty to skip)
 if BADGE_ICON and os.path.exists(BADGE_ICON):

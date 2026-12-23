@@ -61,7 +61,9 @@ extension View {
     /// Keeps the shared CPU, memory and GPU readings coming while this view is on screen.
     /// Settings views pass "settings", so a hidden Settings window doesn't count.
     func watchesSystemUsage(in place: String = "notch") -> some View {
-        task { await SystemUsageMonitor.shared.watch(in: place) }
+        task(id: ProAccess.shared.isPro) {
+            if ProAccess.shared.isPro { await SystemUsageMonitor.shared.watch(in: place) }
+        }
     }
 }
 

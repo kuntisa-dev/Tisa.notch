@@ -5,7 +5,7 @@
 //  Camera engine for the Photo Booth tab. Frames from AVCaptureVideoDataOutput
 //  go through Core Image (mirror, 4:3 crop, effect) and are published as a
 //  small preview image. Taking a photo renders the newest frame at full
-//  resolution and saves it as a JPEG in ~/Pictures/Tisa Dynamic Island Photos.
+//  resolution and saves it as a JPEG in ~/Pictures/Super Notch Photos.
 //
 //  Uses its own capture session so the Home tab's mirror is untouched.
 //
@@ -197,7 +197,7 @@ final class PhotoBoothCamera: NSObject, ObservableObject, AVCaptureVideoDataOutp
 
     private let previewMaxWidth: CGFloat = 480
 
-    /// ~/Pictures/Tisa Dynamic Island Photos. Inside the sandbox FileManager's home is the app
+    /// ~/Pictures/Super Notch Photos. Inside the sandbox FileManager's home is the app
     /// container, so read the real home from the user database
     /// (access comes from the com.apple.security.assets.pictures.read-write entitlement).
     let photosFolder: URL = {
@@ -207,7 +207,7 @@ final class PhotoBoothCamera: NSObject, ObservableObject, AVCaptureVideoDataOutp
         }
         return home
             .appendingPathComponent("Pictures", isDirectory: true)
-            .appendingPathComponent("Tisa Dynamic Island Photos", isDirectory: true)
+            .appendingPathComponent("Super Notch Photos", isDirectory: true)
     }()
 
     private override init() {

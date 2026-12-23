@@ -19,7 +19,7 @@ permissions:
 
 jobs:
   build:
-    name: Build Tisa Dynamic Island
+    name: Build Super Notch
     strategy:
       matrix:
         platform:

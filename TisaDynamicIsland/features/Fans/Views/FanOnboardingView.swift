@@ -1,6 +1,6 @@
 //
 //  FanOnboardingView.swift
-//  Tisa Fan Studio
+//  Super Notch Fan Studio
 //
 //  First-run disclaimer, the helper explanation, and the recovery prompt for an unclean
 //  previous exit (PROMPT.md §6.7.5, §6.8).
@@ -21,7 +21,7 @@ struct FanOnboardingView: View {
                     .font(.system(size: 34))
                     .foregroundStyle(Color.accentColor)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("Welcome to Tisa Fan Studio").font(.title2.weight(.semibold))
+                    Text("Welcome to Super Notch Fan Studio").font(.title2.weight(.semibold))
                     Text("\(env.platform.modelIdentifier) · \(env.platform.chipName) · "
                          + "\(env.fans.snapshot.fanCount) fan\(env.fans.snapshot.fanCount == 1 ? "" : "s") detected")
                         .font(.caption)
@@ -39,7 +39,7 @@ struct FanOnboardingView: View {
                        + "change fan keys. You will be asked for your administrator password once, when you install it.")
                 bullet("exclamationmark.triangle",
                        "You are taking over cooling from macOS. Firmware protections still exist, but a curve that "
-                       + "is too weak can let the machine run hot. Tisa Fan Studio keeps a thermal floor that forces "
+                       + "is too weak can let the machine run hot. Super Notch Fan Studio keeps a thermal floor that forces "
                        + "every fan to maximum if temperatures get dangerous, and it restores macOS control on quit.")
                 bullet("arrow.uturn.backward",
                        "Built-in profiles: Automatic hands every fan back to macOS; Full Blast drives them to maximum.")

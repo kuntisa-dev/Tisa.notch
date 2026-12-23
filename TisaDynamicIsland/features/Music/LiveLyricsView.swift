@@ -142,7 +142,7 @@ private struct SpotifyLyricsView: View {
                         NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility")!)
                     }
                 }
-                .help("Allow Tisa in Accessibility to read the highlighted line in Spotify’s Lyrics view.")
+                .help("Allow Super Notch in Accessibility to read the highlighted line in Spotify’s Lyrics view.")
             case .openLyrics:
                 Button("Open Spotify lyrics") { openSpotifyLyrics() }
                     .help("Keep Spotify’s Lyrics view open to follow the highlighted line.")

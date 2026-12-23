@@ -1,6 +1,6 @@
 //
 //  FanEnvironment.swift
-//  Tisa Fan Studio
+//  Super Notch Fan Studio
 //
 //  Composition root and the single owner of the polling loop.
 //
@@ -203,7 +203,7 @@ final class FanEnvironment: ObservableObject {
             banner = Banner(
                 kind: .error,
                 title: "Cannot read the SMC",
-                message: "Tisa Fan Studio could not open the AppleSMC user client. "
+                message: "Super Notch Fan Studio could not open the AppleSMC user client. "
                     + "Make sure the app is not sandboxed and try again. (\(smc.snapshotStatistics().lastError ?? "unknown error"))"
             )
             log.failure("app", "could not connect to AppleSMC")
@@ -235,12 +235,12 @@ final class FanEnvironment: ObservableObject {
     }
 
     /// Called from `applicationWillTerminate` (best effort, see §6.7.3).
-    func shutdown() async {
+    func shutdown(forceAuto: Bool = false) async {
         isRunning = false
         stopTicking()
         safety.stop()
 
-        if FanAppSettings.restoreFansOnQuit {
+        if forceAuto || FanAppSettings.restoreFansOnQuit {
             if helper.installationState.isUsable {
                 log.info("app", "quitting — restoring automatic fan control")
                 _ = await fans.restoreAllToAuto(reason: "app quit")

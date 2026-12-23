@@ -48,7 +48,7 @@ enum Ink {
     /// The Text on glass choice in use, or nil when the cards aren't see-through. With macOS's
     /// Reduce transparency on it is Frosted, whose blur then turns solid.
     static var glassMode: TextOnGlass? {
-        guard TextOnGlass.applies(glassIsSeeThrough: Defaults[.notchTheme].effectiveGlass != nil) else { return nil }
+        guard TextOnGlass.applies(glassIsSeeThrough: NotchTheme.current.effectiveGlass != nil) else { return nil }
         if NSWorkspace.shared.accessibilityDisplayShouldReduceTransparency { return .frosted }
         return Defaults[.textOnGlass]
     }
@@ -59,7 +59,7 @@ enum Ink {
     /// Buttons and tab icons in color (Settings › Themes › Colour icons), on see-through glass
     /// and on the picture themes.
     static var colorIcons: Bool {
-        (glassMode != nil || Defaults[.notchTheme].usesPicture) && Defaults[.themeColorIcons]
+        (glassMode != nil || NotchTheme.current.usesPicture) && Defaults[.themeColorIcons]
     }
 
     /// Music buttons beside the play button: the theme's color, lightened.

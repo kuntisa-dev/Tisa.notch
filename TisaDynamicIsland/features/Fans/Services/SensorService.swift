@@ -1,6 +1,6 @@
 //
 //  SensorService.swift
-//  Tisa Fan Studio
+//  Super Notch Fan Studio
 //
 //  The polling loop behind the Sensors view and the curve engine (PROMPT.md §5.4).
 //

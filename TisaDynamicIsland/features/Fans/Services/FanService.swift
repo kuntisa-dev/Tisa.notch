@@ -1,6 +1,6 @@
 //
 //  FanService.swift
-//  Tisa Fan Studio
+//  Super Notch Fan Studio
 //
 //  Mirror of the hardware fan state (reads, in-process and unprivileged) plus the
 //  single place fan commands are issued from (writes, through the helper).

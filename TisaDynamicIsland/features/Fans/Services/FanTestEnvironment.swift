@@ -1,6 +1,6 @@
 //
 //  FanTestEnvironment.swift
-//  Tisa Fan Studio
+//  Super Notch Fan Studio
 //
 //  Detects an XCTest host process.
 //
